@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mis herederos')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('herederos')}"></aside>
+  <main class="contenido pg-herederos">
+    <header class="barra">
+      <div>
+        <h1>Mis Herederos</h1>
+        <p>Plan <strong th:text="${plan}"></strong>:
+          <span th:text="${limite == null} ? 'herederos ilimitados' : 'hasta ' + ${limite} + ' heredero(s)'"></span></p>
+      </div>
+      <div class="d-flex gap-2 flex-wrap"><a th:href="@{/herederos/nuevo}" class="btn btn-primary">+ Designar heredero</a></div>
+    </header>
+
+    <section class="pagina">
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+      <div class="acciones" th:if="${limite != null and limite > 0}"
+           th:with="usados=${#lists.size(herederos)}, bruto=${usados * 100 / limite}, pct=${bruto > 100 ? 100 : bruto}">
+        <div class="medidor">
+          <span th:if="${usados > limite}" th:text="${usados} + ' herederos; tu plan permite ' + ${limite}"></span>
+          <span th:unless="${usados > limite}" th:text="${usados} + ' de ' + ${limite} + ' ' + (${limite == 1} ? 'heredero' : 'herederos') + ' de tu plan'"></span>
+          <div class="medidor-fondo">
+            <div class="medidor-valor" th:classappend="${usados >= limite} ? 'lleno'" th:style="'width:' + ${pct} + '%'"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tarjetas">
+        <article class="persona" th:each="v : ${herederos}" th:with="h=${v.heredero}">
+          <div class="encabezado">
+            <div class="avatar-persona" th:classappend="${h.correoVerificado} ? '' : 'gris'" aria-hidden="true"
+                 th:text="(${#strings.isEmpty(h.nombres)} ? '' : ${#strings.substring(h.nombres, 0, 1)}) + (${#strings.isEmpty(h.apellidos)} ? '' : ${#strings.substring(h.apellidos, 0, 1)})">AB</div>
+            <div>
+              <h2 class="nombre-persona" th:text="${h.nombreCompleto}">Nombre</h2>
+              <p class="parentesco" th:text="${h.parentesco}">Parentesco</p>
+            </div>
+          </div>
+          <p class="dato" th:text="'DNI: ' + ${h.dni}">DNI</p>
+          <p class="dato" th:text="${h.correo} ?: '—'">correo</p>
+          <p class="dato" th:text="'Tel. ' + (${h.telefono} ?: '—')">Tel.</p>
+          <p class="dato recibe" th:text="${#lists.isEmpty(v.activos)} ? 'Todavía no recibe ningún activo' : 'Recibe: ' + ${#strings.listJoin(v.activos, ', ')}"></p>
+          <div class="pie-persona">
+            <span class="insignia" th:classappend="${h.correoVerificado} ? 'ok' : 'mal'"
+                  th:text="${h.correoVerificado} ? 'Verificado' : 'Pendiente de validar'"></span>
+            <span class="acciones-persona">
+              <a th:href="@{/herederos/{id}/documentos(id=${h.id})}" class="accion" title="Documentos" aria-label="Documentos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></a>
+              <a th:href="@{/herederos/{id}/editar(id=${h.id})}" class="accion" title="Editar" aria-label="Editar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+              <form th:action="@{/herederos/{id}/eliminar(id=${h.id})}" method="post" onsubmit="return confirm('¿Eliminar a este heredero? Dejará de aparecer en tu lista y se le quitarán los activos que tenía asignados.')">
+                <button class="accion peligro" title="Eliminar" aria-label="Eliminar"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg></button>
+              </form>
+            </span>
+          </div>
+        </article>
+        <p class="vacio" th:if="${#lists.isEmpty(herederos)}">Todavía no designas herederos. Pulsa <a th:href="@{/herederos/nuevo}"><strong>+ Designar heredero</strong></a> para agregar el primero.</p>
+      </div>
+
+      <div class="aviso-info">
+        <strong>Verificación de identidad de cada heredero</strong>
+        <p>Puedes verificar el correo de un heredero con un código al registrarlo, o dejar su designación reservada.
+          «Pendiente de validar» = designación reservada: el heredero no sabe que lo designaste ni recibe ningún aviso hasta que
+          valide su DNI en un proceso de liberación.</p>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,132 @@
+/* Estilos de las pantallas: admin (cada regla va bajo la clase .pg-<pantalla>) */
+
+/* ----- Comunes a toda la administración ----- */
+.pg-admin .inactivo { color: var(--lg-error); font-weight: 600; }
+
+.pg-admin .subtitulo { font-size: var(--fs-lg); font-weight: 700; color: var(--tx); margin: 32px 0 12px; }
+.pg-admin .pagina > .subtitulo:first-child,
+.pg-admin .pagina > .titulo-con-boton:first-child { margin-top: 0; }
+
+.pg-admin .titulo-con-boton { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 32px 0 12px; }
+.pg-admin .titulo-con-boton .subtitulo { margin: 0; }
+
+.pg-admin .nota-tipos { margin: 0 0 8px; color: var(--tx-suave); font-size: var(--fs-help); line-height: 1.45; }
+
+.pg-admin .correo-chico { display: block; font-size: var(--fs-sm); font-weight: 400; color: var(--tx-suave); }
+.pg-admin .correo-chico.inactivo { color: var(--lg-error); font-weight: 600; }
+
+.pg-admin .ok-form { color: var(--lg-exito); font-weight: 600; }
+.pg-admin .total-pagos { color: var(--tx-suave); }
+.pg-admin .texto-largo { white-space: pre-line; }
+.pg-admin .fecha { white-space: nowrap; }
+
+/* Insignia de estado (como en la versión web) */
+.pg-admin .estado-pago {
+  display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: var(--fs-xs); font-weight: 700;
+  background: var(--bg-suave); color: var(--tx-suave); white-space: nowrap;
+}
+.pg-admin .estado-pago.ok { background: var(--bg-exito); color: var(--lg-exito); }
+.pg-admin .estado-pago.mal { background: var(--bg-error); color: var(--tx-error); }
+.pg-admin .estado-pago.alerta { background: var(--bg-aviso); color: var(--tx-aviso); }
+
+/* Botones de prueba con texto dentro de la tabla */
+.pg-admin td.botones-fila .btn { white-space: nowrap; }
+.pg-admin td.botones-fila form + form, .pg-admin td.botones-fila form + .accion,
+.pg-admin td.botones-fila .accion + form { margin-left: 4px; }
+
+/* Fila extra debajo de un registro: decisión o detalle */
+.pg-admin .tabla tr.fila-extra td { padding-top: 0; }
+.pg-admin .tabla tr.con-extra td { border-bottom: 0; }
+.pg-admin .panel-fila {
+  background: var(--bg-pagina); border: 1px solid var(--borde); border-radius: 10px; padding: 14px 16px;
+}
+.pg-admin .panel-fila .form-control { background: var(--bg-card); }
+.pg-admin .decision { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+.pg-admin .decision .rechazo { display: flex; flex: 1 1 320px; gap: 8px; }
+.pg-admin .decision .rechazo .form-control { flex: 1; min-width: 0; }
+.pg-admin .botones-form { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+
+/* Detalle (como el de la ventana de la versión web) */
+.pg-admin .detalle-reclamo { display: grid; gap: 10px; margin: 0 0 16px; }
+.pg-admin .detalle-reclamo dt { font-size: var(--fs-kicker); color: var(--tx-suave); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.pg-admin .detalle-reclamo dd { margin: 0; }
+
+.pg-admin details.desplegable > summary {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer; list-style: none;
+  font-size: var(--fs-sm); font-weight: 600; color: var(--azul-tx);
+  padding: 4px 10px; border: 1px solid var(--borde); border-radius: 8px; background: var(--bg-card);
+}
+.pg-admin details.desplegable > summary::-webkit-details-marker { display: none; }
+.pg-admin details.desplegable > summary::before { content: '▸'; transition: transform .15s; }
+.pg-admin details.desplegable[open] > summary::before { transform: rotate(90deg); }
+.pg-admin details.desplegable[open] > summary { margin-bottom: 12px; }
+
+/* Formularios que se abren desde la tabla (Editar / Nuevo) sin salir de la página */
+.pg-admin .editor { display: none; }
+.pg-admin .editor:target { display: block; }
+.pg-admin tr.editor:target { display: table-row; }
+.pg-admin .campos label { margin: 10px 0 6px; }
+.pg-admin .campos .form-check-label { margin: 0; }
+.pg-admin .editor h3 { font-size: var(--fs-md); font-weight: 700; margin: 0 0 4px; }
+.pg-admin .tarjeta.editor { margin-bottom: 24px; border-color: var(--azul); }
+.pg-admin .tipos-check { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+
+/* ----- Panel: cifras de resumen ----- */
+.pg-admin .resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 8px; }
+.pg-admin .resumen .cifra-tarjeta {
+  display: block; background: var(--bg-card); border: 1px solid var(--borde); border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(15, 35, 80, 0.06); padding: 18px 20px; color: var(--tx); text-decoration: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.pg-admin .resumen a.cifra-tarjeta:hover, .pg-admin .resumen a.cifra-tarjeta:focus-visible { border-color: var(--azul); box-shadow: 0 4px 12px rgba(15, 35, 80, 0.12); }
+.pg-admin .resumen strong { display: block; font-size: var(--fs-xl); color: var(--azul-tx); line-height: 1.2; }
+.pg-admin .resumen span { color: var(--tx-suave); font-size: var(--fs-sm); }
+.pg-admin .resumen .correo-chico { margin-top: 2px; font-size: var(--fs-help); }
+
+/* ----- Monitoreo ----- */
+.pg-admin .demo { border-style: dashed; }
+
+/* ----- Auditoría: filtros ----- */
+.pg-admin .filtros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 12px; align-items: end; overflow: visible; }
+.pg-admin .filtros label { display: block; margin: 0 0 6px; }
+.pg-admin .filtros + .tarjeta { margin-top: 24px; }
+
+@media (max-width: 900px) {
+  .pg-admin .filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pg-admin .filtros .boton-filtro { grid-column: 1 / -1; }
+}
+
+@media (max-width: 768px) {
+  .pg-admin .resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .pg-admin .resumen .cifra-tarjeta { padding: 14px; }
+}
+
+@media (max-width: 640px) {
+  .pg-admin .filtros { grid-template-columns: 1fr; }
+  .pg-admin .titulo-con-boton { margin-top: 24px; }
+  /* Fila extra: en el celular va pegada como parte de la tarjeta del registro */
+  .pg-admin .tabla tr.con-extra { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0; }
+  .pg-admin .tabla tr.fila-extra { display: block; margin-top: 0; padding-top: 0; border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+  .pg-admin .tabla tr.editor { display: none; }
+  .pg-admin .tabla tr.editor:target { display: block; padding-top: 14px; border-top: 1px solid var(--borde); border-radius: 12px; }
+  .pg-admin .decision .rechazo { flex-direction: column; flex-basis: 100%; }
+  .pg-admin .decision > form, .pg-admin .decision > form .btn { width: 100%; }
+  .pg-admin .botones-form .btn { flex: 1 1 auto; }
+}
+
+/* Usuarios: los botones de prueba van uno debajo del otro para que la tabla quepa en pantalla */
+.pg-admin-usuarios td.botones-fila { white-space: normal; }
+.pg-admin-usuarios td.botones-fila form { display: block; margin: 0 0 6px; }
+.pg-admin-usuarios td.botones-fila form:last-child { margin-bottom: 0; }
+.pg-admin-usuarios td.botones-fila form + form { margin-left: 0; }
+.pg-admin-usuarios td.botones-fila .btn { width: 100%; }
+
+/* Auditoría: correos e IP largos se parten para que la tabla quepa */
+.pg-admin-auditoria .tabla td:nth-child(2) { min-width: 150px; max-width: 190px; overflow-wrap: anywhere; }
+.pg-admin-auditoria .tabla td:nth-child(3) { min-width: 150px; font-size: var(--fs-sm); }
+.pg-admin-auditoria .tabla td:nth-child(4) { font-size: var(--fs-sm); overflow-wrap: anywhere; max-width: 140px; }
+.pg-admin-auditoria .tabla td:nth-child(6) { font-size: var(--fs-sm); min-width: 90px; max-width: 120px; overflow-wrap: anywhere; }
+
+/* Usuarios: el correo largo se parte y los botones de prueba son más compactos */
+.pg-admin-usuarios .tabla td:nth-child(2) { max-width: 200px; overflow-wrap: anywhere; }
+.pg-admin-usuarios td.botones-fila .btn { font-size: var(--fs-xs); padding: 4px 8px; }

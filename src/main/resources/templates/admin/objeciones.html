@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Objeciones')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('objeciones')}"></aside>
+  <main class="contenido pg-admin pg-admin-objeciones">
+    <header class="barra">
+      <div><h1>Objeciones (disputas)</h1>
+        <p>Resuélvelas cuando el titular falleció o no responde. Una objeción abierta impide liberar el legado.</p></div>
+    </header>
+    <section class="pagina">
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
+      <div class="tarjeta">
+        <p class="nota-tipos">Un heredero presenta una objeción cuando cree que el legado no debe liberarse. Mientras siga abierta, el proceso <strong>no se libera</strong>. Normalmente la resuelve el titular; si falleció o no responde, la resuelve el administrador: <strong>desestimarla</strong> (el proceso continúa) o <strong>cancelar el proceso</strong> (se le da la razón al heredero). La decisión lleva un motivo, se avisa a los herederos y queda en la auditoría.</p>
+        <table class="tabla">
+          <thead><tr><th>Presentada</th><th>Titular</th><th>Heredero</th><th>Motivo</th><th>Estado</th></tr></thead>
+          <tbody>
+            <th:block th:each="o : ${objeciones}" th:with="p=${o.proceso}, acceso=${admin.ultimoAcceso(o.proceso.propietario.id)}">
+              <tr th:classappend="${o.estado == 'ABIERTA' and p.fechaFin == null} ? 'con-extra'">
+                <td class="fecha" data-label="Presentada" th:text="${#temporals.format(o.fecha, 'dd/MM/yyyy HH:mm')}"></td>
+                <td class="nombre" data-label="Titular"><span th:text="${p.propietario.nombreCompleto}"></span>
+                  <span class="correo-chico" th:text="'Proceso N.° ' + ${p.id} + ' · ' + ${p.estado}"></span>
+                  <span class="correo-chico" th:text="'Último acceso: ' + (${acceso} != null ? ${#temporals.format(acceso, 'dd/MM/yyyy')} : 'nunca')"></span></td>
+                <td data-label="Heredero"><span th:text="${o.beneficiario?.nombreCompleto} ?: 'El propietario'"></span>
+                  <span class="correo-chico" th:if="${o.beneficiario?.parentesco}" th:text="${o.beneficiario.parentesco}"></span></td>
+                <td class="texto-largo" data-label="Motivo" th:text="${o.motivo}"></td>
+                <td data-label="Estado">
+                  <span class="estado-pago" th:classappend="${o.estado == 'ABIERTA'} ? (${p.fechaFin == null} ? 'mal' : '') : 'ok'" th:text="${o.estado}"></span>
+                  <span class="correo-chico" th:if="${o.estado == 'ABIERTA' and p.fechaFin != null}">El proceso ya terminó</span>
+                </td>
+              </tr>
+              <tr th:if="${o.estado == 'ABIERTA' and p.fechaFin == null}" class="fila-extra">
+                <td colspan="5">
+                  <form th:action="@{/admin/objeciones/{id}/resolver(id=${o.id})}" method="post" class="panel-fila">
+                    <label class="form-label" th:for="'nota' + ${o.id}">Motivo de la decisión</label>
+                    <p class="nota-tipos">Se envía a los herederos por correo y queda en la auditoría. Si el titular sigue activo, lo correcto es esperar a que él la resuelva.</p>
+                    <textarea th:id="'nota' + ${o.id}" name="nota" class="form-control" rows="2" minlength="10" maxlength="250" placeholder="Nota de la resolución (10 a 250 caracteres)" required></textarea>
+                    <div class="botones-form">
+                      <button type="submit" class="btn btn-outline-danger btn-sm" name="decision" value="CANCELAR_PROCESO">Aceptar y cancelar el proceso</button>
+                      <button type="submit" class="btn btn-primary btn-sm" name="decision" value="DESESTIMAR">Desestimar (el proceso sigue)</button>
+                    </div>
+                  </form>
+                </td>
+              </tr>
+            </th:block>
+            <tr th:if="${#lists.isEmpty(objeciones)}"><td colspan="5" class="vacio">No hay objeciones.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Heredero')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('herederos')}"></aside>
+  <main class="contenido pg-heredero-form">
+    <header class="barra">
+      <div>
+        <h1>Mis Herederos</h1>
+        <p>Verificar su correo con un código es opcional.</p>
+      </div>
+      <div class="d-flex gap-2 flex-wrap"><a th:href="@{/herederos}" class="btn btn-outline-secondary">← Volver</a></div>
+    </header>
+
+    <section class="pagina">
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+      <!-- Formulario aparte para enviar el código: sus campos están dentro de la ventana (atributo form) -->
+      <form id="formCodigo" th:action="@{/herederos/codigo}" method="post">
+        <input type="hidden" name="id" th:value="${idHeredero}">
+      </form>
+
+      <div class="tarjeta ventana">
+        <header class="cabecera">
+          <h2 th:text="${idHeredero == null} ? 'Nuevo heredero' : 'Editar heredero'">Nuevo heredero</h2>
+          <a th:href="@{/herederos}" class="x" aria-label="Cerrar" title="Cerrar">&times;</a>
+        </header>
+
+        <form th:action="${idHeredero == null} ? @{/herederos} : @{/herederos/{id}(id=${idHeredero})}" th:object="${form}" method="post" class="campos" novalidate>
+          <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+            <p class="mb-0" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
+          </div>
+
+          <label for="dni">DNI</label>
+          <div class="input-group has-validation">
+            <input id="dni" th:field="*{dni}" class="form-control" th:errorclass="is-invalid" maxlength="8" inputmode="numeric" th:readonly="${idHeredero != null}">
+            <button th:if="${idHeredero == null}" type="button" class="btn btn-outline-primary buscar-dni" data-buscar-dni="#dni">Buscar</button>
+            <div class="invalid-feedback" th:errors="*{dni}"></div>
+          </div>
+          <span class="form-text aviso-consulta"></span>
+
+          <label for="nombres">Nombres</label>
+          <input id="nombres" th:field="*{nombres}" class="form-control" th:errorclass="is-invalid">
+          <div class="invalid-feedback" th:errors="*{nombres}"></div>
+
+          <label for="apellidos">Apellidos</label>
+          <input id="apellidos" th:field="*{apellidos}" class="form-control" th:errorclass="is-invalid">
+          <div class="invalid-feedback" th:errors="*{apellidos}"></div>
+
+          <label for="correo">Correo electrónico</label>
+          <input id="correo" th:field="*{correo}" type="email" class="form-control" th:errorclass="is-invalid" autocomplete="off">
+          <div class="invalid-feedback" th:errors="*{correo}"></div>
+
+          <div class="caja-codigo">
+            <label for="correoCodigo">Paso opcional: enviar un código al correo del heredero</label>
+            <input id="correoCodigo" name="correo" form="formCodigo" type="email" class="form-control" th:value="${form.correo}" required>
+            <p class="aviso-dni">Le enviamos un código al correo del heredero y tú lo escribes aquí. Así nadie puede registrar un correo ajeno.
+              Si no lo verificas, la designación queda reservada y figura como pendiente de validar.</p>
+            <p class="nota-spam">¿No llega? Revisa la carpeta <strong>Spam</strong> o <strong>Correo no deseado</strong> y márcalo como "No es spam".</p>
+            <button type="submit" form="formCodigo" class="btn btn-outline-primary">Enviar código al correo del heredero</button>
+
+            <label for="codigo">Código de verificación <span class="ayuda">(opcional)</span></label>
+            <input id="codigo" th:field="*{codigo}" class="form-control" th:errorclass="is-invalid" maxlength="6" inputmode="numeric" autocomplete="off">
+            <div class="invalid-feedback" th:errors="*{codigo}"></div>
+          </div>
+
+          <label for="telefono">Teléfono</label>
+          <input id="telefono" th:field="*{telefono}" class="form-control" th:errorclass="is-invalid" maxlength="9" inputmode="numeric" autocomplete="off">
+          <div class="invalid-feedback" th:errors="*{telefono}"></div>
+
+          <label for="parentesco">Parentesco</label>
+          <select id="parentesco" th:field="*{parentesco}" class="form-select" th:errorclass="is-invalid">
+            <option value="">Elige…</option>
+            <option th:each="p : ${parentescos}" th:value="${p}" th:text="${p}"></option>
+          </select>
+          <div class="invalid-feedback" th:errors="*{parentesco}"></div>
+
+          <label>Activos que recibirá</label>
+          <p class="aviso-dni" th:if="${#lists.isEmpty(activos)}">Todavía no tienes activos. Regístralos en "Mis Activos".</p>
+          <div class="form-check" th:each="a : ${activos}">
+            <input class="form-check-input" type="checkbox" th:field="*{activos}" th:value="${a.id}">
+            <label class="form-check-label" th:for="${#ids.prev('activos')}">
+              <span th:text="${a.nombre}">Activo</span> <small class="text-muted" th:text="'(' + ${a.tipo.nombre} + ')'">(tipo)</small>
+            </label>
+          </div>
+
+          <div class="botones-form">
+            <a th:href="@{/herederos}" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+</div>
+<script th:src="@{/js/consulta.js}"></script>
+</body>
+</html>

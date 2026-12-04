@@ -48,14 +48,57 @@ LegadoSeguro es una aplicación web que permite a una persona registrar sus acti
 
 | Capa | Tecnología |
 |---|---|
-| Lógica de aplicación | Java, Servlets, JSP |
-| Acceso a datos | Patrón DAO, JDBC |
-| Base de datos | SQL Server |
-| Interfaz | HTML5, CSS3, JavaScript, Bootstrap |
-| Dependencias y pruebas | Maven, JUnit |
+| Modelo (M) | Entidades JPA de las 39 tablas, Spring Data JPA (patrón DAO) y servicios con las reglas de negocio |
+| Vista (V) | Thymeleaf + HTML5, CSS3, Bootstrap 5 y JavaScript: 42 vistas con un mismo sistema de diseño, portada pública (landing) y diseño adaptable al celular |
+| Controlador (C) | Spring MVC (`@Controller`) — Java 21, Spring Boot 4 |
+| Base de datos | PostgreSQL 17 (persistente, siempre por defecto); H2 en memoria solo para las pruebas JUnit |
+| Seguridad | Spring Security con **JWT y sin sesiones** (`STATELESS`): token HS256 con el rol, en cookie HttpOnly (páginas) o `Authorization: Bearer` (API); BCrypt, 4 roles, CSRF con cookie, CORS (`config/CorsConfig`), logout que revoca el token; datos sensibles cifrados con AES-256-GCM |
+| Integraciones | RENIEC y SUNAT (apiperu.dev), Niubiz (pasarela de pago, sandbox), correo SMTP, notificaciones push (VAPID) y app instalable (PWA) |
+| En el navegador | Detector de rostros de la selfie (MediaPipe); caja con llave compartida (AES-GCM + Shamir); mensajes póstumos en carta o audio (grabación con el micrófono); asistente virtual; accesibilidad (tema claro u oscuro, tamaño de letra, alto contraste y lectura en voz alta); tarjeta «Notificaciones y app» (activar, enviar prueba, instalar); botón para mostrar u ocultar contraseñas |
+| Librerías del sílabo | Apache POI (Excel), Google Guava (límite de intentos por minuto), Apache Commons Lang, Logback (logs) |
+| Documentación de la API | Swagger (springdoc-openapi), solo administrador |
+| Pruebas | JUnit 5, Mockito, Spring Security Test (MockMvc) |
+| Despliegue | Maven → `.jar` ejecutable con Tomcat embebido |
 | Control de versiones | Git y GitHub |
 
-La aplicación sigue el patrón de arquitectura **Modelo-Vista-Controlador (MVC)**.
+La aplicación sigue el patrón **Modelo-Vista-Controlador (MVC)**: `model/` + `dao/` + `service/` (Modelo), `templates/` (Vista) y `controller/` (Controlador).
+
+### Roles
+
+| Rol | Qué hace | Cómo entra |
+|---|---|---|
+| PROPIETARIO | Registra activos, herederos, regla y mensajes; ve procesos, plan y reportes | Correo y contraseña (`/login`) |
+| ADMINISTRADOR | Usuarios, auditoría, planes, documentos, fallecimientos, objeciones, reclamos y monitoreo | Correo y contraseña (`/login`) |
+| BENEFICIARIO (heredero) | Valida su identidad, confirma u objeta, reúne documentos y recibe el legado | Código de 6 dígitos a su correo (`/portal/ingreso`) |
+| VALIDADOR externo | Aprueba o rechaza la entrega de los activos financieros | Código de 6 dígitos a su correo (`/validador/ingreso`) |
+
+### Cómo ejecutarlo en tu computadora
+
+Requisitos: **Java 21 (JDK)**, **PostgreSQL 17** e **IntelliJ IDEA** (o solo la consola). La aplicación siempre usa PostgreSQL:
+lo que se registra se conserva al reiniciar.
+
+1. **Clonar** el repositorio y abrir la carpeta (la que tiene `pom.xml`) en IntelliJ.
+2. **Crear la base de datos** (pide la contraseña del usuario `postgres`):
+   ```powershell
+   & "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -c "CREATE DATABASE legadoseguro;"
+   ```
+   Las 39 tablas y los datos de demostración se crean solos al primer arranque.
+3. **Poner las claves:** copiar [`.env.example`](.env.example) como **`.env`** (misma carpeta) y reemplazar los valores `<...>`.
+   Solo **`DB_PASSWORD`** (la contraseña de tu PostgreSQL) es obligatoria; las demás activan correo, consulta de DNI,
+   notificaciones push y Niubiz. El `.env` no se sube a GitHub.
+4. **Ejecutar** `LegadoSeguroApplication` con ▶ en IntelliJ (o `.\mvnw.cmd spring-boot:run`) y abrir <http://localhost:8080>.
+   En la consola debe aparecer `Base de datos persistente: jdbc:postgresql://localhost:5432/legadoseguro`.
+
+> **IntelliJ 2024.1:** si el código aparece en rojo («Cannot resolve symbol 'springframework'»), en
+> *Settings → Build Tools → Maven → Maven home path* elige **Bundled (Maven 3)** y pulsa *Reload All Maven Projects*.
+
+Cuentas de demostración: `admin@legadoseguro.pe` y `propietario@legadoseguro.pe` (contraseña en `legadoseguro.demo.password`
+de `application.properties`). Herederos de prueba: `lucia@legadoseguro.pe` y `rosa@legadoseguro.pe`; validador:
+`validador@legadoseguro.pe` (el código de 6 dígitos aparece en pantalla).
+
+Más detalle: [docs/INSTALACION.md](docs/INSTALACION.md) (`.jar` fuera del IDE, variables, demo) ·
+Postman: [docs/postman/LegadoSeguro.postman_collection.json](docs/postman/LegadoSeguro.postman_collection.json) ·
+Mantenimiento: [docs/PLAN_MANTENIMIENTO.md](docs/PLAN_MANTENIMIENTO.md) · Pruebas automáticas (JUnit): `.\mvnw.cmd test`.
 
 ---
 
@@ -64,23 +107,32 @@ La aplicación sigue el patrón de arquitectura **Modelo-Vista-Controlador (MVC)
 ```
 LegadoSeguro/
 ├── README.md
+├── pom.xml, mvnw, mvnw.cmd                     → Maven (dependencias, pruebas y empaquetado)
+├── Dockerfile, render.yaml                     → Despliegue opcional en la nube (Render)
+├── scripts/                                    → Respaldo, restauración, revisión de logs e inicio (PowerShell)
 ├── docs/
-│   ├── U1-planificacion/
-│   │   ├── Modelo-Canvas/                      → Lean Canvas
-│   │   ├── Req.-Funcionales-y-no-funcionales/  → Requerimientos por módulo
-│   │   └── PMBOK/                              → Informe de gestión y Diagrama de Gantt
-│   ├── U2-diseno/
-│   │   ├── BPM/                                → Diagramas BPMN
-│   │   ├── Base-de-Datos/                      → MER, modelo relacional y script SQL
-│   │   └── UX-UI/                              → Boceto y prototipos en Figma
-│   └── U3-arquitectura/
-│       └── diagrama-mvc.pdf                    → Arquitectura MVC
+│   ├── U1-planificacion/                       → Lean Canvas, requerimientos, informe PMBOK y Gantt
+│   ├── U2-diseno/                              → BPMN, base de datos (MER, script) y UX/UI (Figma)
+│   ├── U3-arquitectura/                        → Diagrama de arquitectura MVC
+│   ├── informe/                                → Informe del Integrador (Markdown) y capturas
+│   ├── postman/                                → Colección de la API con JWT
+│   ├── INSTALACION.md                          → Instalación, despliegue y guion de la demo
+│   └── PLAN_MANTENIMIENTO.md                   → Respaldos, actualizaciones, logs y monitoreo
 └── src/
-    └── main/java/
-        ├── model/        → Entidades del sistema
-        ├── view/         → Componentes de presentación
-        ├── controller/   → Controladores y Servlets
-        └── dao/          → Acceso a datos (SQL Server)
+    ├── main/java/com/legadoseguro/
+    │   ├── config/       → SecurityConfig, CorsConfig, correo, Swagger y datos iniciales
+    │   ├── security/     → Emisión, lectura y revocación del JWT
+    │   ├── controller/   → Controladores de páginas (Spring MVC) y api/ (REST con JWT)
+    │   ├── dao/          → Repositorios Spring Data JPA (patrón DAO)
+    │   ├── dto/          → Objetos de entrada y salida
+    │   ├── model/        → Entidades JPA
+    │   ├── service/      → Reglas de negocio de los 10 módulos
+    │   └── util/         → Cifrado AES-256-GCM, IP y límite de intentos
+    ├── main/resources/
+    │   ├── templates/    → Vistas Thymeleaf (la V del MVC)
+    │   ├── static/       → CSS (app.css + paginas/), JavaScript, iconos y PWA
+    │   └── application*.properties → PostgreSQL (por defecto), Supabase y SQL Server
+    └── test/java/        → 28 pruebas JUnit 5 + Mockito + MockMvc
 ```
 
 Para más detalle de la documentación, ver [docs/README.md](docs/README.md).

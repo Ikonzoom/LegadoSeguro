@@ -1,0 +1,28 @@
+package com.legadoseguro.dao;
+
+import com.legadoseguro.model.*;
+import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import jakarta.persistence.LockModeType;
+
+public interface PagoRepository extends JpaRepository<Pago, Integer> {
+
+    List<Pago> findBySuscripcionUsuarioIdOrderByFechaPagoDesc(Integer idUsuario);
+
+    List<Pago> findAllByOrderByFechaPagoDesc();
+
+    Optional<Pago> findByIdAndSuscripcionUsuarioId(Integer id, Integer idUsuario);
+
+    Optional<Pago> findByNumeroPedido(Integer numeroPedido);
+
+    @Query("select coalesce(sum(p.monto), 0) from Pago p where p.estado = 'COMPLETADO'")
+    java.math.BigDecimal totalCobrado();
+}

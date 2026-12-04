@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Validador externo')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: barraPortal('Validador externo', true)}"></header>
+<main class="portal pg-validador">
+  <div class="saludo">
+    <h1>Solicitudes de validación</h1>
+    <p class="sub" th:text="'Entraste con ' + ${correo}"></p>
+  </div>
+
+  <div class="aviso-naranja">
+    <strong>Entregas que esperan tu revisión</strong>
+    <span>Te eligieron como persona de confianza. Revisa que el proceso sea legítimo antes de aprobar la entrega de los activos financieros. Los activos digitales se entregan sin tu intervención.</span>
+  </div>
+
+  <div th:replace="~{fragments/layout :: mensajes}"></div>
+  <p class="vacio" th:if="${#lists.isEmpty(solicitudes)}">No tienes solicitudes.</p>
+
+  <section class="tarjeta lista" th:each="s : ${solicitudes}" th:with="v=${s.validacion}, p=${s.validacion.proceso}">
+    <div class="lista-cabecera">
+      <div>
+        <h2 th:text="'Legado de ' + ${p.propietario.nombreCompleto}"></h2>
+        <p class="sub" th:text="'DNI ' + ${p.propietario.dni} + ' · proceso N.° ' + ${p.id}"></p>
+      </div>
+      <span class="decision" th:classappend="${v.resultado == 'APROBADA'} ? 'ok' : (${v.resultado == 'RECHAZADA'} ? 'mal' : 'alerta')"
+            th:text="${v.resultado == 'PENDIENTE'} ? 'Pendiente' : (${v.resultado == 'APROBADA'} ? 'Aprobada' : (${v.resultado == 'RECHAZADA'} ? 'Rechazada' : ${v.resultado}))"></span>
+    </div>
+
+    <dl class="datos-proceso">
+      <div><dt>Motivo del proceso</dt><dd th:text="${p.motivo}"></dd></div>
+      <div><dt>Inicio</dt><dd th:text="${#temporals.format(p.fechaInicio, 'dd/MM/yyyy')}"></dd></div>
+      <div th:if="${p.fechaFin}"><dt>Liberado</dt><dd th:text="${#temporals.format(p.fechaFin, 'dd/MM/yyyy')}"></dd></div>
+      <div th:if="${p.reporteOrigen}"><dt>Fallecimiento declarado</dt>
+        <dd th:text="${#temporals.format(p.reporteOrigen.fechaFallecimiento, 'dd/MM/yyyy')} + ' · acta ' + ${p.reporteOrigen.documentacionAdjunta}"></dd></div>
+    </dl>
+
+    <h3 class="subtitulo-val">Activos financieros</h3>
+    <table class="tabla">
+      <thead><tr><th>Activo financiero</th><th>Banco</th><th>Heredero</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr th:each="e : ${s.entregasFinancieras}">
+          <td data-label="Activo financiero"><strong th:text="${e.activo.nombre}"></strong>
+            <span class="tipo" th:text="${e.activo.tipo.nombre}"></span></td>
+          <td data-label="Banco" th:text="${e.activo.entidad?.nombre} ?: '—'"></td>
+          <td data-label="Heredero"><strong th:text="'Para ' + ${e.beneficiario.nombreCompleto}"></strong>
+            <span class="tipo" th:text="${e.beneficiario.parentesco}"></span></td>
+          <td data-label="Estado"><span class="insignia" th:classappend="${e.estado == 'AUTORIZADA'} ? 'ok' : (${e.estado == 'RECHAZADA'} ? 'mal' : 'alerta')" th:text="${e.estado}"></span></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(s.entregasFinancieras)}"><td colspan="4" class="vacio">No hay activos financieros en este proceso.</td></tr>
+      </tbody>
+    </table>
+    <p class="nota">No ves datos cifrados: solo decides si la entrega procede.</p>
+
+    <th:block th:if="${v.resultado == 'PENDIENTE'}">
+      <form th:action="@{/validador/{id}/decision(id=${v.id})}" method="post" th:id="'aprobar-' + ${v.id}">
+        <input type="hidden" name="aprobar" value="true"></form>
+      <form th:action="@{/validador/{id}/decision(id=${v.id})}" method="post">
+        <input type="hidden" name="aprobar" value="false">
+        <label th:for="'obs' + ${v.id}" class="etiqueta-obs">Observación (obligatoria para rechazar)</label>
+        <textarea name="observacion" th:id="'obs' + ${v.id}" rows="3" minlength="10" maxlength="300" placeholder="Motivo del rechazo (10 a 300 caracteres)" required></textarea>
+        <div class="botones-val">
+          <button class="boton-sec rechazar">Rechazar</button>
+          <button class="boton" th:attr="form='aprobar-' + ${v.id}">Aprobar la entrega</button>
+        </div>
+      </form>
+    </th:block>
+    <p class="sub" th:if="${v.resultado != 'PENDIENTE' and v.fecha != null}" th:text="'Decidiste el ' + ${#temporals.format(v.fecha, 'dd/MM/yyyy HH:mm')}"></p>
+    <p class="sub" th:if="${v.observacion}" th:text="'Observación: ' + ${v.observacion}"></p>
+  </section>
+</main>
+</body>
+</html>

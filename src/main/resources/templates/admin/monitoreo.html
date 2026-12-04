@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Monitoreo')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('monitoreo')}"></aside>
+  <main class="contenido pg-admin pg-admin-monitoreo">
+    <header class="barra">
+      <div><h1>Monitoreo y procesos</h1>
+        <p>El monitoreo corre solo cada hora. Para la demostración puedes ejecutarlo ahora y adelantar los plazos.</p></div>
+      <div>
+        <form th:action="@{/admin/monitoreo/ejecutar}" method="post"><button type="submit" class="btn btn-primary">Ejecutar monitoreo ahora</button></form>
+      </div>
+    </header>
+    <section class="pagina">
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+      <div class="tarjeta demo">
+        <strong>Demostración: simular inactividad y vencer la membresía</strong>
+        <p class="nota-tipos mt-1">En <a th:href="@{/admin/usuarios}">Usuarios</a>, cada propietario tiene <strong>Simular inactividad</strong> (envía ya la alerta «¿Sigues ahí?» como si llevara los días de su regla sin entrar) y <strong>Adelantar membresía</strong> (adelanta una etapa del vencimiento de su plan de pago). Después usa «Vencer plazo» y «Ejecutar monitoreo ahora» para mostrar cómo se abre el proceso.</p>
+      </div>
+
+      <h2 class="subtitulo">Alertas de inactividad</h2>
+      <div class="tarjeta">
+        <p class="nota-tipos">Al cumplirse los días de inactividad de una regla se envía una <strong>alerta</strong> al propietario; si no entra en el plazo de gracia, se abre el proceso y se avisa a sus herederos.</p>
+        <table class="tabla">
+          <thead><tr><th>Propietario</th><th>Días de la regla</th><th>Alerta enviada</th><th>Plazo hasta</th><th>Estado</th><th></th></tr></thead>
+          <tbody>
+            <tr th:each="a : ${alertas}">
+              <td class="nombre" data-label="Propietario"><span th:text="${a.usuario.nombreCompleto}"></span>
+                <span class="correo-chico" th:text="'Alerta N.° ' + ${a.id} + ' · ' + ${a.usuario.correo}"></span></td>
+              <td data-label="Días de la regla" th:text="${a.regla?.diasInactividad} ?: '—'"></td>
+              <td class="fecha" data-label="Alerta enviada" th:text="${#temporals.format(a.fechaAlerta, 'dd/MM/yyyy HH:mm')}"></td>
+              <td class="fecha" data-label="Plazo hasta" th:text="${#temporals.format(a.fechaLimite, 'dd/MM/yyyy HH:mm')}"></td>
+              <td data-label="Estado"><span class="estado-pago" th:classappend="${a.estado == 'ENVIADA'} ? 'alerta' : (${a.estado == 'VENCIDA'} ? 'mal' : 'ok')" th:text="${a.estado}"></span></td>
+              <td class="botones-fila" data-label="">
+                <form th:if="${a.estado == 'ENVIADA'}" th:action="@{/admin/alertas/{id}/adelantar(id=${a.id})}" method="post">
+                  <button type="submit" class="btn btn-sm btn-outline-secondary" title="Solo para pruebas: vence el plazo ahora">Vencer plazo (prueba)</button></form>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(alertas)}"><td colspan="6" class="vacio">Sin alertas. Usa «Simular inactividad» en Usuarios.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 class="subtitulo">Procesos de liberación</h2>
+      <div class="tarjeta">
+        <p class="nota-tipos">Cuando confirman los herederos que pide la regla, empieza la espera final: el titular todavía puede cancelar y los herederos pueden presentar una objeción. Al terminar, el monitoreo libera el legado. Para la demostración, <strong>Terminar espera</strong> la termina ya y después se pulsa <strong>Ejecutar monitoreo ahora</strong>; un proceso con una objeción abierta no se libera.</p>
+        <table class="tabla">
+          <thead><tr><th>Titular</th><th>Motivo</th><th>Inicio</th><th>Espera desde</th><th>Estado</th><th></th></tr></thead>
+          <tbody>
+            <tr th:each="p : ${procesos}">
+              <td class="nombre" data-label="Titular"><span th:text="${p.propietario.nombreCompleto}"></span>
+                <span class="correo-chico" th:text="'Proceso N.° ' + ${p.id} + ' · ' + ${p.propietario.correo}"></span></td>
+              <td data-label="Motivo" th:text="${p.motivo}"></td>
+              <td class="fecha" data-label="Inicio" th:text="${#temporals.format(p.fechaInicio, 'dd/MM/yyyy HH:mm')}"></td>
+              <td class="fecha" data-label="Espera desde" th:text="${p.fechaEspera} != null ? ${#temporals.format(p.fechaEspera, 'dd/MM/yyyy HH:mm')} : '—'"></td>
+              <td data-label="Estado"><span class="estado-pago" th:classappend="${p.estado == 'LIBERADO'} ? 'ok' : (${p.estado == 'CANCELADO'} ? '' : 'alerta')" th:text="${p.estado}"></span></td>
+              <td class="botones-fila" data-label="">
+                <form th:if="${p.estado == 'EN_ESPERA'}" th:action="@{/admin/procesos/{id}/adelantar-espera(id=${p.id})}" method="post">
+                  <button type="submit" class="btn btn-sm btn-outline-secondary" title="Solo para pruebas: termina la espera final ahora">Terminar espera (prueba)</button></form>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(procesos)}"><td colspan="6" class="vacio">Sin procesos.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

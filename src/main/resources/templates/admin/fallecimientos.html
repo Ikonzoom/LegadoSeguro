@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Reportes de fallecimiento')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('fallecimientos')}"></aside>
+  <main class="contenido pg-admin pg-admin-fallecimientos">
+    <header class="barra">
+      <div><h1>Reportes de fallecimiento</h1>
+        <p>Si el titular entró después del reporte, recházalo. Si lo apruebas, se abre el proceso de liberación.</p></div>
+    </header>
+    <section class="pagina">
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
+      <div class="tarjeta">
+        <p class="nota-tipos">Los envía un heredero validado desde su portal. Al aprobar uno se abre el proceso de liberación sin esperar los días de inactividad; el titular recibe un aviso y puede cancelarlo si está bien. Si el titular inició sesión después del reporte, sigue activo: el reporte debe rechazarse.</p>
+        <table class="tabla">
+          <thead><tr><th>Reportado</th><th>Titular</th><th>Heredero que reporta</th><th>Fallecimiento</th><th>Acta</th><th>Estado</th></tr></thead>
+          <tbody>
+            <th:block th:each="r : ${reportes}" th:with="t=${r.reportante.propietario}, acceso=${admin.ultimoAcceso(r.reportante.propietario.id)}">
+              <tr th:classappend="${r.estado == 'PENDIENTE'} ? 'con-extra'">
+                <td class="fecha" data-label="Reportado" th:text="${#temporals.format(r.fechaReporte, 'dd/MM/yyyy HH:mm')}"></td>
+                <td class="nombre" data-label="Titular"><span th:text="${t.nombreCompleto}"></span>
+                  <span class="correo-chico" th:text="'DNI ' + ${t.dni}"></span>
+                  <span class="correo-chico" th:classappend="${acceso != null and acceso.isAfter(r.fechaReporte)} ? 'inactivo'"
+                        th:text="'Último acceso: ' + (${acceso} != null ? ${#temporals.format(acceso, 'dd/MM/yyyy HH:mm')} : 'nunca')"></span></td>
+                <td data-label="Heredero que reporta"><span th:text="${r.reportante.nombreCompleto}"></span>
+                  <span class="correo-chico" th:text="${r.reportante.parentesco} + ' · ' + ${r.reportante.correo}"></span></td>
+                <td class="fecha" data-label="Fallecimiento" th:text="${#temporals.format(r.fechaFallecimiento, 'dd/MM/yyyy')}"></td>
+                <td data-label="Acta" th:text="${r.documentacionAdjunta}"></td>
+                <td data-label="Estado">
+                  <span class="estado-pago" th:classappend="${r.estado == 'PENDIENTE'} ? 'alerta' : (${r.estado == 'APROBADO'} ? 'ok' : 'mal')" th:text="${r.estado}"></span>
+                  <span class="correo-chico inactivo" th:if="${r.estado == 'PENDIENTE' and acceso != null and acceso.isAfter(r.fechaReporte)}">El titular entró después</span>
+                  <span class="correo-chico" th:if="${r.observacion}" th:text="'Observación: ' + ${r.observacion}"></span>
+                </td>
+              </tr>
+              <tr th:if="${r.estado == 'PENDIENTE'}" class="fila-extra">
+                <td colspan="6">
+                  <div class="panel-fila">
+                    <div class="decision">
+                      <form th:action="@{/admin/fallecimientos/{id}/aprobar(id=${r.id})}" method="post" onsubmit="return confirm('¿Aprobar y abrir el proceso de liberación?')">
+                        <button type="submit" class="btn btn-primary">Aprobar</button></form>
+                      <form th:action="@{/admin/fallecimientos/{id}/rechazar(id=${r.id})}" method="post" class="rechazo">
+                        <input name="observacion" class="form-control" minlength="10" maxlength="300" placeholder="Motivo del rechazo (se envía al heredero)" aria-label="Motivo del rechazo" required>
+                        <button type="submit" class="btn btn-outline-danger">Rechazar</button></form>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </th:block>
+            <tr th:if="${#lists.isEmpty(reportes)}"><td colspan="6" class="vacio">No hay reportes de fallecimiento.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

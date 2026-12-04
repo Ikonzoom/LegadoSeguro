@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Administración')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('admin')}"></aside>
+  <main class="contenido pg-admin pg-admin-inicio">
+    <header class="barra">
+      <div><h1>Panel de administración</h1><p>Estado general de la plataforma.</p></div>
+      <div>
+        <form th:action="@{/admin/monitoreo/ejecutar}" method="post"><button type="submit" class="btn btn-primary">Ejecutar monitoreo ahora</button></form>
+      </div>
+    </header>
+    <section class="pagina">
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+      <div class="resumen">
+        <a th:href="@{/admin/usuarios}" class="cifra-tarjeta"><strong th:text="${r.usuarios}"></strong><span>Usuarios</span></a>
+        <div class="cifra-tarjeta"><strong th:text="${r.activos}"></strong><span>Activos registrados</span></div>
+        <a th:href="@{/admin/monitoreo}" class="cifra-tarjeta"><strong th:text="${r.procesosAbiertos}"></strong><span>Procesos abiertos</span></a>
+        <div class="cifra-tarjeta"><strong th:text="${r.liberados}"></strong><span>Legados liberados</span></div>
+        <a th:href="@{/admin/fallecimientos}" class="cifra-tarjeta"><strong th:text="${r.reportesPendientes}"></strong><span>Reportes por revisar</span></a>
+        <a th:href="@{/admin/objeciones}" class="cifra-tarjeta"><strong th:text="${r.objecionesAbiertas}"></strong><span>Objeciones abiertas</span></a>
+        <a th:href="@{/admin/reclamos}" class="cifra-tarjeta"><strong th:text="${r.reclamosPendientes}"></strong><span>Reclamos pendientes</span></a>
+        <a th:href="@{/admin/planes}" class="cifra-tarjeta"><strong th:text="'S/ ' + ${r.totalCobrado}"></strong><span>Cobrado (simulado)</span>
+          <span class="correo-chico" th:text="${r.suscripcionesPagas} + ' suscripción(es) de pago'"></span></a>
+      </div>
+
+      <h2 class="subtitulo">Actividad reciente</h2>
+      <div class="tarjeta">
+        <table class="tabla">
+          <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead>
+          <tbody>
+            <tr th:each="a : ${recientes}">
+              <td class="fecha" data-label="Fecha" th:text="${#temporals.format(a.fecha, 'dd/MM HH:mm')}"></td>
+              <td class="nombre" data-label="Usuario" th:text="${a.usuario?.correo} ?: 'Sistema'"></td>
+              <td data-label="Acción" th:text="${a.accion}"></td>
+              <td data-label="Detalle" th:text="${a.descripcion}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(recientes)}"><td colspan="4" class="vacio">Todavía no hay registros.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

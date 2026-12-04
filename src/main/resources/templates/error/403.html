@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sin permiso')}"></head>
+<body>
+<div class="pg-caja pg-error-403">
+  <header class="cabecera-portal">
+    <img th:src="@{/img/logo.svg}" alt="">
+    <span class="marca">LegadoSeguro</span>
+  </header>
+
+  <main class="centro">
+    <div class="caja">
+      <h1>No tienes permiso</h1>
+      <p class="sub">Esta sección es solo para otro rol de usuario.</p>
+      <a th:href="@{/dashboard}" class="boton">Volver al dashboard</a>
+    </div>
+  </main>
+</div>
+</body>
+</html>

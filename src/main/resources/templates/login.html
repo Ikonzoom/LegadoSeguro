@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Iniciar sesión')}"></head>
+<body>
+<div class="acceso pg-acceso pg-login">
+  <section th:replace="~{fragments/layout :: panelAzul('LegadoSeguro', 'Tu legado digital, entregado a quien tú decidas, solo cuando realmente lo necesites — y sin saltarte la ley.')}"></section>
+  <section class="panel-form">
+    <form th:action="@{/login}" method="post">
+      <h2>Bienvenido de nuevo</h2>
+      <p class="subtitulo">Ingresa a tu cuenta de LegadoSeguro</p>
+
+      <div class="alert alert-danger" th:if="${param.error}">Correo o contraseña incorrectos.</div>
+      <div class="alert alert-warning" th:if="${param.inactivo}">Tu cuenta está desactivada. Comunícate con el administrador.</div>
+      <div class="alert alert-warning" th:if="${param.pendiente}">Aún no confirmas tu correo. <a th:href="@{/registro}">Regístrate de nuevo</a> para recibir otro código.</div>
+      <div class="alert alert-success" th:if="${param.registrado}">Cuenta confirmada. Ya puedes iniciar sesión.</div>
+      <div class="alert alert-success" th:if="${param.restablecida}">Contraseña actualizada. Ya puedes iniciar sesión.</div>
+      <div class="alert alert-info" th:if="${param.salio}">Cerraste sesión correctamente.</div>
+      <div class="alert alert-info" th:if="${param.correo}">Cambiaste tu correo: inicia sesión con el nuevo.</div>
+
+      <div class="campo">
+        <label for="correo">Correo electrónico</label>
+        <input id="correo" name="correo" type="email" class="form-control" required autofocus autocomplete="username">
+      </div>
+      <div class="campo">
+        <label for="password">Contraseña</label>
+        <input id="password" name="password" type="password" class="form-control" required autocomplete="current-password">
+      </div>
+
+      <button type="submit" class="btn btn-primary boton-grande">Iniciar sesión</button>
+
+      <hr>
+
+      <p class="enlace"><a th:href="@{/recuperar}">¿Olvidaste tu contraseña?</a></p>
+      <p class="enlace">¿Eres heredero? <a th:href="@{/portal/ingreso}"><strong>Entra a tu espacio</strong></a></p>
+      <p class="enlace">¿Eres validador externo? <a th:href="@{/validador/ingreso}"><strong>Entra aquí</strong></a></p>
+      <p class="enlace">¿No tienes cuenta? <a th:href="@{/registro}"><strong>Regístrate</strong></a></p>
+    </form>
+  </section>
+</div>
+</body>
+</html>

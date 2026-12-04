@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sigo aquí')}"></head>
+<body>
+<div class="pg-caja pg-sigo-aqui">
+  <header class="cabecera-portal">
+    <img th:src="@{/img/logo.svg}" alt="">
+    <span class="marca">LegadoSeguro</span>
+  </header>
+
+  <main class="centro">
+    <div class="caja">
+      <th:block th:if="${exito}">
+        <h1>¡Listo!</h1>
+        <p class="aviso-enviado" th:text="${exito}"></p>
+        <p class="sub">No avisaremos a tus herederos. Puedes cerrar esta página.</p>
+        <p class="enlace"><a th:href="@{/login}">Ir a iniciar sesión</a></p>
+      </th:block>
+      <th:block th:unless="${exito}">
+        <h1>¿Sigues ahí?</h1>
+        <p class="sub">Te escribimos porque llevas tiempo sin entrar. Si estás bien, confírmalo con este botón y reiniciaremos tu contador de inactividad. No necesitas tu contraseña.</p>
+        <p class="error" th:if="${error}" th:text="${error}"></p>
+        <form th:if="${token != null}" th:action="@{/sigo-aqui}" method="post">
+          <input type="hidden" name="t" th:value="${token}">
+          <button class="boton">Sí, sigo aquí</button>
+        </form>
+        <p class="error" th:if="${token == null and error == null}">El enlace está incompleto. Ábrelo de nuevo desde el correo.</p>
+        <p class="enlace"><a th:href="@{/login}">Prefiero iniciar sesión</a></p>
+      </th:block>
+    </div>
+  </main>
+</div>
+</body>
+</html>

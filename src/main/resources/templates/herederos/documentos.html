@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Documentos del heredero')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('herederos')}"></aside>
+  <main class="contenido pg-documentos">
+    <header class="barra">
+      <div>
+        <h1>Mis Herederos</h1>
+        <p>Documentos de <span th:text="${heredero.nombreCompleto}"></span></p>
+      </div>
+      <div class="d-flex gap-2 flex-wrap"><a th:href="@{/herederos}" class="btn btn-outline-secondary">← Volver</a></div>
+    </header>
+
+    <section class="pagina">
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+      <div class="tarjeta ventana">
+        <header class="cabecera">
+          <h2>Documentos del heredero</h2>
+          <a th:href="@{/herederos}" class="x" aria-label="Cerrar" title="Cerrar">&times;</a>
+        </header>
+        <p class="ayuda">Estos son los documentos que <strong th:text="${heredero.nombreCompleto}">heredero</strong> deberá reunir.
+          La lista cambia según los <strong>activos que recibe</strong>: los activos financieros piden más documentos que un correo
+          o una red social. Aquí solo anotas dónde está cada original; el estado lo marca el heredero.</p>
+
+        <form th:action="@{/herederos/{id}/documentos(id=${heredero.id})}" method="post">
+          <div class="doc-fila" th:each="i : ${items}">
+            <div class="doc-check">
+              <span class="doc-punto" th:classappend="${i.entregado()} ? 'ok'"></span>
+              <span>
+                <strong><span th:text="${i.nombre}">Documento</span> <small class="oblig" th:if="${i.obligatorio}">Obligatorio</small></strong>
+                <span class="doc-desc" th:if="${i.descripcion}" th:text="${i.descripcion}"></span>
+                <span class="doc-desc motivo" th:text="${#lists.isEmpty(i.aplicaA)} ? 'Aplica a todos tus activos' : 'Por: ' + ${#strings.listJoin(i.aplicaA, ', ')}"></span>
+                <span class="insignia doc-estado" th:classappend="${i.entregado()} ? 'ok' : ''" th:text="${i.estado}"></span>
+              </span>
+            </div>
+            <div>
+              <label th:for="'ubicacion_' + ${i.idRequisito}">Dónde está el original</label>
+              <input class="form-control form-control-sm" th:id="'ubicacion_' + ${i.idRequisito}" th:name="'ubicacion_' + ${i.idRequisito}"
+                     th:value="${i.ubicacion}" maxlength="200" placeholder="¿Dónde está el original? (opcional)">
+            </div>
+          </div>
+          <p class="vacio" th:if="${#lists.isEmpty(items)}">Este heredero todavía no tiene documentos por reunir.</p>
+
+          <div class="botones-form">
+            <a th:href="@{/herederos}" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Guardar ubicaciones</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

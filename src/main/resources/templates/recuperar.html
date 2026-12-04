@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Recuperar contraseña')}"></head>
+<body>
+<div class="acceso pg-acceso pg-recuperar">
+  <section th:replace="~{fragments/layout :: panelAzul('LegadoSeguro', 'Recupera el acceso a tu cuenta. Te enviaremos un código a tu correo para elegir una contraseña nueva.')}"></section>
+  <section class="panel-form">
+    <div class="formulario">
+      <h2>¿Olvidaste tu contraseña?</h2>
+      <p class="subtitulo">Escribe el correo de tu cuenta</p>
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
+      <form th:action="@{/recuperar}" method="post">
+        <div class="campo">
+          <label for="correo">Correo electrónico</label>
+          <input id="correo" name="correo" type="email" class="form-control" required autofocus>
+        </div>
+        <button class="btn btn-primary boton-grande">Enviar código</button>
+      </form>
+
+      <hr>
+
+      <p class="enlace"><a th:href="@{/login}"><strong>Volver a iniciar sesión</strong></a></p>
+    </div>
+  </section>
+</div>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Validador externo')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: barraPortal('Validador externo', false)}"></header>
+<main class="portal pg-ingreso-portal">
+  <div class="caja-ingreso">
+    <h1>Portal del validador</h1>
+    <p class="sub">Escribe el correo con el que el titular te registró como validador externo. Te enviaremos un código de 6 dígitos para entrar.</p>
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+    <form th:action="@{/validador/ingreso/codigo}" method="post">
+      <label for="correo">Correo electrónico</label>
+      <input id="correo" name="correo" type="email" class="campo" th:value="${correo}" required autofocus>
+      <button class="boton" th:classappend="${correo} ? 'secundario'" th:text="${correo} ? 'Enviarme otro código' : 'Enviar código'">Enviar código</button>
+    </form>
+
+    <form th:if="${correo}" th:action="@{/validador/ingreso/entrar}" method="post" class="paso-codigo">
+      <input type="hidden" name="correo" th:value="${correo}">
+      <p class="nota-spam">¿No llega? Revisa la carpeta <strong>Spam</strong> o <strong>Correo no deseado</strong> y márcalo como "No es spam".</p>
+      <label for="codigo">Código de 6 dígitos</label>
+      <input id="codigo" name="codigo" class="campo" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required>
+      <button class="boton">Entrar</button>
+    </form>
+
+    <p class="enlace"><a th:href="@{/login}">← Volver al inicio de sesión</a></p>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mi perfil')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('perfil')}"></aside>
+  <main class="contenido pg-perfil">
+    <header class="barra">
+      <div>
+        <h1>Mi Perfil</h1>
+        <p>Tu DNI no se puede cambiar.</p>
+      </div>
+    </header>
+    <section class="pagina">
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
+      <div class="rejilla">
+        <form th:action="@{/perfil}" method="post" class="tarjeta campos">
+          <h2 class="titulo">Datos personales</h2>
+          <label for="nombres">Nombres</label>
+          <input id="nombres" name="nombres" class="form-control" th:value="${u.nombres}" required maxlength="100">
+          <label for="apellidos">Apellidos</label>
+          <input id="apellidos" name="apellidos" class="form-control" th:value="${u.apellidos}" required maxlength="100">
+          <label for="dni">DNI</label>
+          <input id="dni" class="form-control" th:value="${u.dni}" readonly>
+          <label for="correo">Correo electrónico</label>
+          <input id="correo" name="correo" type="email" class="form-control" th:value="${u.correo}" required maxlength="150">
+          <label for="telefono">Teléfono</label>
+          <input id="telefono" name="telefono" class="form-control" th:value="${u.telefono}" maxlength="9" inputmode="numeric">
+          <div class="botones-form">
+            <button class="btn btn-primary">Guardar cambios</button>
+          </div>
+        </form>
+
+        <form th:action="@{/perfil/password}" method="post" class="tarjeta campos">
+          <h2 class="titulo">Cambiar contraseña</h2>
+          <label for="actualPass">Contraseña actual</label>
+          <input id="actualPass" name="actualPass" type="password" class="form-control" required autocomplete="current-password">
+          <label for="nueva">Nueva contraseña</label>
+          <input id="nueva" name="nueva" type="password" class="form-control" minlength="8" maxlength="72" required autocomplete="new-password">
+          <p class="form-text">Mínimo 8 caracteres. Se guarda con BCrypt.</p>
+          <div class="botones-form">
+            <button class="btn btn-primary">Actualizar contraseña</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

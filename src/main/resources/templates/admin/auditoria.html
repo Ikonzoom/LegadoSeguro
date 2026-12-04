@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Auditoría')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('auditoria')}"></aside>
+  <main class="contenido pg-admin pg-admin-auditoria">
+    <header class="barra">
+      <div><h1>Auditoría</h1><p>Quién hizo qué, cuándo y desde qué IP (últimas 300 filas que coinciden).</p></div>
+      <div>
+        <a class="btn btn-outline-primary" th:href="@{/admin/auditoria/excel(accion=${accion},texto=${texto},desde=${desde},hasta=${hasta})}">Descargar Excel</a>
+      </div>
+    </header>
+    <section class="pagina">
+      <form class="tarjeta filtros" method="get" th:action="@{/admin/auditoria}">
+        <div><label class="form-label" for="filtroAccion">Acción</label>
+          <select id="filtroAccion" name="accion" class="form-select"><option value="">Todas</option>
+            <option th:each="a : ${acciones}" th:value="${a}" th:text="${a}" th:selected="${a == accion}"></option></select></div>
+        <div><label class="form-label" for="filtroTexto">Usuario o texto</label><input id="filtroTexto" name="texto" class="form-control" th:value="${texto}"></div>
+        <div><label class="form-label" for="filtroDesde">Desde</label><input id="filtroDesde" type="date" name="desde" class="form-control" th:value="${desde}"></div>
+        <div><label class="form-label" for="filtroHasta">Hasta</label><input id="filtroHasta" type="date" name="hasta" class="form-control" th:value="${hasta}"></div>
+        <div class="boton-filtro"><button type="submit" class="btn btn-primary w-100">Filtrar</button></div>
+      </form>
+
+      <div class="tarjeta">
+        <table class="tabla">
+          <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Entidad</th><th>Detalle</th><th>IP</th></tr></thead>
+          <tbody>
+            <tr th:each="a : ${filas}">
+              <td class="fecha" data-label="Fecha" th:text="${#temporals.format(a.fecha, 'dd/MM/yyyy HH:mm')}"></td>
+              <td class="nombre" data-label="Usuario" th:text="${a.usuario?.correo} ?: 'Sistema'"></td>
+              <td data-label="Acción" th:text="${#strings.replace(a.accion, '_', ' ')}"></td>
+              <td data-label="Entidad" th:text="${a.entidad} != null ? ${a.entidad} + (${a.idEntidad} != null ? ' #' + ${a.idEntidad} : '') : '—'"></td>
+              <td data-label="Detalle" th:text="${a.descripcion}"></td>
+              <td data-label="IP" th:text="${a.ipOrigen} ?: '—'"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(filas)}"><td colspan="6" class="vacio">Sin resultados.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

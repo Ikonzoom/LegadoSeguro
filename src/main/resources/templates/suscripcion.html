@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Suscripción')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('suscripcion')}"></aside>
+  <main class="contenido pg-suscripcion">
+    <header class="barra">
+      <div>
+        <h1>Suscripción</h1>
+        <p>Elige tu plan y revisa tus pagos y comprobantes.</p>
+      </div>
+    </header>
+    <section class="pagina">
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+      <div class="tarjeta resumen">
+        <div>
+          <p class="etiqueta">Tu plan actual</p>
+          <h2 class="plan-actual" th:text="${planActual.nombre}">Plan</h2>
+          <th:block th:if="${membresia != null}">
+            <p class="estado-membresia" th:attr="data-estado=${membresia.estado}" th:switch="${membresia.estado}">
+              <th:block th:case="'VIGENTE'">Pagado hasta el <span th:text="${#temporals.format(membresia.vence, 'dd/MM/yyyy')}"></span></th:block>
+              <th:block th:case="'POR_VENCER'">Vence el <span th:text="${#temporals.format(membresia.vence, 'dd/MM/yyyy')}"></span>
+                (<span th:text="${membresia.diasRestantes}"></span> día(s)): ya puedes renovarlo</th:block>
+              <th:block th:case="'EN_GRACIA'">Venció el <span th:text="${#temporals.format(membresia.vence, 'dd/MM/yyyy')}"></span><th:block th:if="${membresia.graciaHasta != null}">: lo conservas hasta el
+                <span th:text="${#temporals.format(membresia.graciaHasta, 'dd/MM/yyyy')}"></span> para renovarlo</th:block></th:block>
+              <th:block th:case="'CANCELADA'">Membresía cancelada: conservas el plan hasta el <span th:text="${#temporals.format(membresia.vence, 'dd/MM/yyyy')}"></span></th:block>
+              <th:block th:case="*"><span th:text="${membresia.estado}"></span> · vence el <span th:text="${#temporals.format(membresia.vence, 'dd/MM/yyyy')}"></span></th:block>
+            </p>
+            <div class="acciones-membresia">
+              <form th:if="${membresia.estado != 'CANCELADA'}" th:action="@{/suscripcion/cancelar}" method="post"
+                    onsubmit="return confirm('¿Cancelar la renovación? Conservas el plan hasta que venza.')">
+                <button class="btn btn-outline-danger btn-sm">Cancelar membresía</button>
+              </form>
+              <form th:if="${membresia.estado == 'CANCELADA'}" th:action="@{/suscripcion/reanudar}" method="post">
+                <button class="btn btn-outline-primary btn-sm">Reanudar membresía</button>
+              </form>
+            </div>
+          </th:block>
+        </div>
+        <div class="uso">
+          <div><strong th:text="${usoActivos}">0</strong><span>Activos registrados</span></div>
+          <div>
+            <strong><span th:text="${usoHerederos}">0</span><small th:if="${planActual.limiteHerederos != null}" th:text="' / ' + ${planActual.limiteHerederos}"></small></strong>
+            <span>Herederos designados</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="planes">
+        <article class="plan" th:each="pl : ${planes}" th:classappend="${pl.id == planActual.id} ? 'actual'">
+          <h3 th:text="${pl.nombre}">Plan</h3>
+          <p class="precio">
+            <th:block th:if="${pl.gratuito}">Gratis</th:block>
+            <th:block th:unless="${pl.gratuito}">S/ <span th:text="${pl.precio}"></span> <small>/ mes</small></th:block>
+          </p>
+          <p class="ayuda" th:text="${pl.descripcion}"></p>
+          <p class="limite" th:text="${pl.limiteHerederos == null} ? 'Herederos ilimitados' : 'Hasta ' + ${pl.limiteHerederos} + ' herederos'"></p>
+          <span class="insignia ok" th:if="${pl.id == planActual.id}">Plan actual</span>
+          <span class="ayuda" th:if="${pl.gratuito and pl.id != planActual.id}">Pasas a este plan si cancelas tu membresía o no la renuevas</span>
+          <form th:unless="${pl.gratuito}" th:action="@{/suscripcion/pagar}" method="post" class="compra">
+            <input type="hidden" name="idPlan" th:value="${pl.id}">
+            <label class="compra-titulo" th:for="'c' + ${pl.id}">Comprobante de pago</label>
+            <select name="tipoComprobante" class="form-select" th:id="'c' + ${pl.id}" onchange="this.form.querySelector('.factura').hidden = this.value !== 'FACTURA'">
+              <option value="BOLETA">Boleta (con tu DNI)</option>
+              <option value="FACTURA">Factura (con RUC)</option>
+            </select>
+            <div class="factura datos-factura" hidden>
+              <div class="ruc-buscar"><input name="ruc" class="form-control" placeholder="RUC (11 dígitos)" maxlength="11" inputmode="numeric"><button type="button" class="btn btn-outline-primary" data-buscar-ruc>Buscar en SUNAT</button></div>
+              <span class="form-text aviso-consulta d-block"></span>
+              <input name="razonSocial" class="form-control" placeholder="Razón social" maxlength="150">
+            </div>
+            <label class="acepto">
+              <input class="form-check-input" type="checkbox" name="aceptoTerminos" value="true" th:id="'t' + ${pl.id}" required>
+              <span>Acepto los <a th:href="@{/terminos}" target="_blank">términos y condiciones</a></span>
+            </label>
+            <button class="btn btn-primary" th:text="${pl.id == planActual.id} ? 'Renovar' : 'Contratar'">Contratar</button>
+          </form>
+        </article>
+      </div>
+
+      <div class="aviso-info">
+        <strong>Cómo funciona la membresía</strong>
+        <p>Cada pago cubre <strong>un mes</strong>. Te avisamos por correo y notificación 3 días antes y el día en que vence; puedes renovarla desde 7 días antes, y los días que te quedaban no se pierden. Si no la renuevas, conservas el plan 7 días más y después pasas al plan Básico. Pasar al Básico <strong>no corta tu acceso ni borra tus herederos</strong>, y no detiene el monitoreo ni la liberación de tu legado: solo no podrás designar más herederos de los que permite. Los planes de pago se pagan con tarjeta a través de Niubiz.</p>
+      </div>
+
+      <h2 class="subtitulo-seccion">Historial de pagos</h2>
+      <div class="tarjeta">
+        <table class="tabla">
+          <thead><tr><th>Fecha y hora</th><th>Pedido</th><th>Plan</th><th>Monto</th><th>Estado</th><th>Comprobante</th></tr></thead>
+          <tbody>
+            <tr th:each="p : ${pagos}">
+              <td data-label="Fecha y hora" th:text="${#temporals.format(p.fechaPago, 'dd/MM/yyyy HH:mm')}"></td>
+              <td data-label="Pedido" th:text="${p.numeroPedido}"></td>
+              <td data-label="Plan" th:text="${p.suscripcion.plan.nombre}"></td>
+              <td data-label="Monto" th:text="'S/ ' + ${p.monto}"></td>
+              <td data-label="Estado"><span class="estado-pago" th:attr="data-estado=${p.estado}" th:text="${p.estado}"></span></td>
+              <td data-label="Comprobante"><a class="enlace-btn" th:if="${p.serie}" th:href="@{/suscripcion/comprobante/{id}(id=${p.id})}" th:text="${p.serie} + '-' + ${#numbers.formatInteger(p.numeroComprobante, 8)}"></a>
+                <span th:unless="${p.serie}">—</span></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(pagos)}"><td colspan="6" class="vacio">Todavía no hay pagos registrados.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+<script th:src="@{/js/consulta.js}"></script>
+</body>
+</html>

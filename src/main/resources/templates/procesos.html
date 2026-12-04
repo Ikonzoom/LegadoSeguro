@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Procesos')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('procesos')}"></aside>
+  <main class="contenido pg-procesos">
+    <header class="barra">
+      <div>
+        <h1>Procesos</h1>
+        <p>Se abren si dejas de entrar o si se aprueba un reporte de fallecimiento. Puedes cancelarlos mientras sigan abiertos.</p>
+      </div>
+    </header>
+    <section class="pagina">
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+      <div class="tarjeta" th:if="${#lists.isEmpty(procesos)}">
+        <p class="vacio">No tienes procesos de liberación. ¡Todo en orden!</p>
+        <p class="vacio ayuda">Se iniciarán automáticamente si pasa el tiempo de inactividad que definiste en tu regla.</p>
+      </div>
+
+      <article class="tarjeta proceso" th:each="p : ${procesos}"
+               th:with="objs=${objeciones.findByProcesoIdOrderByFechaDesc(p.id)},ents=${entregas.findByProcesoId(p.id)}">
+        <div class="cabecera">
+          <div>
+            <h2 class="titulo" th:text="'Proceso de liberación #' + ${p.id}">Proceso de liberación</h2>
+            <p class="ayuda"><span th:text="${p.motivo}"></span> · iniciado el <span th:text="${#temporals.format(p.fechaInicio, 'dd/MM/yyyy HH:mm')}"></span>
+              <th:block th:if="${p.fechaFin}"> · terminó el <span th:text="${#temporals.format(p.fechaFin, 'dd/MM/yyyy HH:mm')}"></span></th:block></p>
+          </div>
+          <span class="estado-proceso" th:classappend="'e-' + ${p.estado}"
+                th:text="${p.estado == 'DETECTADO'} ? 'Inactividad detectada' : (${p.estado == 'EN_CONFIRMACION'} ? 'En confirmación' : (${p.estado == 'EN_ESPERA'} ? 'En período de espera' : (${p.estado == 'LIBERADO'} ? 'Liberado' : (${p.estado == 'CANCELADO'} ? 'Cancelado' : ${p.estado}))))"></span>
+        </div>
+
+        <div class="metricas">
+          <div><strong th:text="${confirmaciones.herederosQueConfirmaron(p.id)} + ' de ' + ${p.regla.minConfirmaciones}"></strong><span>Confirmaciones requeridas</span></div>
+          <div><strong th:text="${#lists.size(objs.?[estado == 'ABIERTA'])}">0</strong><span>Objeciones abiertas</span></div>
+          <div><strong th:text="${p.regla.diasPeriodoEspera} + ' días'"></strong><span>Período de espera final</span></div>
+          <div><strong th:text="${#lists.size(ents)}">0</strong><span>Entregas</span></div>
+        </div>
+        <p class="ayuda" th:if="${p.fechaEspera}">Espera final desde el <span th:text="${#temporals.format(p.fechaEspera, 'dd/MM/yyyy HH:mm')}"></span>.</p>
+
+        <th:block th:unless="${#lists.isEmpty(objs)}">
+          <h3 class="seccion">Objeciones</h3>
+          <div class="linea" th:each="o : ${objs}">
+            <p><strong th:text="${o.beneficiario?.nombreCompleto} ?: 'Propietario'"></strong>: <span th:text="${o.motivo}"></span></p>
+            <div class="linea-acciones">
+              <span class="insignia" th:classappend="${o.estado == 'ABIERTA'} ? 'alerta' : 'ok'" th:text="${o.estado}"></span>
+              <form th:if="${o.estado == 'ABIERTA'}" th:action="@{/procesos/{p}/objeciones/{o}/resolver(p=${p.id},o=${o.id})}" method="post">
+                <button class="btn btn-sm btn-outline-secondary">Marcar como resuelta</button>
+              </form>
+            </div>
+          </div>
+        </th:block>
+
+        <th:block th:unless="${#lists.isEmpty(ents)}">
+          <h3 class="seccion">Entregas</h3>
+          <div class="linea" th:each="e : ${ents}">
+            <p><strong th:text="${e.activo.nombre}"></strong> a <span th:text="${e.beneficiario.nombreCompleto}"></span></p>
+            <span class="insignia" th:classappend="${e.estado == 'AUTORIZADA'} ? 'ok' : (${e.estado == 'RECHAZADA'} ? 'mal' : 'alerta')" th:text="${e.estado}"></span>
+          </div>
+        </th:block>
+
+        <div class="botones-form" th:if="${p.fechaFin == null}">
+          <form th:action="@{/procesos/{id}/cancelar(id=${p.id})}" method="post"
+                onsubmit="return confirm('¿Cancelar el proceso? No se entregará nada a tus herederos.')">
+            <button class="btn btn-outline-danger">Estoy bien: cancelar proceso</button>
+          </form>
+        </div>
+      </article>
+    </section>
+  </main>
+</div>
+</body>
+</html>

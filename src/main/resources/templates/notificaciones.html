@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Notificaciones')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('notificaciones')}"></aside>
+  <main class="contenido pg-notificaciones">
+    <header class="barra">
+      <div>
+        <h1>Notificaciones</h1>
+        <p>Avisos del sistema: alertas de inactividad, procesos, pagos y membresía.</p>
+      </div>
+    </header>
+    <section class="pagina">
+      <section th:replace="~{fragments/layout :: avisos('/notificaciones/push', 'Recibe los avisos de inactividad («¿Sigues ahí?») y de tu legado en este dispositivo, además del correo.')}"></section>
+
+      <div class="tarjeta" th:if="${#lists.isEmpty(notificaciones)}"><p class="vacio">No tienes notificaciones.</p></div>
+      <div class="tarjeta lista" th:unless="${#lists.isEmpty(notificaciones)}">
+        <article class="aviso" th:each="n : ${notificaciones}">
+          <div class="cabecera">
+            <strong th:text="${n.asunto}"></strong>
+            <span class="cuando" th:text="${#temporals.format(n.fechaEnvio, 'dd/MM/yyyy HH:mm')}"></span>
+          </div>
+          <p th:text="${n.mensaje}"></p>
+          <span class="insignia info" th:text="${n.canal}"></span>
+        </article>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,111 @@
+{
+  "info": {
+    "name": "LegadoSeguro API (JWT)",
+    "description": "Pruebas de la API REST de LegadoSeguro con JWT y sin sesiones.\n1) Ejecuta 'Login propietario' y 'Login administrador': guardan el token en las variables.\n2) El resto de peticiones envían Authorization: Bearer {{token}}.\nLa contraseña de las cuentas de demostración está en la variable 'clave'.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "clave", "value": "Demo2026!" },
+    { "key": "token", "value": "" },
+    { "key": "tokenAdmin", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Autenticación",
+      "item": [
+        {
+          "name": "Login propietario (guarda {{token}})",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "const r = pm.response.json();",
+            "pm.test('Devuelve un JWT Bearer con el rol', () => { pm.expect(r.tipo).to.eql('Bearer'); pm.expect(r.rol).to.eql('PROPIETARIO'); });",
+            "pm.collectionVariables.set('token', r.token);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"correo\": \"propietario@legadoseguro.pe\",\n  \"password\": \"{{clave}}\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login administrador (guarda {{tokenAdmin}})",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('tokenAdmin', pm.response.json().token);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"correo\": \"admin@legadoseguro.pe\",\n  \"password\": \"{{clave}}\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login con clave incorrecta (401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401', () => pm.response.to.have.status(401));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"correo\": \"propietario@legadoseguro.pe\",\n  \"password\": \"incorrecta\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Quién soy (datos del token)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/api/auth/yo" }
+        }
+      ]
+    },
+    {
+      "name": "2. Propietario (rol PROPIETARIO)",
+      "item": [
+        { "name": "Dashboard", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/api/propietario/dashboard" } },
+        { "name": "Mis activos", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/api/propietario/activos" } },
+        {
+          "name": "Registrar activo",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Instagram\",\n  \"descripcion\": \"Cuenta personal\",\n  \"idTipo\": 1,\n  \"registrarMonto\": false,\n  \"beneficiarios\": [1]\n}" },
+            "url": "{{baseUrl}}/api/propietario/activos"
+          }
+        },
+        { "name": "Mis herederos", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/api/propietario/herederos" } },
+        { "name": "Mi regla de liberación", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/api/propietario/regla" } },
+        { "name": "Mis procesos", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/api/propietario/procesos" } }
+      ]
+    },
+    {
+      "name": "3. Administrador (rol ADMINISTRADOR)",
+      "item": [
+        { "name": "Usuarios", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{tokenAdmin}}" }], "url": "{{baseUrl}}/api/admin/usuarios" } },
+        { "name": "Resumen de la plataforma", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{tokenAdmin}}" }], "url": "{{baseUrl}}/api/admin/resumen" } },
+        { "name": "Auditoría", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{tokenAdmin}}" }], "url": "{{baseUrl}}/api/admin/auditoria" } },
+        { "name": "Activar o desactivar usuario 2", "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{tokenAdmin}}" }], "url": "{{baseUrl}}/api/admin/usuarios/2/estado" } }
+      ]
+    },
+    {
+      "name": "4. Pruebas de seguridad",
+      "item": [
+        {
+          "name": "Sin token (401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401', () => pm.response.to.have.status(401));"] } }],
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/propietario/activos" }
+        },
+        {
+          "name": "Propietario intenta administrar (403)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('403', () => pm.response.to.have.status(403));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/api/admin/usuarios" }
+        },
+        {
+          "name": "Token alterado (401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401', () => pm.response.to.have.status(401));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}x" }], "url": "{{baseUrl}}/api/propietario/activos" }
+        }
+      ]
+    }
+  ]
+}

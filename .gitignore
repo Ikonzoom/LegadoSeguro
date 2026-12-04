@@ -15,3 +15,18 @@ buildNumber.properties
 .project
 # JDT-specific (Eclipse Java Development Tools)
 .classpath
+
+
+# Logs de la aplicación y configuración local del IDE
+logs/
+.idea/
+
+# Claves y credenciales locales (NUNCA subir a GitHub)
+.env
+
+# Respaldos de la base de datos (scripts/respaldo-bd.ps1)
+respaldos/
+
+# Archivos de otro proyecto
+docs/maquetas/
+node_modules/

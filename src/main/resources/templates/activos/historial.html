@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Historial de montos')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('activos')}"></aside>
+  <main class="contenido pg-historial">
+    <header class="barra">
+      <div>
+        <h1>Mis Activos</h1>
+        <p>Historial de montos de <span th:text="${nombre}"></span></p>
+      </div>
+      <div class="d-flex gap-2 flex-wrap"><a th:href="@{/activos}" class="btn btn-outline-secondary">← Volver</a></div>
+    </header>
+
+    <section class="pagina">
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+      <div class="tarjeta ventana">
+        <header class="cabecera">
+          <h2>Historial de montos</h2>
+          <a th:href="@{/activos}" class="x" aria-label="Cerrar" title="Cerrar">&times;</a>
+        </header>
+        <p class="ayuda">Cambios de monto de <strong th:text="${nombre}">activo</strong>.</p>
+        <table class="tabla">
+          <thead><tr><th>Fecha</th><th>Monto</th><th>Registrado por</th></tr></thead>
+          <tbody>
+            <tr th:each="m : ${movimientos}">
+              <td data-label="Fecha" th:text="${#temporals.format(m.fecha, 'dd/MM/yyyy HH:mm')}"></td>
+              <td data-label="Monto" th:text="${m.moneda == 'USD' ? 'US$ ' : 'S/ '} + ${#numbers.formatDecimal(m.monto, 1, 'COMMA', 2, 'POINT')}"></td>
+              <td data-label="Registrado por" th:text="${m.usuario}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(movimientos)}"><td colspan="3" class="vacio">Sin cambios registrados.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

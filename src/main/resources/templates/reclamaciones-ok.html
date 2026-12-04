@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Reclamo registrado')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: barraPortal('Libro de reclamaciones', false)}"></header>
+<main class="pg-legal pg-reclamaciones">
+  <header class="barra">
+    <a class="volver" th:href="@{/login}">← Volver</a>
+    <h1>Libro de reclamaciones</h1>
+  </header>
+
+  <section class="pagina">
+    <article class="tarjeta legal">
+      <h2 class="titulo-hoja">Tu hoja quedó registrada</h2>
+      <p>Tu código es:</p>
+      <p class="codigo" th:text="${reclamo.codigo}"></p>
+      <p>Guárdalo para cualquier consulta. Te responderemos a más tardar el <strong th:text="${#temporals.format(limite, 'dd/MM/yyyy')}"></strong>
+        (15 días hábiles) en <strong th:text="${reclamo.correo}"></strong>.</p>
+      <a th:href="@{/login}" class="btn btn-primary">Volver</a>
+      <p class="enlaces"><a th:href="@{/terminos}">Términos y condiciones</a></p>
+    </article>
+  </section>
+</main>
+</body>
+</html>

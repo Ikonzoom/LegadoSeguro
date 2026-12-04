@@ -1,0 +1,69 @@
+# Blueprint de Render: crea la aplicación (Docker) y su base PostgreSQL en un solo paso.
+# En Render: New → Blueprint → elegir este repositorio. Ver docs/INSTALACION.md, sección "Render + PostgreSQL".
+databases:
+  - name: legadoseguro-bd
+    plan: free
+    region: virginia
+    databaseName: legadoseguro
+    user: legadoseguro
+
+services:
+  - type: web
+    name: legadoseguro
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      # Perfil PostgreSQL: los datos de conexión salen de la base creada arriba (red interna de Render)
+      - key: SPRING_PROFILES_ACTIVE
+        value: postgres
+      - key: DB_HOST
+        fromDatabase: { name: legadoseguro-bd, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: legadoseguro-bd, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: legadoseguro-bd, property: database }
+      - key: DB_USER
+        fromDatabase: { name: legadoseguro-bd, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: legadoseguro-bd, property: password }
+      # Claves generadas por Render (distintas de las de la laptop: son datos separados)
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      # Se completan a mano en el panel de Render (sync: false = no se guardan en este archivo)
+      - key: URL_BASE
+        sync: false
+      - key: DNI_PROVIDER
+        sync: false
+      - key: DNI_API_TOKEN
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: NIUBIZ_MERCHANT_ID
+        sync: false
+      - key: NIUBIZ_USER
+        sync: false
+      - key: NIUBIZ_PASSWORD
+        sync: false
+      - key: NIUBIZ_ENV
+        sync: false
+      - key: COMERCIO_RUC
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
