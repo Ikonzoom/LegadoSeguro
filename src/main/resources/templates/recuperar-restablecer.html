@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Nueva contraseña')}"></head>
+<body>
+<div class="acceso">
+  <section th:replace="~{fragments/layout :: panelAzul('LegadoSeguro', 'Tu legado digital, entregado a quien tú decidas, solo cuando realmente lo necesites — y sin saltarte la ley.')}"></section>
+  <section class="panel-form">
+    <div style="width:100%;max-width:500px">
+      <h2>Elige una nueva contraseña</h2>
+      <p class="subtitulo">Escribe el código que enviamos a <strong th:text="${correo}"></strong></p>
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
+      <form th:action="@{/recuperar/restablecer}" method="post">
+        <input type="hidden" name="correo" th:value="${correo}">
+        <label for="codigo" class="form-label">Código</label>
+        <input id="codigo" name="codigo" class="form-control mb-3" inputmode="numeric" maxlength="6" required autofocus>
+        <label for="password" class="form-label">Nueva contraseña</label>
+        <input id="password" name="password" type="password" class="form-control" minlength="8" maxlength="72" required autocomplete="new-password">
+        <p class="form-text mb-4">Mínimo 8 caracteres.</p>
+        <button class="btn btn-primary boton-grande">Cambiar contraseña</button>
+      </form>
+    </div>
+  </section>
+</div>
+</body>
+</html>

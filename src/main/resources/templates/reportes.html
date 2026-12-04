@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Reportes')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('reportes')}"></aside>
+  <main class="contenido">
+    <div class="barra">
+      <div>
+        <h1>Reportes</h1>
+        <p>Resumen de tu legado. Descárgalo en Excel (generado con Apache POI).</p>
+      </div>
+      <a th:href="@{/reportes/excel}" class="btn btn-primary">Descargar Excel</a>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-4"><div class="tarjeta"><p class="kicker mb-1">Activos</p><p class="cifra mb-0" th:text="${r.totalActivos}"></p>
+        <small class="text-secondary" th:text="${r.sinHeredero} + ' sin heredero'"></small></div></div>
+      <div class="col-md-4"><div class="tarjeta"><p class="kicker mb-1">Herederos</p><p class="cifra mb-0" th:text="${r.herederos}"></p>
+        <small class="text-secondary" th:text="${r.verificados} + ' verificados'"></small></div></div>
+      <div class="col-md-4"><div class="tarjeta"><p class="kicker mb-1">Dinero registrado</p>
+        <details><summary>Ver montos</summary>
+          <p class="mb-0" th:each="d : ${r.dinero}" th:text="(${d.key} == 'USD' ? 'US$ ' : 'S/ ') + ${#numbers.formatDecimal(d.value, 1, 'COMMA', 2, 'POINT')}"></p>
+          <p class="mb-0 text-secondary" th:if="${#maps.isEmpty(r.dinero)}">Sin montos.</p>
+        </details></div></div>
+      <div class="col-md-6"><div class="tarjeta">
+        <h2>Activos por tipo</h2>
+        <table class="table table-sm mb-0"><tr th:each="t : ${r.porTipo}"><td th:text="${t.key}"></td><td class="text-end" th:text="${t.value}"></td></tr></table>
+      </div></div>
+      <div class="col-md-6"><div class="tarjeta">
+        <h2>Procesos por estado</h2>
+        <table class="table table-sm mb-0"><tr th:each="t : ${r.procesos}"><td th:text="${t.key}"></td><td class="text-end" th:text="${t.value}"></td></tr>
+          <tr th:if="${#maps.isEmpty(r.procesos)}"><td class="text-secondary">Sin procesos.</td></tr></table>
+      </div></div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

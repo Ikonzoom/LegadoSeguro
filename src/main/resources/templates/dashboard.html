@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('dashboard')}"></aside>
+  <main class="contenido">
+    <div class="barra">
+      <div>
+        <h1><span th:text="'Hola, ' + ${usuarioActual.nombres}">Hola</span></h1>
+        <p>Este es el resumen de tu legado digital · Plan <strong th:text="${r.plan}"></strong></p>
+      </div>
+      <div class="d-flex gap-2 flex-wrap"><a th:href="@{/activos/nuevo}" class="btn btn-primary">+ Nuevo activo</a></div>
+    </div>
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3"><div class="tarjeta"><p class="kicker mb-1">Activos</p><p class="cifra mb-0" th:text="${r.activos}">0</p></div></div>
+      <div class="col-6 col-lg-3"><div class="tarjeta"><p class="kicker mb-1">Herederos</p><p class="cifra mb-0" th:text="${r.herederos}">0</p>
+        <small class="text-secondary" th:if="${r.pendientes > 0}" th:text="${r.pendientes} + &#39; por validar&#39;"></small></div></div>
+      <div class="col-6 col-lg-3"><div class="tarjeta"><p class="kicker mb-1">Regla de liberación</p>
+        <p class="cifra mb-0" th:text="${r.reglaActiva} ? &#39;Activa&#39; : &#39;Sin regla&#39;">Activa</p></div></div>
+      <div class="col-6 col-lg-3"><div class="tarjeta"><p class="kicker mb-1">Procesos en curso</p><p class="cifra mb-0" th:text="${r.procesosEnCurso}">0</p></div></div>
+    </div>
+
+    <div class="alert alert-danger" th:if="${r.procesosEnCurso > 0}">
+      <strong>Hay un proceso de liberación en curso.</strong> Si estás bien, <a th:href="@{/procesos}">cancélalo en Procesos</a>.
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-lg-7">
+        <div class="tarjeta h-100">
+          <h2>Salud de tu legado: <span th:text="${r.salud} + &#39;%&#39;">0%</span></h2>
+          <div class="salud mb-3"><div th:style="&#39;width:&#39; + ${r.salud} + &#39;%&#39;"></div></div>
+          <div th:each="paso, i : ${r.pasos}" class="paso" th:classappend="${paso.hecho} ? &#39;hecho&#39;">
+            <div class="num" th:text="${paso.hecho} ? &#39;✓&#39; : ${i.count}">1</div>
+            <div><a th:href="@{${paso.ruta}}" th:text="${paso.texto}" class="text-decoration-none"></a></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="tarjeta h-100">
+          <h2>Inactividad</h2>
+          <p class="mb-1" th:if="${r.diasDesdeIngresoAnterior != null}">Tu ingreso anterior fue hace <strong th:text="${r.diasDesdeIngresoAnterior}"></strong> día(s).</p>
+          <p class="mb-1" th:if="${r.diasDesdeIngresoAnterior == null}">Es tu primer ingreso.</p>
+          <p class="text-secondary" th:if="${r.limiteDias != null}">Tu regla actúa a los <strong th:text="${r.limiteDias}"></strong> días sin entrar. Cada vez que inicias sesión el contador vuelve a cero.</p>
+          <p class="text-secondary" th:if="${r.limiteDias == null}"><a th:href="@{/reglas}">Configura tu regla</a> para que tu legado se entregue si dejas de entrar.</p>
+          <h2 class="mt-4">Actividad reciente</h2>
+          <ul class="list-unstyled small mb-0">
+            <li th:each="a : ${recientes}" class="mb-2"><span class="text-secondary" th:text="${#temporals.format(a.fecha, &#39;dd/MM HH:mm&#39;)}"></span> · <span th:text="${a.descripcion ?: legible.de(a.accion)}"></span></li>
+            <li th:if="${#lists.isEmpty(recientes)}" class="text-secondary">Sin actividad todavía.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="aviso-legal">
+      <strong>Importante:</strong> designar herederos en LegadoSeguro no sustituye un testamento ni prevalece sobre los
+      herederos forzosos (Código Civil peruano). Para activos financieros la plataforma no entrega accesos: genera un
+      paquete de orientación legal.
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sigo aquí')}"></head>
+<body>
+<div class="acceso">
+  <section th:replace="~{fragments/layout :: panelAzul('LegadoSeguro', 'Tu legado digital, entregado a quien tú decidas, solo cuando realmente lo necesites — y sin saltarte la ley.')}"></section>
+  <section class="panel-form">
+    <div style="width:100%;max-width:500px">
+      <h2>¿Sigues ahí?</h2>
+      <p class="subtitulo">Confirma con un clic que estás bien y reiniciamos tu contador de inactividad.</p>
+      <div class="alert alert-success" th:if="${exito}" th:text="${exito}"></div>
+      <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+      <form th:if="${exito == null and token != null}" th:action="@{/sigo-aqui}" method="post">
+        <input type="hidden" name="t" th:value="${token}">
+        <button class="btn btn-primary boton-grande">Sí, sigo aquí</button>
+      </form>
+      <p class="enlace mt-4"><a th:href="@{/login}">Ir a iniciar sesión</a></p>
+    </div>
+  </section>
+</div>
+</body>
+</html>

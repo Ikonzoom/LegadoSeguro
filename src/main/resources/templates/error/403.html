@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sin permiso')}"></head>
+<body>
+<main class="d-flex align-items-center justify-content-center" style="min-height:100vh">
+  <div class="tarjeta text-center" style="max-width:480px">
+    <img th:src="@{/img/logo.svg}" alt="" style="width:56px" class="mb-3">
+    <h1 class="h3 fw-bold">No tienes permiso</h1>
+    <p class="text-secondary">Esta sección es solo para otro rol de usuario.</p>
+    <a th:href="@{/dashboard}" class="btn btn-primary">Volver al dashboard</a>
+  </div>
+</main>
+</body>
+</html>

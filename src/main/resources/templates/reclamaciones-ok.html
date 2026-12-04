@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Reclamo registrado')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: barraPortal('Libro de reclamaciones', false)}"></header>
+<main class="portal" style="max-width:600px">
+  <div class="tarjeta text-center">
+    <h1 class="h4 fw-bold">Registramos tu hoja de reclamación</h1>
+    <p class="cifra" th:text="${reclamo.codigo}"></p>
+    <p>Guarda este código. Te responderemos a más tardar el <strong th:text="${#temporals.format(limite, 'dd/MM/yyyy')}"></strong>
+      (15 días hábiles) en <strong th:text="${reclamo.correo}"></strong>.</p>
+    <a th:href="@{/login}" class="btn btn-primary">Volver</a>
+  </div>
+</main>
+</body>
+</html>

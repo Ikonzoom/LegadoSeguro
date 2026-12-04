@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Documentos del heredero')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('herederos')}"></aside>
+  <main class="contenido">
+    <div class="barra">
+      <div>
+        <h1>Documentos de <span th:text="${heredero.nombreCompleto}"></span></h1>
+        <p>Se calculan según los activos que recibe. Anota dónde está el original de cada uno.</p>
+      </div>
+      <a th:href="@{/herederos}" class="btn btn-outline-secondary">← Volver</a>
+    </div>
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+    <form th:action="@{/herederos/{id}/documentos(id=${heredero.id})}" method="post">
+      <div class="tabla table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th>Documento</th><th>Por</th><th>Estado (lo marca el heredero)</th><th>Dónde está el original</th></tr></thead>
+          <tbody>
+            <tr th:each="i : ${items}">
+              <td><strong th:text="${i.nombre}"></strong> <span class="insignia alerta" th:if="${i.obligatorio}">Obligatorio</span>
+                <div class="form-text" th:text="${i.descripcion}"></div></td>
+              <td class="small" th:text="${#lists.isEmpty(i.aplicaA)} ? 'Todos los herederos' : ${#strings.listJoin(i.aplicaA, ', ')}"></td>
+              <td><span class="insignia" th:classappend="${i.entregado()} ? 'ok' : ''" th:text="${i.estado}"></span></td>
+              <td><input class="form-control form-control-sm" th:name="'ubicacion_' + ${i.idRequisito}" th:value="${i.ubicacion}" maxlength="200"
+                         placeholder="Ej.: archivador de la sala"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <button class="btn btn-primary mt-3">Guardar ubicaciones</button>
+    </form>
+  </main>
+</div>
+</body>
+</html>

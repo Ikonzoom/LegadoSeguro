@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Notificaciones')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('notificaciones')}"></aside>
+  <main class="contenido">
+    <div class="barra"><div><h1>Notificaciones</h1><p>Avisos del sistema: alertas de inactividad, procesos, pagos y membresía.</p></div>
+      <div class="text-end"><button type="button" class="btn btn-outline-primary" data-push="/notificaciones/push"
+          th:attr="data-csrf=${_csrf.token},data-csrf-header=${_csrf.headerName}">Activar notificaciones en este dispositivo</button>
+        <div class="small text-secondary aviso-push"></div></div></div>
+    <div class="tarjeta text-secondary" th:if="${#lists.isEmpty(notificaciones)}">No tienes notificaciones.</div>
+    <div class="tarjeta mb-2" th:each="n : ${notificaciones}">
+      <div class="d-flex justify-content-between gap-2">
+        <strong th:text="${n.asunto}"></strong>
+        <small class="text-secondary text-nowrap" th:text="${#temporals.format(n.fechaEnvio, 'dd/MM/yyyy HH:mm')} + ' · ' + ${n.canal}"></small>
+      </div>
+      <p class="mb-0 mt-1" th:text="${n.mensaje}"></p>
+    </div>
+  </main>
+</div>
+</body>
+</html>

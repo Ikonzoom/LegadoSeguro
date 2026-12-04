@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Validador externo')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: barraPortal('Validador externo', true)}"></header>
+<main class="portal">
+  <h1 class="h3 fw-bold">Solicitudes de validación</h1>
+  <p class="text-secondary" th:text="'Entraste con ' + ${correo}"></p>
+  <div th:replace="~{fragments/layout :: mensajes}"></div>
+  <div class="tarjeta text-secondary" th:if="${#lists.isEmpty(solicitudes)}">No tienes solicitudes.</div>
+
+  <div class="tarjeta mb-3" th:each="s : ${solicitudes}" th:with="v=${s.validacion}, p=${s.validacion.proceso}">
+    <div class="d-flex justify-content-between flex-wrap gap-2">
+      <div>
+        <h2 class="h6 fw-bold mb-1" th:text="'Legado de ' + ${p.propietario.nombreCompleto} + ' (DNI ' + ${p.propietario.dni} + ')'"></h2>
+        <p class="small text-secondary mb-0" th:text="${p.motivo} + ' · liberado el ' + ${#temporals.format(p.fechaFin, 'dd/MM/yyyy')}"></p>
+        <p class="small mb-0" th:if="${p.reporteOrigen}" th:text="'Fallecimiento declarado: ' + ${#temporals.format(p.reporteOrigen.fechaFallecimiento, 'dd/MM/yyyy')} + ' · acta ' + ${p.reporteOrigen.documentacionAdjunta}"></p>
+      </div>
+      <span class="insignia" th:classappend="${v.resultado == 'APROBADA'} ? 'ok' : (${v.resultado == 'RECHAZADA'} ? 'mal' : 'alerta')" th:text="${v.resultado}"></span>
+    </div>
+    <table class="table table-sm mt-3 mb-2">
+      <thead><tr><th>Activo financiero</th><th>Banco</th><th>Heredero</th><th>Estado</th></tr></thead>
+      <tbody><tr th:each="e : ${s.entregasFinancieras}">
+        <td th:text="${e.activo.nombre} + ' (' + ${e.activo.tipo.nombre} + ')'"></td>
+        <td th:text="${e.activo.entidad?.nombre} ?: '—'"></td>
+        <td th:text="${e.beneficiario.nombreCompleto} + ' — ' + ${e.beneficiario.parentesco}"></td>
+        <td th:text="${e.estado}"></td></tr></tbody>
+    </table>
+    <p class="small text-secondary">No ves datos cifrados: solo decides si la entrega procede.</p>
+    <div th:if="${v.resultado == 'PENDIENTE'}" class="d-flex gap-2 flex-wrap align-items-start">
+      <form th:action="@{/validador/{id}/decision(id=${v.id})}" method="post">
+        <input type="hidden" name="aprobar" value="true"><button class="btn btn-success">Aprobar la entrega</button></form>
+      <form th:action="@{/validador/{id}/decision(id=${v.id})}" method="post" class="flex-grow-1">
+        <input type="hidden" name="aprobar" value="false">
+        <div class="input-group">
+          <input name="observacion" class="form-control" minlength="10" maxlength="300" placeholder="Motivo del rechazo (10 a 300 caracteres)" required>
+          <button class="btn btn-outline-danger">Rechazar</button></div>
+      </form>
+    </div>
+    <p class="small mb-0" th:if="${v.observacion}" th:text="'Observación: ' + ${v.observacion}"></p>
+  </div>
+</main>
+</body>
+</html>

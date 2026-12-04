@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Reclamos')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('reclamos')}"></aside>
+  <main class="contenido">
+    <div class="barra"><div><h1>Libro de reclamaciones</h1><p>Plazo legal: 15 días hábiles desde el registro.</p></div></div>
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+    <div class="tarjeta text-secondary" th:if="${#lists.isEmpty(reclamos)}">No hay reclamos.</div>
+    <div class="tarjeta mb-3" th:each="r : ${reclamos}" th:with="limite=${servicio.fechaLimite(r.fechaRegistro)}">
+      <div class="d-flex justify-content-between flex-wrap gap-2">
+        <div>
+          <h2 class="mb-1" th:text="${r.codigo} + ' · ' + ${r.tipo}"></h2>
+          <p class="small mb-1" th:text="${r.nombres} + ' ' + ${r.apellidos} + ' (' + ${r.tipoDocumento} + ' ' + ${r.documento} + ') · ' + ${r.correo}"></p>
+          <p class="small text-secondary mb-0" th:text="'Registrado el ' + ${#temporals.format(r.fechaRegistro, 'dd/MM/yyyy')} + ' · responder hasta el ' + ${#temporals.format(limite, 'dd/MM/yyyy')}"></p>
+        </div>
+        <span class="insignia" th:classappend="${r.estado == 'RESUELTO'} ? 'ok' : 'alerta'" th:text="${r.estado}"></span>
+      </div>
+      <p class="mt-2 mb-1"><strong>Detalle:</strong> <span th:text="${r.detalle}"></span></p>
+      <p class="mb-2"><strong>Pedido:</strong> <span th:text="${r.pedido}"></span></p>
+      <p class="mb-0" th:if="${r.respuesta}"><strong>Respuesta:</strong> <span th:text="${r.respuesta}"></span></p>
+      <div th:if="${r.estado != 'RESUELTO'}" class="mt-2">
+        <form th:if="${r.estado == 'REGISTRADO'}" th:action="@{/admin/reclamos/{id}/en-proceso(id=${r.id})}" method="post" class="mb-2">
+          <button class="btn btn-sm btn-outline-secondary">Marcar en proceso</button></form>
+        <form th:action="@{/admin/reclamos/{id}/respuesta(id=${r.id})}" method="post">
+          <textarea name="respuesta" class="form-control mb-2" rows="2" minlength="10" maxlength="2000" placeholder="Respuesta al consumidor" required></textarea>
+          <button class="btn btn-sm btn-primary">Responder</button></form>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

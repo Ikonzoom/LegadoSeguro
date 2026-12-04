@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Catálogo de documentos')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('documentos')}"></aside>
+  <main class="contenido">
+    <div class="barra"><div><h1>Catálogo de documentos</h1><p>Lo que se pide a los herederos. Sin tipos marcados = se pide a todos.</p></div></div>
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+    <div class="row g-3">
+      <div class="col-lg-6" th:each="r : ${requisitos}">
+        <form th:action="@{/admin/documentos}" method="post" class="tarjeta h-100">
+          <input type="hidden" name="id" th:value="${r.id}">
+          <label class="form-label">Nombre</label><input name="nombre" class="form-control mb-2" th:value="${r.nombre}" maxlength="150" required>
+          <label class="form-label">Descripción</label><input name="descripcion" class="form-control mb-2" th:value="${r.descripcion}" maxlength="300">
+          <div class="d-flex gap-3 mb-2 flex-wrap">
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="obligatorio" value="true" th:checked="${r.obligatorio}" th:id="'o' + ${r.id}">
+              <label class="form-check-label" th:for="'o' + ${r.id}">Obligatorio</label></div>
+            <select name="estado" class="form-select form-select-sm w-auto">
+              <option value="ACTIVO" th:selected="${r.estado == 'ACTIVO'}">Activo</option>
+              <option value="INACTIVO" th:selected="${r.estado == 'INACTIVO'}">Inactivo</option></select>
+          </div>
+          <div class="small">
+            <span class="form-label d-block">Se pide para:</span>
+            <div class="form-check form-check-inline" th:each="t : ${tipos}">
+              <input class="form-check-input" type="checkbox" name="tipos" th:value="${t.id}" th:checked="${r.tipos.contains(t)}" th:id="'t' + ${r.id} + '-' + ${t.id}">
+              <label class="form-check-label" th:for="'t' + ${r.id} + '-' + ${t.id}" th:text="${t.nombre}"></label></div>
+          </div>
+          <button class="btn btn-primary btn-sm mt-2">Guardar</button>
+        </form>
+      </div>
+      <div class="col-lg-6">
+        <form th:action="@{/admin/documentos}" method="post" class="tarjeta h-100">
+          <h2>Nuevo documento</h2>
+          <label class="form-label">Nombre</label><input name="nombre" class="form-control mb-2" maxlength="150" required>
+          <label class="form-label">Descripción</label><input name="descripcion" class="form-control mb-2" maxlength="300">
+          <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="obligatorio" value="true" id="nuevoObl">
+            <label class="form-check-label" for="nuevoObl">Obligatorio</label></div>
+          <div class="small">
+            <div class="form-check form-check-inline" th:each="t : ${tipos}">
+              <input class="form-check-input" type="checkbox" name="tipos" th:value="${t.id}" th:id="'n' + ${t.id}">
+              <label class="form-check-label" th:for="'n' + ${t.id}" th:text="${t.nombre}"></label></div>
+          </div>
+          <button class="btn btn-outline-primary btn-sm mt-2">Crear</button>
+        </form>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Mis activos')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('activos')}"></aside>
+  <main class="contenido">
+    <div class="barra">
+      <div>
+        <h1>Mis activos digitales</h1>
+        <p>Cuentas, correos, cuentas bancarias y tarjetas. La descripción, el monto y las indicaciones se guardan cifrados.</p>
+      </div>
+      <div class="d-flex gap-2 flex-wrap"><a th:href="@{/activos/nuevo}" class="btn btn-primary">+ Nuevo activo</a></div>
+    </div>
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+    <div class="tarjeta text-center text-secondary" th:if="${#lists.isEmpty(activos)}">Aún no registras activos. <a th:href="@{/activos/nuevo}">Registra el primero</a>.</div>
+    <div class="row g-3">
+      <div class="col-md-6 col-xl-4" th:each="a : ${activos}">
+        <div class="tarjeta h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <h2 class="mb-1" th:text="${a.nombre}">Activo</h2>
+            <span class="insignia" th:classappend="${a.financiero()} ? &#39;alerta&#39; : &#39;info&#39;" th:text="${a.tipo}"></span>
+          </div>
+          <p class="text-secondary small mb-2" th:text="${a.descripcion}"></p>
+          <p class="small mb-1" th:if="${a.entidad}"><strong>Banco:</strong> <span th:text="${a.entidad}"></span></p>
+          <p class="small mb-1" th:if="${a.tarjeta}" th:text="${a.tarjeta}"></p>
+          <p class="small mb-1" th:if="${a.registrarMonto}"><strong>Monto:</strong>
+            <span th:text="${a.moneda == &#39;USD&#39; ? &#39;US$ &#39; : &#39;S/ &#39;} + ${#numbers.formatDecimal(a.monto, 1, &#39;COMMA&#39;, 2, &#39;POINT&#39;)}"></span>
+            · <a th:href="@{/activos/{id}/historial(id=${a.id})}">historial</a></p>
+          <p class="small mb-3"><strong>Herederos:</strong>
+            <span th:if="${#lists.isEmpty(a.herederos)}" class="insignia mal">Sin heredero</span>
+            <span th:text="${#strings.listJoin(a.herederos, &#39;, &#39;)}"></span></p>
+          <div class="mt-auto d-flex gap-2">
+            <a th:href="@{/activos/{id}/editar(id=${a.id})}" class="btn btn-sm btn-outline-primary">Editar</a>
+            <form th:action="@{/activos/{id}/eliminar(id=${a.id})}" method="post" onsubmit="return confirm(&#39;¿Eliminar este activo?&#39;)">
+              <button class="btn btn-sm btn-outline-danger">Eliminar</button></form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

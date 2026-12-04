@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Pago')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('suscripcion')}"></aside>
+  <main class="contenido">
+    <div class="barra">
+      <div>
+        <h1>Pago del plan <span th:text="${pago.suscripcion.plan.nombre}"></span></h1>
+        <p th:text="'Pedido ' + ${pago.numeroPedido} + ' · S/ ' + ${pago.monto} + ' (1 mes)'"></p>
+      </div>
+    </div>
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+    <!-- Niubiz real (sandbox o producción): su script pone el botón "Pagar" y envía el resultado a /pago/niubiz/respuesta -->
+    <th:block th:if="${niubiz and pago.estado == 'PENDIENTE'}">
+      <div class="alert alert-info" th:if="${pruebas}"><strong>Ambiente de pruebas de Niubiz:</strong> no se cobra dinero real.
+        Tarjeta de prueba aprobada: <code>4919 1481 0785 9067</code> con el correo <code>accept@cybersource.com</code>
+        (cualquier fecha futura y CVV de prueba de la documentación de Niubiz).</div>
+      <div class="tarjeta" style="max-width:480px">
+        <p class="mb-2">Paga de forma segura con <strong>Niubiz</strong> (Visa, Mastercard, Amex, Diners). LegadoSeguro no ve ni guarda los datos de tu tarjeta.</p>
+        <form th:action="@{/pago/niubiz/respuesta(pedido=${pago.numeroPedido})}" method="post">
+          <script th:src="${urlScript}" th:attr="data-sessiontoken=${sessionKey},data-merchantid=${merchantId},data-purchasenumber=${pago.numeroPedido},data-amount=${#numbers.formatDecimal(pago.monto, 1, 'NONE', 2, 'POINT')},data-cardholderemail=${correo}"
+                  data-channel="web" data-merchantname="LegadoSeguro" data-expirationminutes="10" data-timeouturl="/suscripcion"></script>
+        </form>
+      </div>
+    </th:block>
+
+    <div class="alert alert-warning" th:unless="${niubiz}"><strong>Pasarela simulada:</strong> Niubiz no está configurado (faltan NIUBIZ_* en el .env). No se cobra dinero real ni se guarda el número de tarjeta: solo los 4 últimos dígitos enmascarados.</div>
+    <form th:if="${!niubiz and pago.estado == 'PENDIENTE'}" th:action="@{/suscripcion/pago/{id}(id=${pago.id})}" method="post" class="tarjeta" style="max-width:480px">
+      <label class="form-label" for="numero">Número de tarjeta (de prueba)</label>
+      <input id="numero" name="numeroTarjeta" class="form-control mb-2" value="4111 1111 1111 1111" maxlength="19" inputmode="numeric">
+      <div class="row g-2 mb-3">
+        <div class="col"><label class="form-label">Vence</label><input class="form-control" value="12/30" maxlength="5"></div>
+        <div class="col"><label class="form-label">CVV</label><input class="form-control" value="123" maxlength="4" autocomplete="off"></div>
+      </div>
+      <button class="btn btn-primary w-100 mb-2" name="aprobar" value="true">Pagar S/ <span th:text="${pago.monto}"></span></button>
+      <button class="btn btn-outline-secondary w-100" name="aprobar" value="false">Simular tarjeta denegada</button>
+    </form>
+    <p th:unless="${pago.estado == 'PENDIENTE'}">Este pago ya fue procesado: <strong th:text="${pago.estado}"></strong>.
+      <a th:href="@{/suscripcion}">Volver a Suscripción</a></p>
+  </main>
+</div>
+</body>
+</html>

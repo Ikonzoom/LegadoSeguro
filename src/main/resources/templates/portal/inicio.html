@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Espacio del heredero')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: barraPortal('Espacio del heredero', true)}"></header>
+<main class="portal">
+  <h1 class="h3 fw-bold" th:text="'Hola, ' + ${nombre}">Hola</h1>
+  <p class="text-secondary" th:text="'Entraste con ' + ${correo}"></p>
+  <div class="mb-3"><button type="button" class="btn btn-sm btn-outline-primary" data-push="/portal/push"
+      th:attr="data-csrf=${_csrf.token},data-csrf-header=${_csrf.headerName}">Activar notificaciones en este dispositivo</button>
+    <span class="small text-secondary aviso-push ms-2"></span></div>
+  <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+  <!-- ======== Solicitudes de liberación ======== -->
+  <h2 class="h5 fw-bold mt-4">Solicitudes de liberación</h2>
+  <div class="tarjeta text-secondary" th:if="${#lists.isEmpty(solicitudes)}">No tienes solicitudes por ahora.</div>
+
+  <div class="tarjeta mb-3" th:each="s : ${solicitudes}" th:with="p=${s.proceso}, b=${s.heredero}">
+    <div class="d-flex justify-content-between flex-wrap gap-2">
+      <div>
+        <h3 class="h6 fw-bold mb-1" th:text="${s.benefactor != null} ? 'Legado de ' + ${s.benefactor} : 'Solicitud pendiente de validar'"></h3>
+        <p class="small text-secondary mb-0" th:text="'Recibes ' + ${s.activos} + ' activo(s) · confirmaron ' + ${s.confirmaron} + ' de ' + ${p.regla.minConfirmaciones} + ' necesarios'"></p>
+      </div>
+      <span class="insignia" th:classappend="${p.estado == 'LIBERADO'} ? 'ok' : 'alerta'" th:text="${p.estado}"></span>
+    </div>
+
+    <!-- Proceso abierto: verificación en 3 capas y confirmación -->
+    <th:block th:if="${s.abierta()}">
+      <div class="paso hecho"><div class="num">✓</div><div><strong>1. Correo</strong> — validado con el código.</div></div>
+      <div class="paso" th:classappend="${s.dniValidado} ? 'hecho'">
+        <div class="num" th:text="${s.dniValidado} ? '✓' : '2'">2</div>
+        <div class="flex-grow-1"><strong>2. DNI</strong>
+          <form th:unless="${s.dniValidado}" th:action="@{/portal/solicitudes/{p}/{b}/dni(p=${p.id},b=${b.id})}" method="post" class="d-flex gap-2 mt-2">
+            <input name="dni" class="form-control" maxlength="8" inputmode="numeric" placeholder="Tu DNI" required>
+            <button class="btn btn-primary">Validar</button>
+          </form>
+          <span th:if="${s.dniValidado}"> — validado.</span>
+        </div>
+      </div>
+      <div class="paso" th:classappend="${s.selfie} ? 'hecho'">
+        <div class="num" th:text="${s.selfie} ? '✓' : '3'">3</div>
+        <div class="flex-grow-1"><strong>3. Foto (selfie)</strong>
+          <div th:if="${s.dniValidado and !s.selfie}" class="mt-2 selfie" th:attr="data-accion=@{/portal/solicitudes/{p}/{b}/selfie(p=${p.id},b=${b.id})}">
+            <video autoplay playsinline muted hidden></video>
+            <canvas class="foto" hidden></canvas>
+            <div class="d-flex gap-2 my-2 flex-wrap">
+              <button type="button" class="btn btn-outline-primary btn-sm abrir">Abrir cámara</button>
+              <button type="button" class="btn btn-outline-primary btn-sm tomar" hidden>Tomar foto</button>
+            </div>
+            <form method="post" class="enviar" hidden>
+              <input type="hidden" name="imagen">
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="consentimiento" value="true" required th:id="'c' + ${p.id} + '-' + ${b.id}">
+                <label class="form-check-label small" th:for="'c' + ${p.id} + '-' + ${b.id}">Autorizo el tratamiento de mi foto solo para verificar mi identidad (Ley N.° 29733). Se guarda cifrada y puedo retirarla.</label>
+              </div>
+              <button class="btn btn-primary btn-sm">Guardar foto</button>
+            </form>
+          </div>
+          <span th:unless="${s.dniValidado or s.selfie}" class="small text-secondary"> — primero valida tu DNI.</span>
+          <form th:if="${s.selfie}" th:action="@{/portal/solicitudes/{p}/{b}/selfie/borrar(p=${p.id},b=${b.id})}" method="post" class="d-inline">
+            — guardada. <button class="btn btn-link btn-sm p-0">Retirar mi consentimiento y borrarla</button></form>
+        </div>
+      </div>
+      <div class="mt-3 d-flex gap-2 flex-wrap">
+        <form th:if="${!s.confirmado and !s.objetado}" th:action="@{/portal/solicitudes/{p}/{b}/confirmar(p=${p.id},b=${b.id})}" method="post">
+          <button class="btn btn-success" th:disabled="${!s.dniValidado or !s.selfie}">Confirmar mi participación</button></form>
+        <span th:if="${s.confirmado}" class="insignia ok">Ya confirmaste</span>
+        <span th:if="${s.objetado}" class="insignia mal">Tienes una objeción abierta</span>
+      </div>
+      <details class="mt-3" th:unless="${s.objetado}">
+        <summary class="small">¿Algo no está bien? Presentar una objeción</summary>
+        <form th:action="@{/portal/solicitudes/{p}/{b}/objecion(p=${p.id},b=${b.id})}" method="post" class="mt-2">
+          <textarea name="motivo" class="form-control mb-2" rows="2" minlength="10" maxlength="300" placeholder="Ej.: hablé con el titular ayer y está bien" required></textarea>
+          <button class="btn btn-outline-danger btn-sm">Enviar objeción</button>
+        </form>
+      </details>
+    </th:block>
+
+    <!-- Proceso liberado: entregas, orientación legal y mensajes -->
+    <th:block th:if="${p.estado == 'LIBERADO'}">
+      <h4 class="h6 fw-bold mt-3">Lo que recibes</h4>
+      <div class="border-top py-2" th:each="e : ${s.entregas}">
+        <div class="d-flex justify-content-between"><strong th:text="${e.activo}"></strong>
+          <span class="insignia" th:classappend="${e.estado == 'AUTORIZADA'} ? 'ok' : (${e.estado == 'RECHAZADA'} ? 'mal' : 'alerta')"
+                th:text="${e.estado == 'PENDIENTE_VALIDADOR'} ? 'Esperando al validador' : ${e.estado}"></span></div>
+        <div class="small text-secondary" th:text="${e.tipo} + (${e.detalle} != null ? ' · ' + ${e.detalle} : '')"></div>
+        <div class="small" th:if="${e.descripcion}" th:text="${e.descripcion}"></div>
+        <div class="small mt-1 p-2 rounded" style="background:#FFF7E8;white-space:pre-wrap" th:if="${e.indicaciones}" th:text="${e.indicaciones}"></div>
+      </div>
+      <div th:unless="${#lists.isEmpty(s.orientaciones)}">
+        <h4 class="h6 fw-bold mt-3">Paquete de orientación legal (activos financieros)</h4>
+        <p class="small text-secondary">LegadoSeguro no entrega accesos financieros: te orienta para reclamarlos por la vía legal.</p>
+        <div class="aviso-legal mb-2" th:each="o : ${s.orientaciones}">
+          <strong th:text="${o.activo} + ' — acude a: ' + ${o.entidad}"></strong>
+          <div class="small fw-bold mt-1" th:text="${o.tema}"></div>
+          <div class="small" th:text="${o.contenido}"></div>
+        </div>
+      </div>
+      <div th:unless="${#lists.isEmpty(s.cajas)}">
+        <h4 class="h6 fw-bold mt-3">Cajas con llave compartida</h4>
+        <p class="small text-secondary">Se abren aquí, en tu navegador, cuando se juntan las partes que el titular repartió.</p>
+        <div class="tarjeta mb-2 caja" th:each="c : ${s.cajas}"
+             th:attr="data-contenido=${c.contenido},data-iv=${c.iv},data-minimo=${c.minimo},data-huellas=${#strings.listJoin(c.huellas, ',')}">
+          <strong th:text="${c.titulo}"></strong>
+          <div class="small text-secondary mb-2" th:text="'Se necesitan ' + ${c.minimo} + ' de ' + ${c.total} + ' partes (tienen una: ' + ${#strings.listJoin(c.herederos, ', ')} + ')'"></div>
+          <input th:each="i : ${#numbers.sequence(1, c.minimo)}" class="form-control form-control-sm mb-1 parte" th:placeholder="'Parte ' + ${i} + ' (LS1-…)'">
+          <button type="button" class="btn btn-sm btn-primary abrir-caja mt-1">Abrir caja</button>
+          <p class="small mt-2 mb-0 resultado" style="white-space:pre-wrap"></p>
+        </div>
+      </div>
+      <div th:unless="${#lists.isEmpty(s.mensajes)}">
+        <h4 class="h6 fw-bold mt-3">Mensajes que te dejaron</h4>
+        <div class="tarjeta mb-2" th:each="m : ${s.mensajes}"><strong th:text="${m.titulo}"></strong>
+          <p class="mb-0 mt-1" style="white-space:pre-wrap" th:text="${m.contenido}"></p></div>
+      </div>
+    </th:block>
+  </div>
+
+  <!-- ======== Documentos y reporte de fallecimiento (herederos validados) ======== -->
+  <h2 class="h5 fw-bold mt-4" id="documentos">Tus documentos</h2>
+  <p class="text-secondary small" th:if="${#lists.isEmpty(designaciones)}">Aparecerán cuando tu designación esté validada.</p>
+  <div class="tarjeta mb-3" th:each="d : ${designaciones}" th:with="b=${d.heredero}">
+    <h3 class="h6 fw-bold" th:text="'Designado por ' + ${b.propietario.nombreCompleto}"></h3>
+    <div class="d-flex justify-content-between align-items-center border-top py-2" th:each="i : ${d.documentos}">
+      <div><span th:text="${i.nombre}"></span> <span class="insignia alerta" th:if="${i.obligatorio}">Obligatorio</span>
+        <div class="small text-secondary" th:if="${i.ubicacion}" th:text="'El original está en: ' + ${i.ubicacion}"></div></div>
+      <form th:action="@{/portal/documentos/{b}/{r}(b=${b.id},r=${i.idRequisito})}" method="post">
+        <input type="hidden" name="entregado" th:value="${!i.entregado()}">
+        <button class="btn btn-sm" th:classappend="${i.entregado()} ? 'btn-success' : 'btn-outline-secondary'"
+                th:text="${i.entregado()} ? '✓ Lo tengo' : 'Marcar que lo tengo'"></button>
+      </form>
+    </div>
+    <form th:action="@{/portal/documentos/{b}/listos(b=${b.id})}" method="post" class="mt-2">
+      <button class="btn btn-primary btn-sm" th:disabled="${!d.listos}">Avisar que mis documentos están listos</button>
+      <span class="small text-secondary" th:if="${d.avisoEnviado}" th:text="'Avisaste el ' + ${#temporals.format(d.avisoEnviado, 'dd/MM/yyyy')}"></span>
+    </form>
+
+    <details class="mt-3">
+      <summary class="small">Reportar el fallecimiento del titular</summary>
+      <p class="small mt-2" th:if="${d.reporte}" th:text="'Último reporte: ' + ${d.reporte.estado} + (${d.reporte.observacion} != null ? ' — ' + ${d.reporte.observacion} : '')"></p>
+      <form th:if="${d.puedeReportar}" th:action="@{/portal/fallecimiento/{b}(b=${b.id})}" method="post" class="mt-2">
+        <div class="row g-2">
+          <div class="col-sm-6"><label class="form-label">Fecha de fallecimiento</label>
+            <input type="date" name="fechaFallecimiento" class="form-control" th:max="${hoy}" required></div>
+          <div class="col-sm-6"><label class="form-label">N.° de acta o certificado</label>
+            <input name="documento" class="form-control" maxlength="30" required></div>
+        </div>
+        <div class="form-check my-2"><input class="form-check-input" type="checkbox" name="declaracion" value="true" required th:id="'d' + ${b.id}">
+          <label class="form-check-label small" th:for="'d' + ${b.id}">Declaro que la información es verdadera.</label></div>
+        <button class="btn btn-outline-danger btn-sm">Enviar reporte</button>
+      </form>
+      <p class="small text-secondary mt-2" th:unless="${d.puedeReportar}">Ya hay un reporte en revisión o un proceso en curso.</p>
+    </details>
+  </div>
+</main>
+<script type="module">
+  // Selfie: abre la cámara, toma la foto, la revisa con un detector de rostros (MediaPipe) y la envía en JPEG como texto base64
+  import { revisar } from "/js/rostro.js";
+  import { abrirCaja } from "/js/llave.js";
+  document.querySelectorAll('.caja').forEach(caja => {
+    caja.querySelector('.abrir-caja').onclick = async () => {
+      const salida = caja.querySelector('.resultado');
+      try {
+        const codigos = [...caja.querySelectorAll('.parte')].map(i => i.value);
+        const d = caja.dataset;
+        salida.className = 'small mt-2 mb-0 resultado text-success';
+        salida.textContent = await abrirCaja(d.contenido, d.iv, codigos, d.huellas.split(','), Number(d.minimo));
+      } catch (e) {
+        salida.className = 'small mt-2 mb-0 resultado text-danger';
+        salida.textContent = e.message;
+      }
+    };
+  });
+  document.querySelectorAll('.selfie').forEach(box => {
+    const video = box.querySelector('video'), canvas = box.querySelector('canvas');
+    const abrir = box.querySelector('.abrir'), tomar = box.querySelector('.tomar'), form = box.querySelector('.enviar');
+    form.action = box.dataset.accion;
+    form.appendChild(Object.assign(document.createElement('input'), {type: 'hidden', name: '_csrf',
+      value: document.querySelector('input[name=_csrf]')?.value || ''}));
+    abrir.onclick = async () => {
+      try {
+        video.srcObject = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user'}});
+        video.hidden = false; tomar.hidden = false; abrir.hidden = true;
+      } catch (e) { alert('No se pudo abrir la cámara: ' + e.message); }
+    };
+    const aviso = document.createElement('p');
+    aviso.className = 'small fw-semibold mb-1';
+    tomar.after(aviso);
+    tomar.onclick = async () => {
+      canvas.width = 320; canvas.height = Math.round(320 * video.videoHeight / video.videoWidth) || 240;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      tomar.disabled = true;
+      aviso.className = 'small text-secondary mb-1';
+      aviso.textContent = 'Revisando tu rostro…';
+      const problema = await revisar(canvas);
+      tomar.disabled = false;
+      if (problema) {
+        aviso.className = 'small text-danger fw-semibold mb-1';
+        aviso.textContent = problema;
+        return; // la cámara sigue abierta para intentarlo de nuevo
+      }
+      aviso.className = 'small text-success fw-semibold mb-1';
+      aviso.textContent = '✓ Rostro detectado y bien encuadrado';
+      form.imagen.value = canvas.toDataURL('image/jpeg', 0.7);
+      video.srcObject.getTracks().forEach(t => t.stop());
+      video.hidden = true; canvas.hidden = false; tomar.hidden = true; form.hidden = false;
+    };
+  });
+</script>
+</body>
+</html>

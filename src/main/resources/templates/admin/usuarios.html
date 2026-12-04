@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Usuarios')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('usuarios')}"></aside>
+  <main class="contenido">
+    <div class="barra"><div><h1>Usuarios</h1><p>Activa o desactiva cuentas. Un usuario desactivado no puede iniciar sesión.</p></div></div>
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+    <div class="tabla table-responsive">
+      <table class="table align-middle">
+        <thead><tr><th>Nombre</th><th>Correo</th><th>DNI</th><th>Rol</th><th>Activos</th><th>Registro</th><th>Último acceso</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+          <tr th:each="u : ${usuarios}">
+            <td th:text="${u.nombreCompleto}"></td>
+            <td th:text="${u.correo}"></td>
+            <td th:text="${u.dni}"></td>
+            <td th:text="${u.rol.nombre}"></td>
+            <td th:text="${nActivos[u.id]}"></td>
+            <td class="text-nowrap" th:text="${#temporals.format(u.fechaRegistro, 'dd/MM/yyyy')}"></td>
+            <td class="text-nowrap" th:text="${accesos[u.id] != null} ? ${#temporals.format(accesos[u.id], 'dd/MM/yyyy HH:mm')} : '—'"></td>
+            <td><span class="estado" th:classappend="${u.estado == 'ACTIVO'} ? 'estado-activo' : 'estado-inactivo'" th:text="${u.estado}"></span></td>
+            <td class="text-end text-nowrap">
+              <form th:if="${u.correo != usuarioActual.correo}" th:action="@{/admin/usuarios/{id}/estado(id=${u.id})}" method="post" class="d-inline">
+                <button type="submit" class="btn btn-sm" th:classappend="${u.estado == 'ACTIVO'} ? 'btn-outline-danger' : 'btn-outline-success'"
+                        th:text="${u.estado == 'ACTIVO'} ? 'Desactivar' : 'Activar'"></button>
+              </form>
+              <div class="dropdown d-inline" th:if="${u.rol.nombre == 'PROPIETARIO'}">
+                <form th:action="@{/admin/usuarios/{id}/simular-inactividad(id=${u.id})}" method="post" class="d-inline">
+                  <button class="btn btn-sm btn-outline-secondary" title="Prueba: envía ya la alerta de inactividad">Simular inactividad</button></form>
+                <form th:action="@{/admin/usuarios/{id}/adelantar-membresia(id=${u.id})}" method="post" class="d-inline">
+                  <button class="btn btn-sm btn-outline-secondary" title="Prueba: adelanta el vencimiento del plan">Adelantar membresía</button></form>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+</body>
+</html>

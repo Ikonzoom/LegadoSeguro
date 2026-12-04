@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mis herederos')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('herederos')}"></aside>
+  <main class="contenido">
+    <div class="barra">
+      <div>
+        <h1>Mis herederos</h1>
+        <p>Plan <strong th:text="${plan}"></strong>:
+          <span th:text="${limite == null} ? 'herederos ilimitados' : 'hasta ' + ${limite} + ' heredero(s)'"></span></p>
+      </div>
+      <a th:href="@{/herederos/nuevo}" class="btn btn-primary">+ Designar heredero</a>
+    </div>
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+    <div class="tarjeta text-center text-secondary" th:if="${#lists.isEmpty(herederos)}">Aún no designas herederos.</div>
+    <div class="tabla table-responsive" th:unless="${#lists.isEmpty(herederos)}">
+      <table class="table align-middle">
+        <thead><tr><th>Heredero</th><th>DNI</th><th>Parentesco</th><th>Correo</th><th>Recibe</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+          <tr th:each="v : ${herederos}" th:with="h=${v.heredero}">
+            <td th:text="${h.nombreCompleto}"></td>
+            <td th:text="${h.dni}"></td>
+            <td th:text="${h.parentesco}"></td>
+            <td th:text="${h.correo}"></td>
+            <td th:text="${#lists.isEmpty(v.activos)} ? '—' : ${#strings.listJoin(v.activos, ', ')}"></td>
+            <td><span class="insignia" th:classappend="${h.correoVerificado} ? 'ok' : 'alerta'"
+                      th:text="${h.correoVerificado} ? 'Verificado' : 'Pendiente de validar'"></span></td>
+            <td class="text-end text-nowrap">
+              <a th:href="@{/herederos/{id}/documentos(id=${h.id})}" class="btn btn-sm btn-outline-secondary">Documentos</a>
+              <a th:href="@{/herederos/{id}/editar(id=${h.id})}" class="btn btn-sm btn-outline-primary">Editar</a>
+              <form th:action="@{/herederos/{id}/eliminar(id=${h.id})}" method="post" class="d-inline" onsubmit="return confirm('¿Eliminar a este heredero?')">
+                <button class="btn btn-sm btn-outline-danger">Eliminar</button></form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="form-text mt-3">«Pendiente de validar» = designación reservada: el heredero no sabe que lo designaste hasta que valide su DNI en un proceso de liberación.</p>
+  </main>
+</div>
+</body>
+</html>

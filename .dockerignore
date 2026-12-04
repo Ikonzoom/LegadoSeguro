@@ -1,0 +1,11 @@
+# Nada de esto entra a la imagen Docker
+.env
+*.env
+target/
+logs/
+respaldos/
+.idea/
+.git/
+docs/
+scripts/
+*.md

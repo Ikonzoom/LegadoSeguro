@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Reportes de fallecimiento')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('fallecimientos')}"></aside>
+  <main class="contenido">
+    <div class="barra"><div><h1>Reportes de fallecimiento</h1>
+      <p>Si el titular entró después del reporte, recházalo. Si lo apruebas, se abre el proceso de liberación.</p></div></div>
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+    <div class="tarjeta text-secondary" th:if="${#lists.isEmpty(reportes)}">No hay reportes.</div>
+    <div class="tarjeta mb-3" th:each="r : ${reportes}" th:with="t=${r.reportante.propietario}, acceso=${admin.ultimoAcceso(r.reportante.propietario.id)}">
+      <div class="d-flex justify-content-between flex-wrap gap-2">
+        <div>
+          <h2 class="mb-1" th:text="'Titular: ' + ${t.nombreCompleto} + ' (DNI ' + ${t.dni} + ')'"></h2>
+          <p class="small mb-1" th:text="'Reportó: ' + ${r.reportante.nombreCompleto} + ' (' + ${r.reportante.parentesco} + ') el ' + ${#temporals.format(r.fechaReporte, 'dd/MM/yyyy HH:mm')}"></p>
+          <p class="small mb-1" th:text="'Fallecimiento declarado: ' + ${#temporals.format(r.fechaFallecimiento, 'dd/MM/yyyy')} + ' · acta ' + ${r.documentacionAdjunta}"></p>
+          <p class="small mb-0" th:classappend="${acceso != null and acceso.isAfter(r.fechaReporte)} ? 'text-danger fw-bold'"
+             th:text="'Último acceso del titular: ' + (${acceso} != null ? ${#temporals.format(acceso, 'dd/MM/yyyy HH:mm')} : 'nunca') + (${acceso != null and acceso.isAfter(r.fechaReporte)} ? ' — ¡entró después del reporte!' : '')"></p>
+        </div>
+        <span class="insignia" th:classappend="${r.estado == 'PENDIENTE'} ? 'alerta' : (${r.estado == 'APROBADO'} ? 'ok' : 'mal')" th:text="${r.estado}"></span>
+      </div>
+      <div th:if="${r.estado == 'PENDIENTE'}" class="d-flex gap-2 mt-3 flex-wrap align-items-start">
+        <form th:action="@{/admin/fallecimientos/{id}/aprobar(id=${r.id})}" method="post" onsubmit="return confirm('¿Aprobar y abrir el proceso de liberación?')">
+          <button class="btn btn-success">Aprobar</button></form>
+        <form th:action="@{/admin/fallecimientos/{id}/rechazar(id=${r.id})}" method="post" class="flex-grow-1">
+          <div class="input-group"><input name="observacion" class="form-control" minlength="10" maxlength="300" placeholder="Motivo del rechazo" required>
+            <button class="btn btn-outline-danger">Rechazar</button></div></form>
+      </div>
+      <p class="small mb-0 mt-2" th:if="${r.observacion}" th:text="'Observación: ' + ${r.observacion}"></p>
+    </div>
+  </main>
+</div>
+</body>
+</html>

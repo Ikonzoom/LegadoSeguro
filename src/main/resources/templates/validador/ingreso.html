@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Validador externo')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: barraPortal('Validador externo', false)}"></header>
+<main class="portal" style="max-width:520px">
+  <h1 class="h3 fw-bold">Entra como validador externo</h1>
+  <p class="text-secondary">Usa el correo con el que el titular te registró. Te enviaremos un código de 6 dígitos.</p>
+  <div th:replace="~{fragments/layout :: mensajes}"></div>
+  <form th:action="@{/validador/ingreso/codigo}" method="post" class="tarjeta mb-3">
+    <label class="form-label" for="correo">Tu correo</label>
+    <input id="correo" name="correo" type="email" class="form-control mb-3" th:value="${correo}" required autofocus>
+    <button class="btn btn-outline-primary w-100">Enviarme un código</button>
+  </form>
+  <form th:if="${correo}" th:action="@{/validador/ingreso/entrar}" method="post" class="tarjeta">
+    <input type="hidden" name="correo" th:value="${correo}">
+    <label class="form-label" for="codigo">Código de 6 dígitos</label>
+    <input id="codigo" name="codigo" class="form-control mb-3" inputmode="numeric" maxlength="6" required>
+    <button class="btn btn-primary w-100">Entrar</button>
+  </form>
+  <p class="text-center mt-4"><a th:href="@{/login}">← Volver</a></p>
+</main>
+</body>
+</html>

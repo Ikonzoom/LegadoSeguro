@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Confirma tu correo')}"></head>
+<body>
+<div class="acceso">
+  <section th:replace="~{fragments/layout :: panelAzul('LegadoSeguro', 'Tu legado digital, entregado a quien tú decidas, solo cuando realmente lo necesites — y sin saltarte la ley.')}"></section>
+  <section class="panel-form">
+    <div style="width:100%;max-width:500px">
+      <h2>Confirma tu correo</h2>
+      <p class="subtitulo">Escribe el código de 6 dígitos que enviamos a <strong th:text="${correo}"></strong></p>
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
+      <form th:action="@{/registro/verificar}" method="post">
+        <input type="hidden" name="correo" th:value="${correo}">
+        <label for="codigo" class="form-label">Código</label>
+        <input id="codigo" name="codigo" class="form-control mb-4" inputmode="numeric" maxlength="6" pattern="\d{6}" required autofocus>
+        <button class="btn btn-primary boton-grande">Confirmar y activar mi cuenta</button>
+      </form>
+      <form th:action="@{/registro/reenviar}" method="post" class="mt-3 text-center">
+        <input type="hidden" name="correo" th:value="${correo}">
+        <button class="btn btn-link">Enviar un código nuevo</button>
+      </form>
+      <p class="form-text text-center">El código vence en 10 minutos y admite 5 intentos.</p>
+    </div>
+  </section>
+</div>
+</body>
+</html>

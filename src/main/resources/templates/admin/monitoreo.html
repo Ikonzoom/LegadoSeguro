@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Monitoreo')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('monitoreo')}"></aside>
+  <main class="contenido">
+    <div class="barra"><div><h1>Monitoreo y procesos</h1>
+      <p>El monitoreo corre solo cada hora. Para la demostración puedes ejecutarlo ahora y adelantar los plazos.</p></div>
+      <form th:action="@{/admin/monitoreo/ejecutar}" method="post"><button class="btn btn-primary">Ejecutar monitoreo ahora</button></form></div>
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+    <h2 class="h5 fw-bold">Alertas de inactividad</h2>
+    <div class="tabla table-responsive mb-4"><table class="table table-sm align-middle">
+      <thead><tr><th>#</th><th>Usuario</th><th>Enviada</th><th>Plazo hasta</th><th>Estado</th><th></th></tr></thead>
+      <tbody><tr th:each="a : ${alertas}">
+        <td th:text="${a.id}"></td><td th:text="${a.usuario.correo}"></td>
+        <td th:text="${#temporals.format(a.fechaAlerta, 'dd/MM/yyyy HH:mm')}"></td>
+        <td th:text="${#temporals.format(a.fechaLimite, 'dd/MM/yyyy HH:mm')}"></td>
+        <td><span class="insignia" th:classappend="${a.estado == 'ENVIADA'} ? 'alerta' : (${a.estado == 'VENCIDA'} ? 'mal' : 'ok')" th:text="${a.estado}"></span></td>
+        <td><form th:if="${a.estado == 'ENVIADA'}" th:action="@{/admin/alertas/{id}/adelantar(id=${a.id})}" method="post">
+          <button class="btn btn-sm btn-outline-secondary">Vencer plazo (prueba)</button></form></td></tr>
+        <tr th:if="${#lists.isEmpty(alertas)}"><td colspan="6" class="text-secondary">Sin alertas. Usa «Simular inactividad» en Usuarios.</td></tr></tbody>
+    </table></div>
+
+    <h2 class="h5 fw-bold">Procesos de liberación</h2>
+    <div class="tabla table-responsive"><table class="table table-sm align-middle">
+      <thead><tr><th>#</th><th>Titular</th><th>Motivo</th><th>Inicio</th><th>Espera desde</th><th>Estado</th><th></th></tr></thead>
+      <tbody><tr th:each="p : ${procesos}">
+        <td th:text="${p.id}"></td><td th:text="${p.propietario.correo}"></td><td class="small" th:text="${p.motivo}"></td>
+        <td th:text="${#temporals.format(p.fechaInicio, 'dd/MM/yyyy HH:mm')}"></td>
+        <td th:text="${p.fechaEspera} != null ? ${#temporals.format(p.fechaEspera, 'dd/MM/yyyy HH:mm')} : '—'"></td>
+        <td><span class="insignia" th:classappend="${p.estado == 'LIBERADO'} ? 'ok' : (${p.estado == 'CANCELADO'} ? '' : 'alerta')" th:text="${p.estado}"></span></td>
+        <td><form th:if="${p.estado == 'EN_ESPERA'}" th:action="@{/admin/procesos/{id}/adelantar-espera(id=${p.id})}" method="post">
+          <button class="btn btn-sm btn-outline-secondary">Terminar espera (prueba)</button></form></td></tr>
+        <tr th:if="${#lists.isEmpty(procesos)}"><td colspan="7" class="text-secondary">Sin procesos.</td></tr></tbody>
+    </table></div>
+  </main>
+</div>
+</body>
+</html>

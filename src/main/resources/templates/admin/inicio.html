@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Administración')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('admin')}"></aside>
+  <main class="contenido">
+    <div class="barra"><div><h1>Panel de administración</h1><p>Estado general de la plataforma.</p></div>
+      <form th:action="@{/admin/monitoreo/ejecutar}" method="post"><button class="btn btn-primary">Ejecutar monitoreo ahora</button></form></div>
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3"><a th:href="@{/admin/usuarios}" class="text-decoration-none"><div class="tarjeta"><p class="kicker mb-1">Usuarios</p><p class="cifra mb-0" th:text="${r.usuarios}"></p></div></a></div>
+      <div class="col-6 col-lg-3"><div class="tarjeta"><p class="kicker mb-1">Activos registrados</p><p class="cifra mb-0" th:text="${r.activos}"></p></div></div>
+      <div class="col-6 col-lg-3"><a th:href="@{/admin/monitoreo}" class="text-decoration-none"><div class="tarjeta"><p class="kicker mb-1">Procesos abiertos</p><p class="cifra mb-0" th:text="${r.procesosAbiertos}"></p></div></a></div>
+      <div class="col-6 col-lg-3"><div class="tarjeta"><p class="kicker mb-1">Legados liberados</p><p class="cifra mb-0" th:text="${r.liberados}"></p></div></div>
+      <div class="col-6 col-lg-3"><a th:href="@{/admin/fallecimientos}" class="text-decoration-none"><div class="tarjeta"><p class="kicker mb-1">Reportes por revisar</p><p class="cifra mb-0" th:text="${r.reportesPendientes}"></p></div></a></div>
+      <div class="col-6 col-lg-3"><a th:href="@{/admin/objeciones}" class="text-decoration-none"><div class="tarjeta"><p class="kicker mb-1">Objeciones abiertas</p><p class="cifra mb-0" th:text="${r.objecionesAbiertas}"></p></div></a></div>
+      <div class="col-6 col-lg-3"><a th:href="@{/admin/reclamos}" class="text-decoration-none"><div class="tarjeta"><p class="kicker mb-1">Reclamos pendientes</p><p class="cifra mb-0" th:text="${r.reclamosPendientes}"></p></div></a></div>
+      <div class="col-6 col-lg-3"><a th:href="@{/admin/planes}" class="text-decoration-none"><div class="tarjeta"><p class="kicker mb-1">Cobrado (simulado)</p><p class="cifra mb-0" th:text="'S/ ' + ${r.totalCobrado}"></p>
+        <small class="text-secondary" th:text="${r.suscripcionesPagas} + ' suscripción(es) de pago'"></small></div></a></div>
+    </div>
+    <h2 class="h5 fw-bold">Actividad reciente</h2>
+    <div class="tabla table-responsive"><table class="table table-sm align-middle">
+      <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Descripción</th></tr></thead>
+      <tbody><tr th:each="a : ${recientes}">
+        <td class="text-nowrap" th:text="${#temporals.format(a.fecha, 'dd/MM HH:mm')}"></td>
+        <td th:text="${a.usuario?.correo} ?: 'Sistema'"></td><td th:text="${a.accion}"></td><td th:text="${a.descripcion}"></td></tr></tbody>
+    </table></div>
+  </main>
+</div>
+</body>
+</html>

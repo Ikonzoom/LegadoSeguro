@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Historial')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('historial')}"></aside>
+  <main class="contenido">
+    <div class="barra"><div><h1>Historial</h1><p>Tus últimas 100 acciones, con fecha e IP.</p></div></div>
+    <div class="tabla table-responsive">
+      <table class="table align-middle">
+        <thead><tr><th>Fecha</th><th>Acción</th><th>Detalle</th><th>IP</th></tr></thead>
+        <tbody>
+          <tr th:each="f : ${filas}">
+            <td class="text-nowrap" th:text="${#temporals.format(f.fecha, 'dd/MM/yyyy HH:mm')}"></td>
+            <td th:text="${f.accion}"></td>
+            <td th:text="${f.detalle} ?: '—'"></td>
+            <td th:text="${f.ip} ?: '—'"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+</body>
+</html>
