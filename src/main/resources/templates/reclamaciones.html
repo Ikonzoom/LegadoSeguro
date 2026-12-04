@@ -80,14 +80,14 @@
         <textarea th:field="*{pedido}" class="form-control" rows="3" maxlength="1000" th:errorclass="is-invalid"></textarea>
         <div class="invalid-feedback" th:errors="*{pedido}"></div>
 
-        <label class="opcion autoriza"><input type="checkbox" th:field="*{autorizaDatos}" th:errorclass="is-invalid"> Autorizo el uso de mis datos personales para atender este reclamo (Ley N.° 29733). *</label>
+        <label class="opcion autoriza"><input type="checkbox" th:field="*{autorizaDatos}" th:errorclass="is-invalid"> Autorizo el uso de mis datos personales para atender este reclamo, según la <a th:href="@{/privacidad}" target="_blank">Política de privacidad</a> (Ley N.° 29733). *</label>
         <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('autorizaDatos')}" th:errors="*{autorizaDatos}"></div>
 
         <div class="botones-form">
           <button type="submit" class="btn btn-primary">Enviar hoja de reclamación</button>
         </div>
       </form>
-      <p class="enlaces"><a th:href="@{/terminos}">Términos y condiciones</a></p>
+      <p class="enlaces"><a th:href="@{/terminos}">Términos y condiciones</a> · <a th:href="@{/privacidad}">Política de privacidad</a></p>
     </article>
   </section>
 </main>

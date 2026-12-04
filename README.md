@@ -54,8 +54,8 @@ LegadoSeguro es una aplicación web que permite a una persona registrar sus acti
 | Base de datos | PostgreSQL 17 (persistente, siempre por defecto); H2 en memoria solo para las pruebas JUnit |
 | Seguridad | Spring Security con **JWT y sin sesiones** (`STATELESS`): token HS256 con el rol, en cookie HttpOnly (páginas) o `Authorization: Bearer` (API); BCrypt, 4 roles, CSRF con cookie, CORS (`config/CorsConfig`), logout que revoca el token; datos sensibles cifrados con AES-256-GCM |
 | Integraciones | RENIEC y SUNAT (apiperu.dev), Niubiz (pasarela de pago, sandbox), correo SMTP, notificaciones push (VAPID) y app instalable (PWA) |
-| En el navegador | Detector de rostros de la selfie (MediaPipe); caja con llave compartida (AES-GCM + Shamir); mensajes póstumos en carta o audio (grabación con el micrófono); asistente virtual; accesibilidad (tema claro u oscuro, tamaño de letra, alto contraste y lectura en voz alta); tarjeta «Notificaciones y app» (activar, enviar prueba, instalar); botón para mostrar u ocultar contraseñas |
-| Librerías del sílabo | Apache POI (Excel), Google Guava (límite de intentos por minuto), Apache Commons Lang, Logback (logs) |
+| En el navegador | Detector de rostros de la selfie (MediaPipe); caja con llave compartida (AES-GCM + Shamir); mensajes póstumos en carta o audio (grabación con el micrófono); asistente virtual; accesibilidad (tema claro u oscuro, tamaño de letra, alto contraste y lectura en voz alta); tarjeta «Notificaciones y app» (activar, enviar prueba, instalar); botón para mostrar u ocultar contraseñas; tarjeta de emergencia con código QR |
+| Librerías del sílabo | Apache POI (Excel), Google Guava (límite de intentos por minuto), Apache Commons Lang, Logback (logs), OpenPDF (comprobante en PDF) |
 | Documentación de la API | Swagger (springdoc-openapi), solo administrador |
 | Pruebas | JUnit 5, Mockito, Spring Security Test (MockMvc) |
 | Despliegue | Maven → `.jar` ejecutable con Tomcat embebido |

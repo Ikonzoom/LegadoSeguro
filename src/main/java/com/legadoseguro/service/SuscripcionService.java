@@ -44,12 +44,14 @@ public class SuscripcionService {
     private final NotificacionService notificar;
     private final AuditoriaService auditoria;
     private final NiubizService niubiz;
+    private final ComprobantePdfService comprobantesPdf;
     private final SecureRandom azar = new SecureRandom();
 
     public SuscripcionService(SuscripcionRepository suscripciones, PlanRepository planes, PagoRepository pagos,
             ComprobanteSerieRepository series, PlanService planService, NotificacionService notificar,
-            AuditoriaService auditoria, NiubizService niubiz) {
+            AuditoriaService auditoria, NiubizService niubiz, ComprobantePdfService comprobantesPdf) {
         this.niubiz = niubiz;
+        this.comprobantesPdf = comprobantesPdf;
         this.suscripciones = suscripciones;
         this.planes = planes;
         this.pagos = pagos;
@@ -266,9 +268,24 @@ public class SuscripcionService {
         p.setReferenciaPagoExterna(p.getIdTransaccion());
         auditoria.registrar(u, "PAGO_PLAN", "pago", p.getId(),
                 "Pago del plan " + s.getPlan().getNombre() + " (pedido " + p.getNumeroPedido() + ")");
-        notificar.aUsuario(u, null, "Tu " + ("F001".equals(serie) ? "factura " : "boleta ") + comprobante(p) + " de LegadoSeguro",
-                "Pago aprobado del plan " + s.getPlan().getNombre() + " por S/ " + p.getMonto() + ". Pedido " + p.getNumeroPedido()
-                        + ". Puedes ver tu comprobante en Suscripción.");
+        // Correo de confirmación con la boleta o factura en PDF adjunta (como en LegadoSeguro JS).
+        // Si el PDF fallara, el aviso sale igual sin adjunto: el pago no se ve afectado.
+        String tipo = "F001".equals(serie) ? "factura" : "boleta";
+        ComprobantePdfService.Archivo pdf = null;
+        try {
+            pdf = comprobantesPdf.generar(p);
+        } catch (RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger(SuscripcionService.class)
+                    .warn("No se pudo generar el PDF del comprobante del pedido {}: {}", p.getNumeroPedido(), e.getMessage());
+        }
+        notificar.aUsuario(u, null, "Tu " + tipo + " " + comprobante(p) + " de LegadoSeguro",
+                "Hola " + u.getNombres() + ",\n\nTu pago fue aprobado y ya tienes el plan " + s.getPlan().getNombre() + ".\n\n"
+                        + "Pedido: " + p.getNumeroPedido() + "\nMonto: S/ " + p.getMonto()
+                        + "\nTarjeta: " + (p.getTarjetaEnmascarada() == null ? "—" : p.getTarjetaEnmascarada())
+                        + "\nCódigo de autorización: " + (p.getCodigoAutorizacion() == null ? "—" : p.getCodigoAutorizacion()) + "\n\n"
+                        + (pdf != null ? "Adjuntamos tu " + tipo + " electrónica en PDF. " : "")
+                        + "También puedes descargarla cuando quieras desde Suscripción.",
+                pdf != null ? pdf.nombre() : null, pdf != null ? pdf.contenido() : null);
     }
 
     public static String comprobante(Pago p) {

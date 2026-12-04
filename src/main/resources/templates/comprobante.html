@@ -38,6 +38,7 @@
   </div>
   <div class="botones no-imprimir">
     <a th:href="@{/suscripcion}" class="btn btn-outline-secondary">Volver</a>
+    <a th:href="@{/suscripcion/comprobante/{id}/pdf(id=${pago.id})}" class="btn btn-outline-primary">Descargar PDF</a>
     <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir o guardar en PDF</button>
   </div>
 </div>

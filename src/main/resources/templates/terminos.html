@@ -5,22 +5,95 @@
 <main class="pg-legal pg-terminos">
   <header class="barra">
     <a class="volver" th:href="@{/}">← Volver</a>
-    <h1>Términos y condiciones de LegadoSeguro</h1>
+    <h1 id="titulo-terminos" data-es="Términos y condiciones de LegadoSeguro" data-en="LegadoSeguro terms and conditions">Términos y condiciones de LegadoSeguro</h1>
   </header>
 
   <section class="pagina">
     <article class="tarjeta legal">
-      <p class="version">Proyecto académico — Curso Integrador I, UTP 2026.</p>
-      <ol class="clausulas">
-        <li>LegadoSeguro ayuda a ordenar tu legado digital; <strong>no sustituye un testamento</strong> ni prevalece sobre los herederos forzosos (Código Civil peruano).</li>
-        <li>Para activos financieros la plataforma <strong>no entrega accesos ni credenciales</strong>: genera un paquete de orientación legal.</li>
-        <li>Tus datos personales se tratan según la Ley N.° 29733 de Protección de Datos Personales y su reglamento. Las descripciones, montos y mensajes se guardan cifrados (AES-256-GCM) y las contraseñas con BCrypt.</li>
-        <li>La membresía de pago se renueva cada mes; puedes cancelarla cuando quieras y conservas el plan hasta el final del mes pagado.</li>
-        <li>Los pagos de esta versión académica son <strong>simulados</strong>: no se cobra dinero real.</li>
-      </ol>
-      <p class="enlaces"><a th:href="@{/reclamaciones}">Libro de reclamaciones</a></p>
+      <div class="idiomas" role="group" aria-label="Idioma del documento">
+        <button type="button" class="activo" aria-pressed="true" data-idioma="es">Español</button>
+        <button type="button" aria-pressed="false" data-idioma="en">English</button>
+      </div>
+
+      <!-- Texto en español (también se muestra dentro de la compra, en Suscripción) -->
+      <div class="doc-legal" lang="es" data-doc="es" th:fragment="terminosEs">
+        <p class="version">Versión 1.2 · 2 de diciembre de 2026</p>
+        <h2>1. Descripción del servicio</h2>
+        <p>LegadoSeguro es una plataforma web que permite registrar activos digitales (cuentas, correos, tarjetas y otros datos), designar herederos y definir una regla de liberación por inactividad. No es un servicio notarial ni de asesoría legal y no reemplaza a un testamento.</p>
+        <h2>2. Quién puede usar el servicio</h2>
+        <p>Solo pueden usarlo personas mayores de 18 años. Al registrarte declaras que tus datos son verdaderos; tu DNI se valida con RENIEC.</p>
+        <h2>3. Planes y precios</h2>
+        <p>El plan Básico es gratuito y tiene un límite de herederos. Los planes de pago permiten más herederos o herederos ilimitados; sus límites y precios, en soles, se muestran en la página de inicio y en la pantalla Suscripción antes de pagar. El pago se hace con tarjeta mediante el formulario seguro de Niubiz y cubre un mes: no se renueva solo, se vuelve a pagar para renovarlo. Te avisamos 3 días antes y el día en que vence, y puedes renovarlo desde 7 días antes sin perder los días que te quedaban. Si no lo renuevas, conservas el plan 7 días más y después pasas al plan Básico. Pasar al Básico no corta tu acceso, no borra tus activos ni tus herederos y no detiene el monitoreo ni la liberación de tu legado: solo no podrás designar más herederos de los que permite. Si cambias a otro plan de pago, el nuevo mes empieza el día en que pagas. LegadoSeguro no guarda los datos de tu tarjeta.</p>
+        <h2>4. Entrega del servicio</h2>
+        <p>Es un servicio digital: el plan de pago se activa en cuanto el pago es aprobado. No hay entrega física, plazos de envío, horarios ni costos de entrega. Verás el resultado del pago en la pantalla Suscripción y quedará en tu historial de pagos.</p>
+        <h2>5. Cancelación, devoluciones y reembolsos</h2>
+        <p>Puedes cancelar tu membresía en cualquier momento desde la pantalla Suscripción con el botón Cancelar membresía: conservas el plan hasta el fin del mes pagado y después pasas al plan Básico; hasta esa fecha puedes reanudarla. Recibirás la confirmación por correo. Como el servicio se activa de inmediato, los pagos aprobados no se devuelven, salvo error de cobro o lo que disponga la ley. Para solicitar la revisión de un cobro, escribe a legadoseguroweb+soporte@gmail.com o presenta una hoja en el Libro de reclamaciones.</p>
+        <h2>6. Reclamos y quejas</h2>
+        <p>Puedes presentar un reclamo (disconformidad con el servicio) o una queja (disconformidad con la atención) en el Libro de reclamaciones virtual de este sitio. Recibirás un código y una copia por correo, y te responderemos dentro del plazo que establece la ley.</p>
+        <h2>7. Tu responsabilidad</h2>
+        <p>Eres responsable de la veracidad de la información que registras, de tener derecho a entregar los activos que designas y de mantener en reserva tus credenciales. No puedes usar el servicio para fines ilícitos.</p>
+        <h2>8. Limitación de responsabilidad</h2>
+        <p>LegadoSeguro gestiona la entrega según la regla que definiste. No garantiza que bancos, redes sociales u otros terceros acepten el acceso de tus herederos a una cuenta, ni se responsabiliza por el uso que tus herederos hagan de la información que reciban.</p>
+        <h2>9. Privacidad</h2>
+        <p>Tratamos tus datos personales según la Ley N.° 29733 y nuestra Política de privacidad, que puedes leer en este sitio.</p>
+        <h2>10. Restricciones</h2>
+        <p>No conocemos restricciones legales de exportación para este servicio. Su uso se rige por las leyes del Perú.</p>
+        <h2>11. Contacto</h2>
+        <p>LegadoSeguro (proyecto académico UTP), RUC <span th:text="${@environment.getProperty('COMERCIO_RUC')} ?: '20999999999'">20999999999</span>. Correo: legadoseguroweb+contacto@gmail.com · Teléfono: 986 644 464 · Soporte y WhatsApp: 943 637 680 · Dirección: Lima, Perú.</p>
+      </div>
+
+      <!-- Texto en inglés -->
+      <div class="doc-legal" lang="en" data-doc="en" hidden th:fragment="terminosEn">
+        <p class="version">Version 1.2 · 2 de diciembre de 2026</p>
+        <h2>1. Description of the service</h2>
+        <p>LegadoSeguro is a web platform that lets you register digital assets (accounts, emails, cards and other data), appoint heirs and set a release rule based on inactivity. It is not a notary or legal advice service and does not replace a will.</p>
+        <h2>2. Who can use the service</h2>
+        <p>Only people over 18 may use it. By registering you declare that your data is true; your national ID (DNI) is validated with RENIEC.</p>
+        <h2>3. Plans and prices</h2>
+        <p>The Basic plan is free and has a limit of heirs. The paid plans allow more heirs or unlimited heirs; their limits and prices, in Peruvian soles, are shown on the home page and on the Subscription screen before you pay. Payment is made by card through the secure Niubiz form and covers one month: it does not renew automatically, you pay again to renew it. We notify you 3 days before and on the day it expires, and you can renew it from 7 days before without losing the days you had left. If you do not renew it, you keep the plan for 7 more days and then move to the Basic plan. Moving to Basic does not cut your access, does not delete your assets or heirs and does not stop the monitoring or the release of your legacy: you just cannot appoint more heirs than it allows. If you change to another paid plan, the new month starts on the day you pay. LegadoSeguro does not store your card details.</p>
+        <h2>4. Delivery of the service</h2>
+        <p>This is a digital service: the paid plan is activated as soon as the payment is approved. There is no physical delivery, shipping time, schedule or delivery cost. You will see the payment result on the Subscription screen and it will be kept in your payment history.</p>
+        <h2>5. Cancellation, returns and refunds</h2>
+        <p>You can cancel your membership at any time from the Subscription screen with the Cancel membership button: you keep the plan until the end of the paid month and then move to the Basic plan; until that date you can resume it. You will receive the confirmation by email. Because the service is activated immediately, approved payments are not refunded, except for a charging error or as required by law. To ask for a charge to be reviewed, write to legadoseguroweb+soporte@gmail.com or submit a form in the Complaints book.</p>
+        <h2>6. Claims and complaints</h2>
+        <p>You can submit a claim (dissatisfaction with the service) or a complaint (dissatisfaction with the customer service) in the virtual Complaints book of this site. You will receive a code and a copy by email, and we will answer within the period set by law.</p>
+        <h2>7. Your responsibility</h2>
+        <p>You are responsible for the accuracy of the information you register, for having the right to hand over the assets you appoint, and for keeping your credentials private. You may not use the service for unlawful purposes.</p>
+        <h2>8. Limitation of liability</h2>
+        <p>LegadoSeguro manages the handover according to the rule you defined. It does not guarantee that banks, social networks or other third parties will allow your heirs to access an account, and it is not responsible for how your heirs use the information they receive.</p>
+        <h2>9. Privacy</h2>
+        <p>We process your personal data under Peruvian Law No. 29733 and our Privacy policy, which you can read on this site (in Spanish).</p>
+        <h2>10. Restrictions</h2>
+        <p>We are not aware of any legal export restrictions for this service. Its use is governed by the laws of Peru.</p>
+        <h2>11. Contact</h2>
+        <p>LegadoSeguro (proyecto académico UTP), RUC (tax ID) <span th:text="${@environment.getProperty('COMERCIO_RUC')} ?: '20999999999'">20999999999</span>. Email: legadoseguroweb+contacto@gmail.com · Phone: +51 986 644 464 · Support and WhatsApp: +51 943 637 680 · Address: Lima, Perú.</p>
+      </div>
+
+      <p class="enlaces"><a th:href="@{/privacidad}">Política de privacidad</a> · <a th:href="@{/reclamaciones}">Libro de reclamaciones</a></p>
     </article>
   </section>
 </main>
+<script>
+  // Selector Español / English: muestra un texto y oculta el otro
+  (function () {
+    var botones = document.querySelectorAll('.idiomas [data-idioma]');
+    var titulo = document.getElementById('titulo-terminos');
+    botones.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var idioma = b.getAttribute('data-idioma');
+        botones.forEach(function (o) {
+          var activo = o === b;
+          o.classList.toggle('activo', activo);
+          o.setAttribute('aria-pressed', activo ? 'true' : 'false');
+        });
+        document.querySelectorAll('.doc-legal[data-doc]').forEach(function (d) {
+          d.hidden = d.getAttribute('data-doc') !== idioma;
+        });
+        titulo.textContent = titulo.getAttribute('data-' + idioma);
+        titulo.lang = idioma;
+      });
+    });
+  })();
+</script>
 </body>
 </html>

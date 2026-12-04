@@ -90,7 +90,22 @@
     if (lectura) lectura.textContent = leyendo ? 'Detener la lectura' : 'Escuchar esta pantalla';
   }
 
+  // Enlace «Saltar al contenido» (primer elemento al usar Tab): lleva el foco al contenido principal
+  function enlaceSaltar() {
+    const principal = document.querySelector('main') || document.querySelector('.portal, .pg-landing');
+    if (!principal || document.querySelector('.saltar')) return;
+    if (!principal.id) principal.id = 'contenido-principal';
+    principal.setAttribute('tabindex', '-1');
+    const a = document.createElement('a');
+    a.className = 'saltar';
+    a.href = '#' + principal.id;
+    a.textContent = 'Saltar al contenido';
+    a.addEventListener('click', e => { e.preventDefault(); principal.focus(); principal.scrollIntoView(); });
+    document.body.prepend(a);
+  }
+
   function construir() {
+    enlaceSaltar();
     const caja = document.createElement('div');
     caja.className = 'accesibilidad';
     caja.innerHTML = `

@@ -59,7 +59,7 @@ Tabla: Alcance del sistema
 | Proceso de liberación con confirmación, espera, objeción y entrega | Aplicación móvil nativa (sí es instalable como PWA) |
 | Orientación legal para activos financieros | Cobro real con tarjeta (Niubiz solo en ambiente de pruebas) |
 | Notificaciones en bandeja, correo y push; auditoría, reportes en Excel e historial | |
-| Planes Básico y Premium, membresía mensual y comprobante de ejemplo | |
+| Planes Básico, Premium y Familiar, membresía mensual y comprobante de ejemplo | |
 | Panel de administración: usuarios, fallecimientos, objeciones, reclamos y monitoreo | |
 
 ### 1.5 Usuarios y roles
@@ -100,7 +100,7 @@ Tabla: Módulos del sistema y lo implementado
 | **M6.** Orientación Legal | Orientar los trámites de activos financieros | Paquete por activo con la entidad y los documentos requeridos |
 | **M7.** Notificaciones | Comunicar acciones y cambios del proceso | Bandeja, correo SMTP y notificaciones push con prueba de envío |
 | **M8.** Auditoría y Reportes | Registrar acciones y dar información administrativa | Auditoría con usuario, acción, fecha e IP; reportes en Excel e historial |
-| **M9.** Suscripciones y Pagos | Gestionar planes y pagos en el alcance académico | Planes Básico y Premium, membresía mensual, Niubiz en pruebas y comprobante |
+| **M9.** Suscripciones y Pagos | Gestionar planes y pagos en el alcance académico | Planes Básico, Premium y Familiar, membresía mensual, Niubiz en pruebas y comprobante |
 | **M10.** Administración y Gestión de Disputas | Tareas administrativas, objeciones y reportes | Panel de usuarios, fallecimientos, objeciones, reclamaciones y monitoreo |
 
 ### 1.7 Requerimientos funcionales
@@ -236,7 +236,7 @@ Verificación: Iniciar sesión como `propietario@legadoseguro.pe` y entrar a **M
 
 El diseño inicial (unidad 2) se trabajó como un modelo entidad-relación de 24 entidades con su script para SQL Server (`docs/U2-diseno/Base-de-Datos/`). Durante la construcción se adoptó PostgreSQL y el modelo creció hasta **39 tablas**: 38 se representan con una entidad JPA en `model/` y la tabla intermedia `requisito_tipo` se declara con `@JoinTable` dentro de `RequisitoDocumental`.
 
-![Modelo entidad-relación de LegadoSeguro](docs/capturas/2-modelo-entidad-relacion.png)
+![Modelo entidad-relación de la etapa de diseño (U2); la versión final tiene 39 tablas](docs/capturas/2-modelo-entidad-relacion.png)
 
 Tabla: Tablas agrupadas por módulo
 | Grupo | Tablas |
@@ -364,7 +364,7 @@ resultado: Proceso de liberación completado en la base de datos
 
 La interfaz se diseñó primero con un boceto a mano y luego con prototipos en Figma (`docs/U2-diseno/UX-UI/`). El sistema de diseño define el azul marino `#1A4E8A` como color primario, el dorado `#C9962C` como acento, la tipografía **Inter**, una cuadrícula de 8 px y bordes redondeados de 8 px. Las vistas Thymeleaf aplican ese mismo sistema y se adaptan al celular: el menú lateral se convierte en un menú desplegable y las tablas se muestran como tarjetas.
 
-![Prototipos de Figma: login, dashboard y activos](docs/capturas/2-figma-prototipos.png)
+![Prototipo de Figma de la etapa de diseño: pantalla de inicio de sesión](docs/capturas/2-figma-prototipos.png)
 
 ![Portada pública implementada](docs/informe/capturas/00-landing.png)
 
@@ -494,7 +494,13 @@ http
 ```
 Explicación: Con `STATELESS` Spring no crea la cookie `JSESSIONID`: toda la identidad viaja en el JWT, firmado con HS256 y la clave `JWT_SECRET`, que lleva el correo (`sub`), el rol (`roles`), la expiración y un identificador (`jti`). Al cerrar sesión, `JwtService.revocar()` guarda el `jti` en una caché de Google Guava y el token deja de valer. La API solo acepta la cabecera `Authorization: Bearer` (no la cookie), así queda protegida de CSRF; los formularios llevan el token CSRF de la cookie. `CorsConfig` solo abre `/api/**` a los orígenes de `CORS_ORIGENES`.
 Evidencia:
-![Cookie LS_TOKEN HttpOnly y ausencia de JSESSIONID en las herramientas del navegador](docs/capturas/2-devtools-cookie-ls-token.png)
+resultado: Cabeceras reales del inicio de sesión web: cookie LS_TOKEN HttpOnly y sin JSESSIONID (token recortado)
+```resultado
+> curl -i -X POST http://localhost:8084/login -d "correo=propietario@legadoseguro.pe&password=<clave de demostración>&_csrf=<token CSRF>"
+HTTP/1.1 302 
+Set-Cookie: LS_TOKEN=eyJhbGciOiJIUzI…; Path=/; Max-Age=28800; Expires=Fri, 04 Dec 2026 23:32:01 GMT; HttpOnly; SameSite=Lax
+Location: http://localhost:8084/dashboard
+```
 Resultado esperado: Después de iniciar sesión, el navegador tiene las cookies `LS_TOKEN` (HttpOnly) y `XSRF-TOKEN`, y no tiene `JSESSIONID`.
 Error frecuente: Llamar a la API desde Postman sin token o con un rol sin permiso.
 Solución: La API responde 401 en JSON («No autenticado: envía un JWT válido en la cabecera Authorization: Bearer») o 403 («No tienes permiso: tu rol no puede usar este recurso»): obtener el token con `POST /api/auth/login` y enviarlo en la cabecera.
@@ -558,7 +564,11 @@ setx JAVA_HOME "C:\Program Files\Java\jdk-21"
 ```
 Explicación: Maven no usa el `java` del PATH, sino el de `JAVA_HOME`. En el equipo de desarrollo había varios Java (JDK 21, JDK 17 y Java 8) y `java -version` mostraba 21 mientras `JAVA_HOME` apuntaba al JDK 8. `setx` guarda la variable para el usuario de forma permanente.
 Evidencia:
-![Variable de entorno JAVA_HOME en Windows](docs/capturas/3-java-home-variable.png)
+resultado: Valor real de JAVA_HOME
+```resultado
+> echo $env:JAVA_HOME
+C:\Program Files\Java\jdk-21
+```
 Resultado esperado: `echo $env:JAVA_HOME` en una terminal nueva muestra `C:\Program Files\Java\jdk-21`.
 Error frecuente: Maven falla al compilar con `class file has wrong version 61.0, should be 52.0`.
 Solución: Es la señal de que `JAVA_HOME` apunta a Java 8 (versión de clase 52) y no a Java 21. Corregir la variable con `setx` y abrir una terminal nueva.
@@ -656,7 +666,22 @@ Comando:
 No aplica.
 Explicación: La colección ya trae las peticiones del login, que guardan el token en las variables `{{token}}` y `{{tokenAdmin}}`, y las peticiones que lo envían en `Authorization: Bearer`. Incluye la carpeta «Pruebas de seguridad» (401 sin token, 403 por rol y 401 con token alterado).
 Evidencia:
-![Colección LegadoSeguro importada en Postman](docs/capturas/3-postman-coleccion.png)
+resultado: Peticiones reales de la colección de Postman
+```resultado
+> Select-String -Path docs\postman\LegadoSeguro.postman_collection.json -Pattern '"name"'
+"name": "LegadoSeguro API (JWT)"
+"name": "1. Autenticación"
+"name": "Login propietario (guarda {{token}})"
+"name": "Login administrador (guarda {{tokenAdmin}})"
+"name": "Login con clave incorrecta (401)"
+"name": "Quién soy (datos del token)"
+"name": "2. Propietario (rol PROPIETARIO)"
+"name": "3. Administrador (rol ADMINISTRADOR)"
+"name": "4. Pruebas de seguridad"
+"name": "Sin token (401)"
+"name": "Propietario intenta administrar (403)"
+"name": "Token alterado (401)"
+```
 Resultado esperado: La colección **LegadoSeguro** aparece en el panel izquierdo con sus carpetas.
 Error frecuente: Las peticiones responden `Could not send request` porque la aplicación no está en ejecución.
 Solución: Ejecutar primero la aplicación (sección 4.5) y revisar que la URL use el puerto correcto (8080 u 8081).
@@ -773,7 +798,6 @@ resultado: Arranque sin indicar perfil: PostgreSQL por defecto (consola)
 2026-12-04T09:32:17.205-05:00  INFO 20240 --- [LegadoSeguro] [           main] c.legadoseguro.LegadoSeguroApplication   : Started LegadoSeguroApplication in 22.994 seconds (process running for 25.504)
 2026-12-04T09:32:17.776-05:00  INFO 20240 --- [LegadoSeguro] [           main] com.legadoseguro.config.AvisoBaseDatos   : Base de datos persistente: jdbc:postgresql://localhost:5432/legadoseguro
 ```
-![Consola de IntelliJ con la línea «Base de datos persistente: jdbc:postgresql://localhost:5432/legadoseguro»](docs/capturas/3-consola-base-persistente.png)
 resultado: Antecedente con la versión anterior, sin perfil: H2 en memoria y cuentas de demostración recreadas en cada reinicio (extracto de logs/legadoseguro.log)
 ```resultado
 > type logs\legadoseguro.log
@@ -848,7 +872,7 @@ Comando:
 No aplica.
 Explicación: Initializr genera el `pom.xml` con el padre `spring-boot-starter-parent`, el Maven Wrapper y la clase principal en el paquete `com.legadoseguro`. Spring Boot necesita un paquete base: si las clases quedan en el paquete por defecto, no encuentra los componentes. Las demás dependencias (Thymeleaf, Security, OAuth2 Resource Server, Mail, POI, Guava, web-push, springdoc…) se agregaron al `pom.xml` a medida que se construyó cada módulo.
 Evidencia:
-![Configuración del proyecto en Spring Initializr](docs/capturas/4-spring-initializr.png)
+![Spring Initializr con Maven, Java 21 y las dependencias del proyecto (hoy ofrece 4.1.3; el proyecto se creó con 4.1.2)](docs/capturas/4-spring-initializr.png)
 Resultado esperado: Se descarga `legadoseguro.zip` con el esqueleto del proyecto.
 Error frecuente: Buscar el driver de SQL Server como `mssql` en Initializr y no encontrarlo.
 Solución: Su identificador es `sqlserver` (MS SQL Server Driver). En el proyecto final se mantiene solo para el perfil opcional `sqlserver`; la base principal es PostgreSQL.
@@ -923,7 +947,6 @@ Comando:
 ```
 Explicación: El padre `spring-boot-starter-parent` 4.1.2 fija versiones compatibles de todas las librerías de Spring, Hibernate, Tomcat y H2: por eso la mayoría de dependencias no llevan `<version>`. Las propiedades `maven.compiler.source` y `target` en 21 se agregaron para que IntelliJ no compile con la versión 5 por defecto. El artefacto final se llama `legadoseguro-0.0.1-SNAPSHOT.jar`.
 Evidencia:
-![pom.xml abierto en IntelliJ con el padre 4.1.2 y Java 21](docs/capturas/4-pom-parent.png)
 Resultado esperado: IntelliJ no marca errores en el `pom.xml` y la ventana Maven muestra **LegadoSeguro**.
 Error frecuente: Usar springdoc 2.x con Spring Boot 4: la aplicación no arranca por incompatibilidad.
 Solución: Con Spring Boot 4 se usa `springdoc-openapi-starter-webmvc-ui` **3.x** (el proyecto usa 3.2.0).
@@ -1010,7 +1033,6 @@ public class LegadoSeguroApplication {
 ```
 Explicación: `@SpringBootApplication` activa la configuración automática y busca componentes en `com.legadoseguro` y sus subpaquetes. `@EnableScheduling` permite que `MonitoreoService` revise la inactividad cada hora con `@Scheduled`. La zona `America/Lima` hace que las fechas de vencimiento y de inactividad se calculen con la hora de Perú, sin depender de la configuración del servidor.
 Evidencia:
-![Clase LegadoSeguroApplication en IntelliJ con el botón de ejecución](docs/capturas/4-clase-principal.png)
 Resultado esperado: Junto al método `main` aparece el triángulo verde para ejecutar.
 Error frecuente: Crear una clase `@Service` o `@Controller` fuera de `com.legadoseguro` (por ejemplo en `com.otro`): Spring no la encuentra y lanza `NoSuchBeanDefinitionException`.
 Solución: Crear todas las clases dentro de `com.legadoseguro` o sus subpaquetes.
@@ -1102,7 +1124,6 @@ server.port=${PORT:8080}
 ```
 Explicación: `spring.profiles.default=postgres` es el perfil que Spring Boot activa cuando no se indica ninguno; un perfil indicado con `--spring.profiles.active` lo reemplaza. Los valores de H2 quedan en este archivo como base común: el perfil `postgres` los sobrescribe con los de `application-postgres.properties`, y el perfil `pruebas` de JUnit, que no tiene archivo propio, los usa tal cual. H2 en `MODE=PostgreSQL` acepta la misma sintaxis que PostgreSQL, de modo que el código funciona igual en ambos. `create-drop` crea las tablas al arrancar y las borra al detener: ideal para pruebas, nunca para datos reales. `${ENCRYPTION_KEY:}` lee la variable del `.env` o del sistema y, si no existe, deja el valor vacío. `${PORT:8080}` usa 8080 salvo que el servicio de nube indique otro puerto.
 Evidencia:
-![application.properties abierto en IntelliJ](docs/capturas/4-application-properties.png)
 Resultado esperado: Sin indicar perfil, la aplicación arranca con `postgres` (`jdbc:postgresql://localhost:5432/legadoseguro`); solo las pruebas JUnit usan `jdbc:h2:mem:legadoseguro`.
 Error frecuente: Poner una contraseña o clave real directamente en `application.properties`, que sí se sube a GitHub.
 Solución: Escribir solo la referencia `${VARIABLE}` y guardar el valor en el `.env` (procedimiento 4.4.3).
@@ -1438,7 +1459,7 @@ Comando: No aplica.
 Explicación: El *Pull Request* (PR) muestra la diferencia entre las dos ramas y permite comentar cada línea antes de unirla a `main`. Mientras no se apruebe, `main` no cambia: por eso `origin/main` todavía apunta al último commit del README y la versión Spring Boot está solo en `feature/backend-base`.
 Evidencia:
 ![Pull Request de feature/backend-base hacia main en Ikonzoom/LegadoSeguro](docs/capturas/05-github-pull-request.png)
-Resultado esperado: El PR queda en estado **Open**, con el commit de la versión Spring Boot y el aviso «This branch has no conflicts with the base branch». Número del PR: ==completar con el número que asigna GitHub==.
+Resultado esperado: El PR queda en estado **Open**, con el commit de la versión Spring Boot y el aviso «This branch has no conflicts with the base branch». Número del PR: **#1** («Backend completo en Spring Boot MVC con JWT y PostgreSQL»).
 Error frecuente: GitHub indica «There isn't anything to compare».
 Solución: La rama no tiene commits distintos de `main` o se eligieron mal las ramas: revisar que `compare` sea `feature/backend-base` y que el `git push` del paso 5.2.2 haya terminado sin error.
 Verificación: La pestaña **Pull requests** del repositorio lista el PR abierto.
@@ -1459,8 +1480,8 @@ git push
 ```
 Explicación: Cada `git push` a la rama del PR actualiza el PR automáticamente; no hace falta abrir uno nuevo. La revisión cruzada detecta errores antes de que afecten a `main` y deja registro de quién aprobó cada cambio.
 Evidencia:
-![Pestaña Files changed del Pull Request con un comentario de revisión](docs/capturas/05-github-revision-pull-request.png)
-Resultado esperado: El PR muestra la revisión con estado **Approved** y, tras el *merge*, el estado **Merged**. ==Completar cuando el equipo apruebe y una el PR==.
+![Pestaña Files changed del Pull Request #1: los archivos que se revisan antes del merge](docs/capturas/05-github-revision-pull-request.png)
+Resultado esperado: Tras el *merge*, el PR #1 muestra el estado **Merged** («KatherynPardo merged 2 commits into main from feature/backend-base») y la rama `main` contiene el commit de unión `fe38c73 Merge pull request #1`.
 Error frecuente: «This branch has conflicts that must be resolved».
 Solución: Traer los cambios de `main` a la rama (`git switch feature/backend-base` y `git merge origin/main` después de `git fetch`), resolver los archivos marcados en IntelliJ (**Git → Resolve Conflicts**), hacer commit y `git push`.
 Verificación: Después del *merge*, `git log --oneline origin/main` incluye el commit de la versión Spring Boot.
@@ -1539,7 +1560,14 @@ resultado: Versión de PostgreSQL instalada
 > psql --version
 psql (PostgreSQL) 17.9
 ```
-![Ejecución de configurar-postgres.ps1 con los mensajes «Base legadoseguro creada» y «Clave guardada en el .env»](docs/capturas/06-consola-configurar-postgres.png)
+resultado: Comprobación real: la base legadoseguro existe y tiene sus tablas
+```resultado
+> SELECT count(*) AS tablas FROM information_schema.tables WHERE table_schema = 'public';
+ tablas 
+--------
+     39
+(1 fila)
+```
 Resultado esperado: El script muestra «Base legadoseguro creada.» (o «La base legadoseguro ya existe.») y «Clave guardada en el .env (archivo local, no se sube a GitHub).».
 Error frecuente: «No se pudo conectar: revisa la clave de postgres.».
 Solución: La contraseña escrita no es la del usuario `postgres` definida al instalar PostgreSQL, o el servicio está detenido. Revisar en **Servicios de Windows** que `postgresql-x64-17` esté en ejecución y volver a ejecutar el script.
@@ -1675,8 +1703,9 @@ CommandLineRunner sembrarDatos(RolRepository roles, UsuarioRepository usuarios, 
         }
         ...
         if (planes.count() == 0) {
-            planes.saveAll(List.of(plan("Básico", "FREE", "0.00", "Gratis. Hasta 2 herederos", 2),
-                    plan("Premium", "PREMIUM", "29.90", "Herederos ilimitados", null)));
+            planes.saveAll(List.of(plan("Básico", "FREE", "0.00", "Gratis. 1 heredero", 1),
+                    plan("Premium", "PREMIUM", "9.90", "Hasta 2 herederos", 2),
+                    plan("Familiar", "PREMIUM", "19.90", "Herederos ilimitados", null)));
         }
         if (series.count() == 0) {
             series.saveAll(List.of(serie("B001", "BOLETA"), serie("F001", "FACTURA")));
@@ -1690,13 +1719,14 @@ Evidencia:
 resultado: Planes cargados por DatosIniciales
 ```resultado
 > SELECT nombre, precio, limite_herederos, estado FROM plan ORDER BY precio;
- nombre  | precio | limite_herederos | estado 
----------+--------+------------------+--------
- Básico  |   0.00 |                2 | ACTIVO
- Premium |  29.90 |                  | ACTIVO
-(2 filas)
+  nombre  | precio | limite_herederos | estado 
+----------+--------+------------------+--------
+ Básico   |   0.00 |                1 | ACTIVO
+ Premium  |   9.90 |                2 | ACTIVO
+ Familiar |  19.90 |                  | ACTIVO
+(3 filas)
 ```
-Resultado esperado: La tabla `plan` tiene los planes Básico (hasta 2 herederos) y Premium (sin límite, `limite_herederos` vacío).
+Resultado esperado: La tabla `plan` tiene los planes Básico (gratis, 1 heredero), Premium (S/ 9.90, hasta 2 herederos) y Familiar (S/ 19.90, sin límite: `limite_herederos` vacío).
 Error frecuente: Al arrancar aparece `duplicate key value violates unique constraint`.
 Solución: Se insertaron datos a mano con los mismos valores únicos que la semilla. Dejar que la semilla cargue los catálogos (solo actúa si la tabla está vacía) o borrar las filas manuales.
 Verificación: Reiniciar la aplicación y repetir la consulta: siguen apareciendo solo 2 filas.
@@ -2064,7 +2094,11 @@ public String emitir(String correo, String rol, Duration duracion) {
 ```
 Explicación: El JWT tiene tres partes: cabecera, datos (*claims*) y firma. `sub` es el correo, `roles` el rol, `exp` la fecha de vencimiento, `iss` el emisor y `jti` un identificador único que permite revocarlo. La firma HS256 se calcula con `JWT_SECRET` (mínimo 32 caracteres, definido en el `.env`); si alguien modifica el token, la firma deja de coincidir y se rechaza. El decodificador valida además el emisor y el vencimiento.
 Evidencia:
-![Respuesta del login de la API en Postman con el token, el tipo Bearer, la fecha de vencimiento y el rol](docs/capturas/07-postman-login-jwt.png)
+resultado: Respuesta real del login de la API (el token se muestra recortado)
+```resultado
+> curl -X POST http://localhost:8084/api/auth/login -H "Content-Type: application/json" -d "{\"correo\":\"propietario@legadoseguro.pe\",\"password\":\"<clave de demostración>\"}"
+{"token":"eyJhbGciOiJIUzI…","tipo":"Bearer","expiraEn":"2026-12-04T23:31:54.497670900Z","rol":"PROPIETARIO","usuario":{"id":2,"nombres":"Katheryn","apellidos":"Pardo Acosta","correo":"propietario@legadoseguro.pe","rol":"PROPIETARIO","estado":"ACTIVO","fechaRegistro":"2026-12-03T23:12:44.939181"}}
+```
 Resultado esperado: `POST /api/auth/login` devuelve un JSON con `token`, `tipo: "Bearer"`, `expiraEn` y `rol`.
 Error frecuente: En la consola aparece «Falta JWT_SECRET (mínimo 32 caracteres): se usa una clave solo para desarrollo».
 Solución: Definir `JWT_SECRET` en el `.env` con una frase secreta de al menos 32 caracteres y reiniciar. La clave de desarrollo nunca debe usarse en una instalación real.
@@ -2092,7 +2126,13 @@ public void iniciar(String correo, String rol, Duration duracion, HttpServletReq
 ```
 Explicación: `httpOnly(true)` impide que un script malicioso (XSS) lea el token. `secure(request.isSecure())` hace que la cookie solo viaje por HTTPS cuando el sitio se publica con HTTPS. `sameSite("Lax")` evita que otros sitios envíen la cookie en peticiones POST. `maxAge` iguala la vida de la cookie a la del token. Aunque se le llame «sesión», el servidor no guarda nada: solo pone o quita la cookie.
 Evidencia:
-![Herramientas del desarrollador del navegador con la cookie LS_TOKEN marcada como HttpOnly y SameSite Lax](docs/capturas/07-navegador-cookie-ls-token.png)
+resultado: Cabeceras reales del inicio de sesión web: cookie LS_TOKEN HttpOnly y sin JSESSIONID (token recortado)
+```resultado
+> curl -i -X POST http://localhost:8084/login -d "correo=propietario@legadoseguro.pe&password=<clave de demostración>&_csrf=<token CSRF>"
+HTTP/1.1 302 
+Set-Cookie: LS_TOKEN=eyJhbGciOiJIUzI…; Path=/; Max-Age=28800; Expires=Fri, 04 Dec 2026 23:32:01 GMT; HttpOnly; SameSite=Lax
+Location: http://localhost:8084/dashboard
+```
 Resultado esperado: Después de iniciar sesión, la pestaña **Application → Cookies** del navegador muestra `LS_TOKEN` con la casilla **HttpOnly** marcada y no aparece la cookie `JSESSIONID`.
 Error frecuente: Después de iniciar sesión, cada página vuelve al login.
 Solución: La cookie no se está guardando: revisar que `path` sea `/` y que, en local, no se haya forzado `secure(true)` (en `http://localhost` el navegador descarta las cookies seguras).
@@ -2335,7 +2375,7 @@ if (reniec != null && reniec.configurado()) {
 ```
 Explicación: Con `apiperu`, la consulta es un `POST` con el cuerpo `{"dni":"..."}` y la cabecera `Authorization: Bearer <token>`; la respuesta trae `nombres`, `apellido_paterno` y `apellido_materno`. Si el DNI no existe, el registro se rechaza; si el servicio está caído o sin saldo, se aceptan los datos escritos para no bloquear el registro. Sin `DNI_API_TOKEN` la consulta queda desactivada. El endpoint `/consulta/dni/{dni}` es público pero tiene un límite de 10 consultas por minuto por IP (`LimitePorMinuto`).
 Evidencia:
-![Formulario de registro con los nombres y apellidos completados a partir del DNI](docs/capturas/07-registro-dni-autocompletado.png)
+![Formulario de registro con los nombres y apellidos completados a partir del DNI](docs/capturas/8-consulta-dni.png)
 Resultado esperado: Al escribir un DNI válido, los campos de nombres y apellidos se completan con los datos de RENIEC.
 Error frecuente: «El token del servicio de consulta no es válido».
 Solución: `DNI_API_TOKEN` está mal copiado o venció: generar uno nuevo en el panel de apiperu.dev, actualizar el `.env` y reiniciar la aplicación.
@@ -2573,7 +2613,7 @@ Objetivo: Registrar a los herederos del propietario y confirmar que cada uno est
 Acción:
 1. En el formulario de heredero, escribir el correo y pulsar **Enviar código**: el heredero recibe un código con propósito `HEREDERO` y se lo dicta al propietario.
 2. Completar nombres, DNI, parentesco, activos asignados y el código, y guardar.
-3. Comprobar el límite de herederos del plan (Básico: 2) y que no se repita el DNI.
+3. Comprobar el límite de herederos del plan (Básico: 1; Premium: 2; Familiar: sin límite) y que no se repita el DNI.
 Comando:
 ```
 /** Envía al correo del heredero el código que él le dictará al propietario. Devuelve el código (modo demo). */
@@ -2605,8 +2645,8 @@ Explicación: El código prueba que el correo pertenece al heredero y que acepta
 Evidencia:
 ![Formulario de heredero con el botón Enviar código y el campo para el código](docs/capturas/07-heredero-formulario-codigo.png)
 Resultado esperado: El heredero aparece en **Herederos** marcado como verificado y con sus activos asignados.
-Error frecuente: «Tu plan permite hasta 2 herederos...» al pedir el código.
-Solución: El plan Básico admite hasta 2 herederos. Eliminar uno que ya no corresponda o cambiar al plan Premium (herederos ilimitados).
+Error frecuente: «Tu plan permite hasta 1 heredero...» al pedir el código.
+Solución: El plan Básico admite 1 heredero y el Premium, hasta 2. Eliminar uno que ya no corresponda o cambiar al plan Premium (2 herederos) o al Familiar (herederos ilimitados).
 Verificación: Ingresar al portal del heredero con su correo (paso 7.3.5) y comprobar que ve la designación del propietario.
 :::
 
@@ -2720,7 +2760,7 @@ public ReglaLiberacion guardar(Usuario u, ReglaForm f) {
     // ... se reutiliza la regla ACTIVA o se crea una nueva, se guarda y se registra GUARDAR_REGLA en la auditoría
 }
 ```
-Explicación: Cada propietario tiene una sola regla `ACTIVA`; si ya existe, se actualiza en lugar de crear otra. Las confirmaciones mínimas no pueden superar a los herederos activos ni el límite del plan (el Básico permite 2). El período de espera final solo admite 7, 15, 30 o 60 días. Si se marca **Requiere validador externo**, antes debe existir uno registrado (`POST /reglas/validador`). Los errores de negocio se lanzan como `ReglaNegocioException` y el controlador los muestra en el mismo formulario con `errores.reject(...)`.
+Explicación: Cada propietario tiene una sola regla `ACTIVA`; si ya existe, se actualiza en lugar de crear otra. Las confirmaciones mínimas no pueden superar a los herederos activos ni el límite del plan (el Básico permite 1 y el Premium, 2). El período de espera final solo admite 7, 15, 30 o 60 días. Si se marca **Requiere validador externo**, antes debe existir uno registrado (`POST /reglas/validador`). Los errores de negocio se lanzan como `ReglaNegocioException` y el controlador los muestra en el mismo formulario con `errores.reject(...)`.
 Evidencia:
 ![Pantalla de la regla de liberación con la sugerencia de días y el validador externo](docs/informe/capturas/04-reglas.png)
 Resultado esperado: Al pulsar **Guardar** aparece el mensaje «Regla de liberación guardada» y la auditoría registra `GUARDAR_REGLA`.
@@ -3501,10 +3541,10 @@ Verificación: El archivo contiene las hojas **Activos**, **Herederos** e **Hist
 
 ### 7.10 M9 Suscripciones y pagos
 
-**Objetivo del módulo:** ofrecer el plan Básico (gratuito, hasta 2 herederos) y el Premium (mensual, sin límite), cobrar con Niubiz en ambiente de pruebas (sandbox) y manejar el ciclo de la membresía: vence al mes, avisa, da 7 días de gracia y se puede renovar, cancelar y reanudar. **Archivos principales:** `service/PlanService.java`, `service/SuscripcionService.java`, `controller/SuscripcionController.java`, `controller/NiubizController.java`, `service/NiubizService.java`, `templates/suscripcion.html`, `templates/suscripcion-pago.html` y `templates/comprobante.html`.
+**Objetivo del módulo:** ofrecer el plan Básico (gratuito, 1 heredero), el Premium (S/ 9.90 al mes, hasta 2 herederos) y el Familiar (S/ 19.90 al mes, sin límite), cobrar con Niubiz en ambiente de pruebas (sandbox) y manejar el ciclo de la membresía: vence al mes, avisa, da 7 días de gracia y se puede renovar, cancelar y reanudar. **Archivos principales:** `service/PlanService.java`, `service/SuscripcionService.java`, `controller/SuscripcionController.java`, `controller/NiubizController.java`, `service/NiubizService.java`, `templates/suscripcion.html`, `templates/suscripcion-pago.html` y `templates/comprobante.html`.
 
 :::paso 7.10.1 Sembrar los planes y aplicar el límite de herederos
-Objetivo: Tener los dos planes en la base y respetar el límite del plan vigente.
+Objetivo: Tener los tres planes en la base y respetar el límite del plan vigente.
 Acción:
 1. Sembrar los planes en `DatosIniciales`.
 2. Crear `PlanService` con `suscripcionVigente`, `planActual`, `limiteDeHerederos` y `verificarLimiteHerederos`.
@@ -3520,16 +3560,17 @@ Evidencia:
 resultado: Planes sembrados en PostgreSQL
 ```resultado
 > SELECT nombre, precio, limite_herederos, estado FROM plan ORDER BY precio;
- nombre  | precio | limite_herederos | estado 
----------+--------+------------------+--------
- Básico  |   0.00 |                2 | ACTIVO
- Premium |  29.90 |                  | ACTIVO
-(2 filas)
+  nombre  | precio | limite_herederos | estado 
+----------+--------+------------------+--------
+ Básico   |   0.00 |                1 | ACTIVO
+ Premium  |   9.90 |                2 | ACTIVO
+ Familiar |  19.90 |                  | ACTIVO
+(3 filas)
 ```
-Resultado esperado: La pantalla **Suscripción** muestra los dos planes y el propietario Básico no puede designar un tercer heredero.
+Resultado esperado: La pantalla **Suscripción** muestra los tres planes y el propietario Básico no puede designar un segundo heredero.
 Error frecuente: Un plan desactivado por el administrador sigue apareciendo para la compra.
 Solución: Filtrar por `estado = 'ACTIVO'` al listar (`planesActivos()`) y al iniciar el pago.
-Verificación: Con el plan Básico, intentar agregar un tercer heredero muestra el mensaje del límite.
+Verificación: Con el plan Básico, intentar agregar un segundo heredero muestra el mensaje del límite.
 :::
 
 :::paso 7.10.2 Iniciar el pago con términos aceptados y tipo de comprobante
@@ -3558,7 +3599,7 @@ p.setTipoComprobante(factura ? "FACTURA" : "BOLETA");
 pagos.save(p);
 auditoria.registrar(u, "ACEPTAR_TERMINOS", "pago", p.getId(), "Aceptó los términos y condiciones antes de pagar el pedido " + p.getNumeroPedido());
 ```
-Explicación: La aceptación de términos queda en la auditoría como evidencia. Para factura, el botón **Buscar** consulta el RUC en SUNAT (procedimiento 8.2) y rellena la razón social. Si había un intento anterior `PENDIENTE`, pasa a `EXPIRADO` para no tener dos pedidos abiertos. Con una membresía vigente, solo se puede renovar desde 7 días antes del vencimiento.
+Explicación: La aceptación de términos queda en la auditoría como evidencia. Para factura, el botón **Buscar** consulta el RUC en SUNAT (procedimiento 8.1) y rellena la razón social. Si había un intento anterior `PENDIENTE`, pasa a `EXPIRADO` para no tener dos pedidos abiertos. Con una membresía vigente, solo se puede renovar desde 7 días antes del vencimiento.
 Evidencia:
 ![Ventana de compra del plan Premium con boleta o factura y aceptación de términos](docs/capturas/7-10-compra-premium.png)
 Resultado esperado: Se crea un pedido con número correlativo (desde 1001) y el usuario pasa a la pantalla de pago.
@@ -3570,7 +3611,7 @@ Verificación: La auditoría registra `ACEPTAR_TERMINOS` con el número de pedid
 :::paso 7.10.3 Aprobar el pago, activar la membresía mensual y emitir el comprobante
 Objetivo: Activar el plan por un mes (o sumar un mes si es renovación) y numerar la boleta o factura de demostración.
 Acción:
-1. Crear `confirmarPagoSimulado` (sin credenciales de Niubiz) y `confirmarNiubiz` (procedimiento 8.3).
+1. Crear `confirmarPagoSimulado` (sin credenciales de Niubiz) y `confirmarNiubiz` (procedimiento 8.2).
 2. Crear el método privado `aprobar`, común a ambos.
 3. Crear la vista `comprobante.html` y la ruta `GET /suscripcion/comprobante/{id}`.
 Comando:
@@ -4087,15 +4128,14 @@ Cuando pasan los días de inactividad que definiste en tu regla, te enviamos una
 // config/DatosIniciales.java (fragmento)
 for (String bloque : texto.split("(?m)^### ")) {
     String[] lineas = bloque.strip().split("\\R", 3);
-    if (lineas.length < 3 || guias.findFirstByTema(lineas[0].strip()).isPresent()) {
+    if (lineas.length < 3) {
         continue;
     }
-    GuiaLegal g = guia(lineas[0].strip(), lineas[2].strip());
-    g.setPalabrasClave(lineas[1].replaceFirst("^>>> ", "").strip());
+    // ... busca el tema por título; si no existe lo crea y, si el texto cambió, lo actualiza (procedimiento 7.15.1)
     guias.save(g);
 }
 ```
-Explicación: Tener la guía en un archivo de texto permite corregir una respuesta sin tocar Java. Solo se insertan los temas que todavía no existen, así reiniciar la aplicación no duplica nada. Las palabras clave incluyen sinónimos («desaparezco», «fallezco») para encontrar la respuesta aunque el usuario no use el término exacto.
+Explicación: Tener la guía en un archivo de texto permite corregir una respuesta sin tocar Java. Los temas se buscan por su título: los que faltan se insertan y los que cambiaron en el archivo se actualizan, así reiniciar la aplicación no duplica nada. Las palabras clave incluyen sinónimos («desaparezco», «fallezco») para encontrar la respuesta aunque el usuario no use el término exacto.
 Evidencia:
 resultado: Temas de la guía del asistente (búsqueda de solo lectura)
 ```resultado
@@ -4146,6 +4186,344 @@ Resultado esperado: La pregunta «qué pasa si fallezco» devuelve el tema «¿Q
 Error frecuente: «Escribe tu pregunta (entre 3 y 300 caracteres)».
 Solución: La pregunta es demasiado corta o larga; el campo del panel ya limita a 300 caracteres.
 Verificación: Abrir `/asistente/buscar?q=selfie` en el navegador y comprobar que la respuesta es «¿Qué es la selfie del heredero y por qué se pide?».
+:::
+
+:::paso 7.14.4 Agregar el enlace «Saltar al contenido»
+Objetivo: Que quien navega con teclado o lector de pantalla pueda pasar directo al contenido sin recorrer todo el menú lateral.
+Acción:
+1. En `static/js/accesibilidad.js`, crear la función `enlaceSaltar` y llamarla al inicio de `construir()`.
+2. En `static/css/app.css`, ocultar el enlace fuera de la pantalla y mostrarlo solo cuando recibe el foco (`.saltar:focus`).
+Comando:
+```
+// static/js/accesibilidad.js (fragmento)
+function enlaceSaltar() {
+  const principal = document.querySelector('main') || document.querySelector('.portal, .pg-landing');
+  if (!principal || document.querySelector('.saltar')) return;
+  if (!principal.id) principal.id = 'contenido-principal';
+  principal.setAttribute('tabindex', '-1');
+  const a = document.createElement('a');
+  a.className = 'saltar';
+  a.href = '#' + principal.id;
+  a.textContent = 'Saltar al contenido';
+  a.addEventListener('click', e => { e.preventDefault(); principal.focus(); principal.scrollIntoView(); });
+  document.body.prepend(a);
+}
+```
+Explicación: El enlace se crea con JavaScript, así aparece en todas las pantallas sin editar cada plantilla. Se inserta como primer elemento del `<body>`, por eso es lo primero que alcanza la tecla Tab. `tabindex="-1"` permite enviar el foco a `<main>` aunque no sea un control, y el lector de pantalla empieza a leer desde ahí. Es la técnica «saltar bloques» de las pautas WCAG 2.1 (criterio 2.4.1).
+Evidencia:
+resultado: Función del enlace y su llamada (búsqueda de solo lectura)
+```resultado
+> grep -n "enlaceSaltar" src/main/resources/static/js/accesibilidad.js
+94:  function enlaceSaltar() {
+108:    enlaceSaltar();
+```
+Resultado esperado: Al cargar cualquier pantalla y pulsar Tab una vez, aparece arriba a la izquierda el botón azul «Saltar al contenido».
+Error frecuente: El enlace se ve siempre en la parte superior de la página.
+Solución: Falta la regla `.saltar` de `app.css` (posición absoluta con `top: -60px`) o la hoja de estilos no se cargó.
+Verificación: Pulsar Tab y luego Enter: el foco pasa al contenido principal y el siguiente Tab va al primer control de la pantalla, no al menú.
+:::
+
+### 7.15 Paridad con la versión web: planes, tarjeta, textos legales, comprobante PDF y correos
+
+**Objetivo de la subsección:** igualar la versión Spring Boot con LegadoSeguro JS (la versión web hecha en Angular y Express) en los planes, la tarjeta de emergencia, los textos legales, el comprobante en PDF, los correos con formato de la marca y el detalle de pagos del administrador. **Archivos principales:** `config/DatosIniciales.java`, `controller/TarjetaController.java`, `templates/terminos.html`, `templates/privacidad.html`, `service/ComprobantePdfService.java`, `service/CorreoService.java`, `service/SuscripcionService.java`, `controller/AdminController.java` y `templates/admin/planes.html`.
+
+:::paso 7.15.1 Igualar los planes y mantener la guía del asistente al día
+Objetivo: Tener los mismos tres planes que la versión web (Básico gratis con 1 heredero, Premium S/ 9.90 con 2 y Familiar S/ 19.90 ilimitado) y que la guía del asistente siga al archivo de texto.
+Acción:
+1. Cambiar la semilla de planes en `DatosIniciales.java`.
+2. Cambiar `cargarGuiaAsistente` para que actualice un tema existente si su texto o sus palabras clave cambiaron.
+3. Actualizar en `resources/datos/guia-asistente.txt` las respuestas que hablan de los planes.
+4. En una base que ya tiene planes, cambiarlos desde **Administración → Planes** (o con SQL), porque la semilla solo actúa con la tabla vacía.
+Comando:
+```
+// config/DatosIniciales.java (fragmento)
+if (planes.count() == 0) {
+    planes.saveAll(List.of(plan("Básico", "FREE", "0.00", "Gratis. 1 heredero", 1),
+            plan("Premium", "PREMIUM", "9.90", "Hasta 2 herederos", 2),
+            plan("Familiar", "PREMIUM", "19.90", "Herederos ilimitados", null)));
+}
+
+// cargarGuiaAsistente (fragmento)
+String contenido = lineas[2].strip();
+String claves = lineas[1].replaceFirst("^>>> ", "").strip();
+// Si el tema ya existe y el texto del archivo cambió, se actualiza (así la guía sigue al archivo)
+GuiaLegal g = guias.findFirstByTema(lineas[0].strip()).orElseGet(() -> guia(lineas[0].strip(), contenido));
+if (g.getId() != null && contenido.equals(g.getContenido()) && claves.equals(g.getPalabrasClave())) {
+    continue;
+}
+g.setContenido(contenido);
+g.setPalabrasClave(claves);
+guias.save(g);
+
+# resources/datos/guia-asistente.txt (fragmento)
+El plan Básico es gratis e incluye 1 heredero; el Premium permite hasta 2 y el Familiar, herederos ilimitados.
+```
+Explicación: `limite_herederos` vacío significa sin límite, así el Familiar no necesita un número especial; `PlanService` ya aplica el límite que diga cada plan (procedimiento 7.10.1). La semilla de planes es idempotente (`planes.count() == 0`) y por eso no toca una base que ya tenía el Básico y el Premium anteriores: en ese caso el administrador edita el precio y el límite en **Administración → Planes** y crea el Familiar, o se hace una sola vez con `UPDATE plan ...` e `INSERT INTO plan ...`. La guía, en cambio, se compara tema por tema en cada arranque: si la respuesta del archivo cambió, se guarda el texto nuevo, de modo que el asistente nunca contradice a la pantalla **Suscripción**.
+Evidencia:
+resultado: Planes vigentes en PostgreSQL
+```resultado
+> SELECT nombre, precio, limite_herederos, estado FROM plan ORDER BY precio;
+  nombre  | precio | limite_herederos | estado 
+----------+--------+------------------+--------
+ Básico   |   0.00 |                1 | ACTIVO
+ Premium  |   9.90 |                2 | ACTIVO
+ Familiar |  19.90 |                  | ACTIVO
+(3 filas)
+```
+Resultado esperado: La pantalla **Suscripción** muestra los tres planes y el asistente responde a «¿qué incluye el plan Premium?» con los mismos precios y límites.
+Error frecuente: Después de cambiar `DatosIniciales`, la base sigue mostrando el Premium a S/ 29.90 y solo dos planes.
+Solución: La semilla no se vuelve a cargar en una base con datos; actualizar los planes desde **Administración → Planes** o con SQL.
+Verificación: Con el plan Básico, intentar designar un segundo heredero muestra «Tu plan permite hasta 1 heredero».
+:::
+
+:::paso 7.15.2 Crear la tarjeta de emergencia imprimible con QR
+Objetivo: Darle al propietario una hoja que pueda dejar con sus papeles y que diga a sus herederos qué hacer, con un QR al portal del heredero.
+Acción:
+1. Crear `controller/TarjetaController.java` con `GET /tarjeta`.
+2. Crear `templates/tarjeta.html` con los pasos para el heredero, la lista de designados y el QR generado en el navegador con `qrcode-generator`.
+3. Agregar el botón **Tarjeta de emergencia** en `templates/herederos/lista.html`.
+4. Permitir `/tarjeta` solo al rol PROPIETARIO en `config/SecurityConfig.java`.
+Comando:
+```
+// controller/TarjetaController.java (fragmento)
+@GetMapping("/tarjeta")
+public String tarjeta(Principal p, Model model) {
+    Usuario u = actual.de(p);
+    List<Beneficiario> lista = herederos.activosDe(u).stream()
+            .sorted(Comparator.comparing(Beneficiario::getNombres, Comparator.nullsLast(String::compareToIgnoreCase)))
+            .toList();
+    String designados = lista.stream()
+            .map(b -> b.getNombres() + " (" + b.getParentesco() + ")")
+            .collect(Collectors.joining(", "));
+    model.addAttribute("titular", u.getNombres() + " " + u.getApellidos());
+    model.addAttribute("designados", designados);
+    model.addAttribute("portal", urlBase + "/portal/ingreso");
+    return "tarjeta";
+}
+
+<!-- templates/tarjeta.html (fragmento) -->
+<img id="qrPortal" th:attr="data-url=${portal}" alt="Código QR que abre el portal del heredero" width="180" height="180">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+  var qr = qrcode(0, 'M');
+  qr.addData(img.getAttribute('data-url'));
+  qr.make();
+  img.src = qr.createDataURL(6, 4);
+</script>
+
+// config/SecurityConfig.java (fragmento)
+"/suscripcion/**", "/reportes/**", "/historial", "/tarjeta", "/api/propietario/**").hasRole(PROPIETARIO)
+```
+Explicación: La tarjeta no contiene datos sensibles: solo el nombre del titular y el nombre y parentesco de sus herederos activos. No da acceso a nada por sí sola, porque cada heredero entra con su correo y un código. La URL del portal se arma con `legadoseguro.url-base`, así el QR apunta al dominio publicado y no a `localhost`. El QR se dibuja en el navegador (sin enviar la URL a otro servicio) y el botón **Imprimir o guardar en PDF** usa `window.print()`; las partes con clase `no-imprimir` (menú y botones) no salen en el papel.
+Evidencia:
+![Tarjeta de emergencia imprimible con QR al portal del heredero](docs/capturas/7-15-tarjeta-emergencia.png)
+Resultado esperado: Desde **Herederos → Tarjeta de emergencia** se ve la hoja con el nombre del titular, los cuatro pasos, los herederos designados y el QR.
+Error frecuente: El QR no aparece y queda solo el texto alternativo.
+Solución: El navegador no pudo descargar `qrcode-generator` desde el CDN (sin internet o bloqueado); revisar la conexión y recargar. Los pasos y la dirección del portal siguen escritos en la hoja.
+Verificación: Escanear el QR con el celular y comprobar que abre `/portal/ingreso`; entrar a `/tarjeta` con una cuenta de administrador devuelve acceso denegado.
+:::
+
+:::paso 7.15.3 Publicar los términos y condiciones (Español / English) y la política de privacidad
+Objetivo: Tener los textos legales que el usuario acepta al pagar y la política de privacidad exigida por la Ley N.° 29733 de Protección de Datos Personales.
+Acción:
+1. Reescribir `templates/terminos.html` con dos fragmentos, `terminosEs` y `terminosEn`, y un selector **Español / English**.
+2. Crear `templates/privacidad.html` con los diez apartados de la política.
+3. Agregar `GET /privacidad` en `controller/LoginController.java` y declararla pública en `SecurityConfig` junto a `/terminos`.
+4. Enlazar ambas páginas en la portada (`landing.html`), el libro de reclamaciones y el pie del panel azul (`fragments/layout.html`).
+5. En `templates/suscripcion.html`, agregar el desplegable **Leer los términos y condiciones** que reutiliza el fragmento en español.
+Comando:
+```
+<!-- templates/terminos.html (fragmento) -->
+<div class="idiomas" role="group" aria-label="Idioma del documento">
+  <button type="button" class="activo" aria-pressed="true" data-idioma="es">Español</button>
+  <button type="button" aria-pressed="false" data-idioma="en">English</button>
+</div>
+<div class="doc-legal" lang="es" data-doc="es" th:fragment="terminosEs"> ... </div>
+<div class="doc-legal" lang="en" data-doc="en" hidden th:fragment="terminosEn"> ... </div>
+
+// controller/LoginController.java (fragmento)
+@GetMapping("/privacidad")
+public String privacidad() {
+    return "privacidad";
+}
+
+<!-- templates/suscripcion.html (fragmento) -->
+<details class="leer-terminos">
+  <summary>Leer los términos y condiciones</summary>
+  <div class="caja-terminos" tabindex="0" role="region" aria-label="Texto de los términos y condiciones">
+    <div th:replace="~{terminos :: terminosEs}"></div>
+  </div>
+  <a class="otra-version" th:href="@{/terminos}" target="_blank">Ver en la página de términos (Español / English)</a>
+</details>
+```
+Explicación: Cada texto lleva su atributo `lang`, así el lector de pantalla y la lectura en voz alta usan la pronunciación correcta; el selector solo cambia el atributo `hidden` y `aria-pressed`. Con `th:fragment` el texto en español se escribe una sola vez y se reutiliza dentro de la ventana de compra, de modo que el usuario lee lo mismo que acepta. La política de privacidad explica qué datos se tratan, para qué, con quién se comparten (alojamiento, consulta de DNI, envío de correos y pagos con Niubiz), el consentimiento de la selfie, el plazo de conservación, cómo se protegen y cómo ejercer los derechos de acceso, rectificación, cancelación y oposición.
+Evidencia:
+resultado: Pantallas que enlazan la política de privacidad (búsqueda de solo lectura)
+```resultado
+> grep -rn 'th:href="@{/privacidad}"' src/main/resources/templates
+src/main/resources/templates/fragments/layout.html:95
+src/main/resources/templates/landing.html:141
+src/main/resources/templates/reclamaciones-ok.html:20
+src/main/resources/templates/reclamaciones.html:83
+src/main/resources/templates/reclamaciones.html:90
+src/main/resources/templates/terminos.html:72
+```
+![Términos y condiciones con selector Español / English](docs/capturas/7-15-terminos.png)
+![Política de privacidad](docs/capturas/7-15-privacidad.png)
+Resultado esperado: `/terminos` y `/privacidad` se abren sin iniciar sesión; el botón **English** muestra la versión en inglés y en **Suscripción** el desplegable muestra el texto completo antes de aceptar.
+Error frecuente: `/privacidad` redirige al inicio de sesión.
+Solución: Falta agregar `"/privacidad"` a la lista de rutas públicas (`permitAll`) de `SecurityConfig`.
+Verificación: Abrir `/privacidad` en una ventana privada y pulsar el enlace **Privacidad** del pie en la pantalla de inicio de sesión.
+:::
+
+:::paso 7.15.4 Generar el comprobante en PDF con OpenPDF
+Objetivo: Que la boleta o factura de demostración se descargue como un PDF con formato de ticket de 80 mm, igual que en la versión web.
+Acción:
+1. Agregar la dependencia `com.github.librepdf:openpdf:2.0.5` en `pom.xml`.
+2. Crear `service/ComprobantePdfService.java`, que arma el ticket con una tabla y calcula subtotal e IGV.
+3. Agregar `GET /suscripcion/comprobante/{id}/pdf` en `SuscripcionController`.
+4. Agregar el botón **Descargar PDF** en `templates/comprobante.html`.
+Comando:
+```
+<!-- pom.xml (fragmento) -->
+<dependency>
+    <groupId>com.github.librepdf</groupId>
+    <artifactId>openpdf</artifactId>
+    <version>2.0.5</version>
+</dependency>
+
+// service/ComprobantePdfService.java (fragmento)
+private static final float ANCHO = 226.77f; // 80 mm
+private static final BigDecimal FACTOR_IGV = new BigDecimal("1.18"); // el precio del plan ya incluye el IGV
+// ...
+if (!"COMPLETADO".equals(p.getEstado()) || p.getSerie() == null) {
+    throw new ReglaNegocioException("Solo los pagos aprobados tienen comprobante");
+}
+BigDecimal subtotal = total.divide(FACTOR_IGV, 2, RoundingMode.HALF_UP);
+BigDecimal igv = total.subtract(subtotal);
+// ... el alto de la página se calcula sumando el alto de las filas de la tabla
+Document doc = new Document(new Rectangle(ANCHO, alto + 2 * MARGEN + 12), MARGEN, MARGEN, MARGEN, MARGEN);
+
+// controller/SuscripcionController.java (fragmento)
+@GetMapping("/comprobante/{id}/pdf")
+public ResponseEntity<byte[]> comprobantePdf(@PathVariable Integer id, Principal p) {
+    Pago pago = suscripciones.pagoPropio(actual.de(p), id);
+    ComprobantePdfService.Archivo pdf = comprobantesPdf.generar(pago.getId());
+    return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + pdf.nombre() + "\"")
+            .contentType(MediaType.APPLICATION_PDF)
+            .body(pdf.contenido());
+}
+```
+Explicación: OpenPDF es una biblioteca libre (LGPL/MPL) para crear PDF desde Java sin depender de un navegador. El ancho de 226.77 puntos equivale a 80 mm, el de un ticket de caja, y el alto se ajusta al contenido. Como el precio del plan ya incluye el IGV, el subtotal es el total entre 1.18 y el IGV es la diferencia. `pagoPropio` comprueba que el pago sea del usuario conectado, así nadie descarga el comprobante de otro cambiando el número en la URL. El archivo se llama como en la versión web: `Boleta_B001-00000001.pdf` o `Factura_F001-00000001.pdf`, y lleva la leyenda de documento de demostración.
+Evidencia:
+resultado: Comprobante descargado en PDF (texto extraído del archivo)
+```resultado
+> curl -OJ http://localhost:8086/suscripcion/comprobante/1/pdf
+Content-Type: application/pdf
+Content-Disposition: attachment; filename="Boleta_B001-00000001.pdf"
+Tamaño de página: 226.77 x 328.5 puntos (80 mm de ancho)
+LEGADOSEGURO | Proyecto académico UTP | R.U.C.: 20999999999 | BOLETA DE VENTA ELECTRÓNICA | B001-00000001
+Cliente: PARDO ACOSTA KATHERYN | DNI: 70123456 | Pedido: 1001 | Tarjeta: VISA 411111******1111
+1   SUSCRIPCIÓN PLAN PREMIUM (1 MES)   S/ 9.90 | SUB TOTAL 8.39 | IGV (18.00)% 1.51 | TOTAL S/ 9.90
+DOCUMENTO DE DEMOSTRACIÓN | Ambiente de pruebas: no se cobró dinero real y este documento no tiene validez tributaria.
+```
+Resultado esperado: En la pantalla del comprobante, **Descargar PDF** baja `Boleta_B001-00000001.pdf` con los mismos datos que la vista.
+Error frecuente: «Solo los pagos aprobados tienen comprobante».
+Solución: El pago está `PENDIENTE`, `RECHAZADO` o `EXPIRADO`; solo los `COMPLETADO` tienen serie y número.
+Verificación: Abrir el PDF y comprobar que SUB TOTAL más IGV suma el TOTAL (8.39 + 1.51 = 9.90).
+:::
+
+:::paso 7.15.5 Enviar correos HTML de la marca con el comprobante adjunto
+Objetivo: Que los correos lleguen con el diseño de LegadoSeguro, conserven una versión en texto plano y que el correo de pago aprobado lleve la boleta o factura en PDF.
+Acción:
+1. En `service/CorreoService.java`, armar el mensaje con `MimeMessageHelper` (texto plano + HTML) y agregar una sobrecarga de `enviar` con nombre y contenido del adjunto.
+2. En `service/NotificacionService.java`, agregar `aUsuario(..., nombreAdjunto, adjunto)`, que guarda la notificación y pasa el adjunto al correo.
+3. En `SuscripcionService.aprobar`, generar el PDF y enviarlo adjunto en el aviso de pago aprobado.
+Comando:
+```
+// service/CorreoService.java (fragmento)
+public boolean enviar(String destino, String asunto, String cuerpo, String nombreAdjunto, byte[] adjunto) {
+    JavaMailSender sender = mailSender.getIfAvailable();
+    if (sender == null || destino == null || destino.toLowerCase().endsWith("@legadoseguro.pe")) {
+        log.info("[correo no enviado: sin SMTP o cuenta de prueba] Para: {} | Asunto: {}{}", destino, asunto,
+                adjunto != null ? " | Adjunto: " + nombreAdjunto : "");
+        return sender != null;
+    }
+    envios.submit(() -> enviarAhora(sender, destino, asunto, cuerpo, nombreAdjunto, adjunto));
+    return true;
+}
+// enviarAhora (fragmento)
+MimeMessageHelper h = new MimeMessageHelper(m, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED, "UTF-8");
+h.setText(cuerpo == null ? "" : cuerpo, plantillaHtml(asunto, cuerpo));
+if (adjunto != null && nombreAdjunto != null) {
+    h.addAttachment(nombreAdjunto, new ByteArrayResource(adjunto),
+            nombreAdjunto.toLowerCase().endsWith(".pdf") ? "application/pdf" : "application/octet-stream");
+}
+
+// service/SuscripcionService.java (fragmento de aprobar)
+ComprobantePdfService.Archivo pdf = null;
+try {
+    pdf = comprobantesPdf.generar(p);
+} catch (RuntimeException e) {
+    // ... se registra en el log y el aviso sale sin adjunto
+}
+notificar.aUsuario(u, null, "Tu " + tipo + " " + comprobante(p) + " de LegadoSeguro", /* cuerpo */ ...,
+        pdf != null ? pdf.nombre() : null, pdf != null ? pdf.contenido() : null);
+```
+Explicación: `setText(texto, html)` crea un mensaje con dos alternativas: los clientes de correo que no muestran HTML (o los lectores de pantalla configurados así) leen el texto plano. `plantillaHtml` escapa el texto, convierte los enlaces en botones de la marca y muestra los códigos de verificación en grande. El envío se hace en segundo plano (`envios.submit`) para no demorar la respuesta. Si el PDF fallara, el aviso de pago sale igual sin adjunto: el pago ya quedó aprobado y no se deshace. Las cuentas de demostración `@legadoseguro.pe` no tienen buzón, por eso esos correos se omiten y solo quedan en el log y en la bandeja interna; para probar el envío real hay que registrarse con un correo propio y configurar el SMTP en `.env` (procedimientos 7.8.2 y 8.3).
+Evidencia:
+![Correo de pago aprobado con el comprobante PDF adjunto](docs/capturas/7-8-correo-recibido.png)
+Resultado esperado: Con un correo propio y SMTP configurado, al aprobar el pago llega «Tu boleta B001-... de LegadoSeguro» con el diseño de la marca y el archivo `Boleta_B001-....pdf` adjunto.
+Error frecuente: El correo no llega y el log muestra «[correo no enviado: sin SMTP o cuenta de prueba]».
+Solución: Faltan las variables SMTP en `.env` o el destino es una cuenta de demostración `@legadoseguro.pe`; usar un correo real y revisar la configuración del procedimiento 8.3.
+Verificación: En el cliente de correo, abrir el adjunto y comprobar que es el mismo comprobante que se descarga desde **Suscripción**.
+:::
+
+:::paso 7.15.6 Mostrar el detalle de Niubiz y el PDF en Administración → Planes y pagos
+Objetivo: Que el administrador vea la respuesta de Niubiz de cada pago (código, transacción y autorización) y descargue su comprobante.
+Acción:
+1. En `templates/admin/planes.html`, agregar a la tabla de pagos las columnas **Niubiz** y **Comprobante**.
+2. En `controller/AdminController.java`, agregar `GET /admin/pagos/{id}/comprobante`, protegida por la regla `/admin/**` (solo ADMINISTRADOR).
+Comando:
+```
+<!-- templates/admin/planes.html (fragmento) -->
+<td data-label="Niubiz">
+  <span th:if="${p.codigoAccion != null}" th:text="'Código ' + ${p.codigoAccion}" th:title="${p.descripcionAccion}"></span>
+  <span class="correo-chico" th:if="${p.descripcionAccion != null}" th:text="${p.descripcionAccion}"></span>
+  <span class="correo-chico" th:if="${p.idTransaccion != null}" th:text="'Transacción ' + ${p.idTransaccion}"></span>
+  <span class="correo-chico" th:if="${p.codigoAutorizacion != null}" th:text="'Autorización ' + ${p.codigoAutorizacion}"></span>
+</td>
+<td data-label="Comprobante">
+  <a th:if="${p.estado == 'COMPLETADO' and p.serie != null}" class="btn btn-sm btn-outline-secondary"
+     th:href="@{/admin/pagos/{id}/comprobante(id=${p.id})}" title="Descargar comprobante (PDF)"
+     th:text="${p.serie} + '-' + ${#numbers.formatInteger(p.numeroComprobante, 8)} + ' (PDF)'"></a>
+</td>
+
+// controller/AdminController.java (fragmento)
+@GetMapping("/pagos/{id}/comprobante")
+public ResponseEntity<byte[]> comprobantePago(@PathVariable Integer id) {
+    ComprobantePdfService.Archivo pdf = comprobantesPdf.generar(id);
+    return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + pdf.nombre() + "\"")
+            .contentType(MediaType.APPLICATION_PDF)
+            .body(pdf.contenido());
+}
+```
+Explicación: Los datos de Niubiz ya se guardaban en `pago` al confirmar (procedimiento 8.2); ahora se muestran para atender reclamos de cobro sin entrar a la base. La tarjeta aparece enmascarada (`411111******1111`): LegadoSeguro nunca recibe el número completo. A diferencia de la ruta del propietario, el administrador puede descargar el comprobante de cualquier pago, por eso no se llama a `pagoPropio`. Los pagos rechazados o pendientes muestran «—» en la columna **Comprobante**.
+Evidencia:
+resultado: Tabla de pagos y descarga del comprobante como administrador
+```resultado
+> GET /admin/planes  (tabla de pagos)
+Fecha y hora | Pedido | Usuario | Plan | Monto | Tarjeta | Estado | Niubiz | Comprobante
+04/12/2026 11:26 | 1001 | propietario@legadoseguro.pe | Premium | S/ 9.90 | 411111******1111 | COMPLETADO | Código 000 Aprobado y completado con éxito (simulación) · Transacción SIM-0EB712E7 · Autorización 391575 | B001-00000001 (PDF)
+> GET /admin/pagos/1/comprobante
+HTTP 200 · Content-Type: application/pdf
+```
+Resultado esperado: Cada pago muestra el código de acción, la descripción, la transacción y la autorización, y el botón `B001-00000001 (PDF)` descarga el comprobante.
+Error frecuente: «Solo los pagos aprobados tienen comprobante» al abrir la ruta a mano.
+Solución: Ese pago no está `COMPLETADO`; la tabla solo muestra el botón en los pagos aprobados.
+Verificación: Pasar el puntero sobre «Código 000» para ver la descripción completa y abrir la misma ruta con una cuenta de propietario: devuelve acceso denegado.
 :::
 
 ## 8. Integraciones externas
@@ -4444,7 +4822,18 @@ Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.166 s -- in co
 Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 32.99 s -- in com.legadoseguro.config.SeguridadTest
 Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.916 s -- in com.legadoseguro.service.UsuarioServiceTest
 ```
-![Consola con el resultado de las pruebas](docs/capturas/10-consola-pruebas.png)
+resultado: Resultado real de las pruebas y del empaquetado
+```resultado
+> .\mvnw.cmd clean package
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 54.41 s -- in com.legadoseguro.config.SeguridadTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 63.12 s -- in com.legadoseguro.FlujoCompletoTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.443 s -- in com.legadoseguro.LegadoSeguroApplicationTests
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.175 s -- in com.legadoseguro.service.UsuarioServiceTest
+[INFO] Tests run: 28, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Building jar: E:\UTP\CICLO 06\INTEGRADOR I\LegadoSeguroWebInt\target\legadoseguro-0.0.1-SNAPSHOT.jar
+[INFO] BUILD SUCCESS
+[INFO] Total time:  03:04 min
+```
 Resultado esperado: 28 pruebas ejecutadas (6 + 1 + 17 + 4), sin fallos, errores ni pruebas omitidas, y el mensaje `BUILD SUCCESS`.
 Error frecuente: `JAVA_HOME not found` o `'mvnw.cmd' no se reconoce`.
 Solución: Definir `JAVA_HOME` con la ruta del JDK 21 (por ejemplo `C:\Program Files\Java\jdk-21`) y ejecutar el comando desde la raíz del repositorio, anteponiendo `.\`.
@@ -4703,7 +5092,11 @@ Content-Type: application/json
 ```
 Explicación: La respuesta trae `tipo` (`Bearer`), `rol` y `token`. Un script de la petición guarda el token en la variable `{{token}}` (o `{{tokenAdmin}}`), y las demás peticiones lo envían en la cabecera `Authorization: Bearer {{token}}`.
 Evidencia:
-![Postman: login del propietario con el token en la respuesta](docs/capturas/10-postman-login.png)
+resultado: Respuesta real del login de la API (el token se muestra recortado)
+```resultado
+> curl -X POST http://localhost:8084/api/auth/login -H "Content-Type: application/json" -d "{\"correo\":\"propietario@legadoseguro.pe\",\"password\":\"<clave de demostración>\"}"
+{"token":"eyJhbGciOiJIUzI…","tipo":"Bearer","expiraEn":"2026-12-04T23:31:54.497670900Z","rol":"PROPIETARIO","usuario":{"id":2,"nombres":"Katheryn","apellidos":"Pardo Acosta","correo":"propietario@legadoseguro.pe","rol":"PROPIETARIO","estado":"ACTIVO","fechaRegistro":"2026-12-03T23:12:44.939181"}}
+```
 Resultado esperado: Respuesta 200 con el token y el rol `PROPIETARIO`.
 Error frecuente: `Could not send request` / `ECONNREFUSED`.
 Solución: Encender la aplicación (sección 13) y revisar que el puerto sea 8080.
@@ -4720,7 +5113,15 @@ Authorization: Bearer {{token}}
 ```
 Explicación: La petición anterior usa el token del **propietario** contra una ruta de administrador: Spring Security responde 403 con un JSON que incluye `"estado": 403`. «Sin token» llama a `/api/propietario/activos` sin cabecera (401) y «Token alterado» cambia los últimos caracteres de la firma (401).
 Evidencia:
-![Postman: el propietario intenta administrar y recibe 403](docs/capturas/10-postman-403.png)
+resultado: Respuestas reales de seguridad de la API: sin token (401) y propietario en una ruta de administrador (403)
+```resultado
+> curl http://localhost:8084/api/propietario/activos
+{"estado":401,"error":"No autenticado: envía un JWT válido en la cabecera Authorization: Bearer"}
+HTTP 401
+> curl http://localhost:8084/api/admin/usuarios -H "Authorization: Bearer <token del propietario>"
+{"estado":403,"error":"No tienes permiso: tu rol no puede usar este recurso"}
+HTTP 403
+```
 Resultado esperado: 401, 403 y 401, iguales a los de las pruebas automáticas del procedimiento 10.1.4.
 Error frecuente: «Propietario intenta administrar» responde 401 en lugar de 403.
 Solución: El token venció o no se guardó: volver a ejecutar «Login propietario».
@@ -4864,7 +5265,11 @@ public Resumen ejecutar() { ... }
 ```
 Explicación: Spring aplica `@Transactional` mediante un proxy que solo actúa cuando el método se llama **desde otra clase**. El botón «Ejecutar monitoreo ahora» llama a `ejecutar()` desde el controlador (con transacción) y por eso funcionaba; la tarea `@Scheduled` lo llamaba desde la misma clase (sin transacción) y fallaba al leer relaciones perezosas (`a.getUsuario()`). El error se descubrió en la primera revisión con `scripts/revisar-logs.ps1` (03/12/2026).
 Evidencia:
-![Revisión de logs con el error del monitoreo programado](docs/capturas/11-revisar-logs-error-monitoreo.png)
+resultado: Línea real del monitoreo programado ya corregido, en logs/legadoseguro.log
+```resultado
+> Select-String -Path logs\legadoseguro.log -Pattern "Monitoreo programado"
+2026-12-04T10:32:34.442-05:00  INFO 2628 --- [LegadoSeguro] [scheduling-1] c.legadoseguro.service.MonitoreoService : Monitoreo programado: 1 usuario(s) revisados, 0 alerta(s), 0 proceso(s) iniciados, 0 liberado(s), 0 cambio(s) de membresía
+```
 Resultado esperado: Cada hora aparece en `logs/legadoseguro.log` la línea `Monitoreo programado: ...` sin errores.
 Error frecuente: Poner `@Transactional` también en `programado()` creyendo que basta.
 Solución: Funciona solo si el método se invoca a través del proxy; la forma clara y explícita es el `TransactionTemplate`.
@@ -4969,7 +5374,7 @@ Comando:
 No aplica.
 Explicación: El wrapper del proyecto usa Maven 3.10, que IntelliJ 2024.1 no sabe importar; el Maven incluido en el IDE sí lee el `pom.xml`. Desde la consola, `mvnw.cmd` sigue funcionando igual.
 Evidencia:
-![IntelliJ: Maven home path en Bundled (Maven 3)](docs/capturas/11-intellij-maven-bundled.png)
+![IntelliJ: Maven home path en Bundled (Maven 3)](docs/capturas/3-intellij-maven-bundled.png)
 Resultado esperado: Desaparecen las marcas rojas y el proyecto compila.
 Error frecuente: «Cannot resolve symbol 'springframework'» en todas las clases.
 Solución: El cambio de este procedimiento.
@@ -5102,7 +5507,15 @@ java -jar target/legadoseguro-0.0.1-SNAPSHOT.jar --spring.profiles.active=postgr
 ```
 Explicación: `--spring.profiles.active=postgres` sigue siendo válido y deja explícito el perfil, pero ya no es obligatorio: como `application.properties` declara `spring.profiles.default=postgres`, `java -jar target/legadoseguro-0.0.1-SNAPSHOT.jar` sin argumentos arranca igual con PostgreSQL. El perfil `postgres` activa `application-postgres.properties`, que se conecta con `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD` (por defecto `localhost`, `5432`, `legadoseguro` y `postgres`). Al arrancar, Hibernate crea o actualiza las 39 tablas (`ddl-auto=update`, nunca borra datos) y se cargan los datos semilla. Para otro puerto se agrega `--server.port=8081`.
 Evidencia:
-![Consola con la aplicación arrancada desde el .jar](docs/capturas/12-java-jar-arranque.png)
+resultado: Arranque real del .jar (extracto)
+```resultado
+> java -jar target\legadoseguro-0.0.1-SNAPSHOT.jar --server.port=8084
+2026-12-04T10:30:41.508-05:00  INFO 2628 --- [LegadoSeguro] [main] c.legadoseguro.LegadoSeguroApplication : Starting LegadoSeguroApplication v0.0.1-SNAPSHOT using Java 21.0.6 with PID 2628
+2026-12-04T10:30:41.550-05:00  INFO 2628 --- [LegadoSeguro] [main] c.legadoseguro.LegadoSeguroApplication : No active profile set, falling back to 1 default profile: "postgres"
+2026-12-04T10:31:34.164-05:00  INFO 2628 --- [LegadoSeguro] [main] o.s.boot.tomcat.TomcatWebServer : Tomcat started on port 8084 (http) with context path '/'
+2026-12-04T10:31:34.288-05:00  INFO 2628 --- [LegadoSeguro] [main] c.legadoseguro.LegadoSeguroApplication : Started LegadoSeguroApplication in 56.338 seconds (process running for 59.573)
+2026-12-04T10:31:35.715-05:00  INFO 2628 --- [LegadoSeguro] [main] com.legadoseguro.config.AvisoBaseDatos : Base de datos persistente: jdbc:postgresql://localhost:5432/legadoseguro
+```
 Resultado esperado: En la consola aparece `Tomcat started on port 8080`, `Started LegadoSeguroApplication` y `Base de datos persistente: jdbc:postgresql://localhost:5432/legadoseguro`.
 Error frecuente: `Connection to localhost:5432 refused`.
 Solución: Iniciar el servicio `postgresql-x64-17` (sección 13) y revisar `DB_PASSWORD` en el `.env`.
@@ -5119,7 +5532,15 @@ powershell -ExecutionPolicy Bypass -File scripts\iniciar.ps1 -Compilar -Puerto 8
 ```
 Explicación: El script (1) comprueba que `DB_PASSWORD` esté en el `.env` (si falta, pide ejecutar `configurar-postgres.ps1`); (2) inicia el servicio de PostgreSQL si está detenido; (3) busca el `.jar` en `target` y, si no existe o se pasa `-Compilar`, lo genera con `mvnw.cmd clean package` (con pruebas); (4) arranca `java -jar ... --spring.profiles.active=postgres --server.port=$Puerto`. `-Puerto` vale 8080 por defecto. El argumento de perfil del script es explícito pero ya no imprescindible, porque `postgres` es el perfil por defecto.
 Evidencia:
-![Script iniciar.ps1 arrancando la aplicación](docs/capturas/12-iniciar-ps1.png)
+resultado: Arranque real con iniciar.ps1 (extracto)
+```resultado
+> powershell -ExecutionPolicy Bypass -File scripts\iniciar.ps1 -Puerto 8085
+Arrancando LegadoSeguro en http://localhost:8085 (Ctrl+C para detener)...
+2026-12-04T10:33:08.435-05:00  INFO 19616 --- [LegadoSeguro] [main] c.legadoseguro.LegadoSeguroApplication : The following 1 profile is active: "postgres"
+2026-12-04T10:33:18.798-05:00  INFO 19616 --- [LegadoSeguro] [main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 1263 ms. Found 38 JPA repository interfaces.
+2026-12-04T10:34:01.673-05:00  INFO 19616 --- [LegadoSeguro] [main] o.s.boot.tomcat.TomcatWebServer : Tomcat started on port 8085 (http) with context path '/'
+2026-12-04T10:34:02.875-05:00  INFO 19616 --- [LegadoSeguro] [main] com.legadoseguro.config.AvisoBaseDatos : Base de datos persistente: jdbc:postgresql://localhost:5432/legadoseguro
+```
 Resultado esperado: El mensaje `Arrancando LegadoSeguro en http://localhost:8080 (Ctrl+C para detener)...` y la aplicación encendida.
 Error frecuente: `Falta DB_PASSWORD en el .env. Ejecuta primero: scripts\configurar-postgres.ps1`.
 Solución: Ejecutar `configurar-postgres.ps1` (procedimiento 15.3).
@@ -5350,7 +5771,7 @@ Esta sección explica, con pasos sencillos, cómo usar LegadoSeguro según el ro
 
 1. Al entrar verás el **Dashboard** con el resumen de tus activos, herederos y el estado de tu regla.
 2. En **Activos** pulsa **Nuevo** para registrar una cuenta, red social, cuenta bancaria u otro bien digital. La descripción y el monto se guardan cifrados. Cada cambio de monto queda en su **historial**.
-3. En **Herederos** pulsa **Nuevo** y escribe los datos de la persona (DNI, correo, parentesco). El plan Básico permite hasta 2 herederos; el Premium, sin límite.
+3. En **Herederos** pulsa **Nuevo** y escribe los datos de la persona (DNI, correo, parentesco). El plan Básico permite 1 heredero; el Premium, hasta 2, y el Familiar, sin límite.
 4. En cada heredero puedes revisar los **documentos** que necesitará para recibir el legado.
 
 ![Dashboard del propietario](docs/informe/capturas/02-dashboard.png)
@@ -5415,7 +5836,7 @@ Esta sección explica, con pasos sencillos, cómo usar LegadoSeguro según el ro
 
 ![Asistente virtual respondiendo una pregunta](docs/capturas/14-asistente.png)
 
-![Notificación de prueba recibida en el dispositivo](docs/capturas/14-notificaciones.png)
+![Notificación de prueba recibida en el dispositivo](docs/capturas/8-push-escritorio.png)
 
 ## 15. Instalación del proyecto en otra computadora
 
@@ -5483,7 +5904,14 @@ powershell -ExecutionPolicy Bypass -File scripts\configurar-postgres.ps1
 ```
 Explicación: El script pide la contraseña de forma oculta, se conecta con `psql`, crea la base `legadoseguro` si no existe y escribe o reemplaza solo la línea `DB_PASSWORD` en el `.env`, sin tocar las demás, en UTF-8 sin BOM. No hace falta ejecutar scripts de tablas: la aplicación las crea al arrancar.
 Evidencia:
-![Script configurar-postgres.ps1 creando la base](docs/capturas/15-configurar-postgres.png)
+resultado: Comprobación real: la base legadoseguro existe y tiene sus tablas
+```resultado
+> SELECT count(*) AS tablas FROM information_schema.tables WHERE table_schema = 'public';
+ tablas 
+--------
+     39
+(1 fila)
+```
 Resultado esperado: El mensaje «Base legadoseguro creada.» (o «La base legadoseguro ya existe.»).
 Error frecuente: «No se pudo conectar: revisa la clave de postgres.»
 Solución: Volver a ejecutar el script con la contraseña definida al instalar PostgreSQL.
@@ -5593,7 +6021,11 @@ Get-Content logs\respaldos.log -Tail 20
 ```
 Explicación: El script lee la conexión del `.env` (sin mostrar la contraseña), ejecuta `pg_dump` en formato *custom* (`-Fc`, comprimido) y guarda `respaldos\legadoseguro_AAAA-MM-DD_HHmm.dump`. Borra los respaldos de más de 30 días (`-Dias` para cambiarlo) y anota `OK` o `ERROR` en `logs\respaldos.log`. Los datos cifrados solo se recuperan con la misma `ENCRYPTION_KEY`, que se guarda aparte del respaldo.
 Evidencia:
-![Respaldo de la base con respaldo-bd.ps1](docs/capturas/16-respaldo-bd.png)
+resultado: Respaldo real de la base
+```resultado
+> powershell -ExecutionPolicy Bypass -File scripts\respaldo-bd.ps1
+2026-12-04 10:32:29 OK: respaldo legadoseguro_2026-12-04_1032.dump (100.9 KB)
+```
 Resultado esperado: Un archivo `.dump` nuevo en `respaldos\` y una línea `OK` en el log de respaldos.
 Error frecuente: `pg_dump: error: connection to server ... failed`.
 Solución: Encender PostgreSQL y revisar `DB_PASSWORD` en el `.env`.
@@ -5625,7 +6057,11 @@ powershell -ExecutionPolicy Bypass -File scripts\restaurar-bd.ps1 -Archivo respa
 ```
 Explicación: Por seguridad restaura en `legadoseguro_restaurada` e informa cuántas tablas y usuarios recuperó. Para reemplazar la base real se detiene la aplicación y se usa `-Destino legadoseguro`: el script pide escribir `SI` para continuar.
 Evidencia:
-![Restauración en legadoseguro_restaurada](docs/capturas/16-restaurar-bd.png)
+resultado: Restauración real en una base aparte
+```resultado
+> powershell -ExecutionPolicy Bypass -File scripts\restaurar-bd.ps1 -Archivo respaldos\legadoseguro_2026-12-04_1032.dump
+Restaurado en 'legadoseguro_restaurada': 39 tablas, 2 usuarios.
+```
 Resultado esperado: La base restaurada tiene 39 tablas y los usuarios esperados.
 Error frecuente: `No existe el respaldo ...`.
 Solución: Revisar el nombre exacto del archivo con `Get-ChildItem respaldos`.
@@ -5641,7 +6077,23 @@ powershell -ExecutionPolicy Bypass -File scripts\revisar-logs.ps1 -Horas 24
 ```
 Explicación: Consulta `/actuator/health` y resume los `ERROR` y `WARN` de `logs/legadoseguro.log` (Logback, rotación diaria o a los 10 MB, 30 días): cuántos hubo, los 10 más frecuentes y los 5 últimos. La meta es **0 ERROR**; cada error nuevo se investiga con la tabla 3.4 de `docs/PLAN_MANTENIMIENTO.md`. Así se descubrió el error del monitoreo programado (procedimiento 11.1.1).
 Evidencia:
-![Informe de revisar-logs.ps1](docs/capturas/16-revisar-logs.png)
+resultado: Informe real de revisar-logs.ps1 (el ERROR es un arranque con el puerto ocupado; los WARN de HikariPool aparecen cuando la computadora estuvo suspendida)
+```resultado
+> powershell -ExecutionPolicy Bypass -File scripts\revisar-logs.ps1 -Url http://localhost:8084
+=== Estado del servicio (http://localhost:8084/actuator/health) ===
+Estado: UP
+
+=== Errores y advertencias de las últimas 24 h ===
+WARN: 4
+ERROR: 1
+
+Más frecuentes:
+   1 x  HikariPool, HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=3h4s786ms639µs400ns).
+   1 x  HikariPool, HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=2h50m28s531ms307µs100ns).
+   1 x  LoggingFailureAnalysisReporter, 
+   1 x  DefaultHandlerExceptionResolver, Resolved [org.springframework.web.bind.MissingServletRequestParameterException: Required request parameter 'correo' for method parameter type String is not present]
+   1 x  ConfigServletWebServerApplicationContext, Exception encountered during context initialization - cancelling refresh attempt: org.springframework.context.ApplicationContextException: Failed to start bean 'webServerStartStop'
+```
 Resultado esperado: `Estado: UP` y ningún `ERROR` en las últimas 24 horas.
 Error frecuente: «La aplicación NO responde».
 Solución: Arrancar la aplicación (sección 13) y repetir la revisión.

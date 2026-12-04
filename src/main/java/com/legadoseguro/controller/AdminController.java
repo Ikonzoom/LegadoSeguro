@@ -42,6 +42,7 @@ public class AdminController {
     private final ObjecionRepository objeciones;
     private final PagoRepository pagos;
     private final ActivoDigitalRepository activos;
+    private final ComprobantePdfService comprobantesPdf;
     private final Actual actual;
 
     public AdminController(DashboardService dashboard, UsuarioService usuarios, AdminService admin,
@@ -49,7 +50,8 @@ public class AdminController {
             SuscripcionService suscripciones, ReporteService reportes, AuditoriaRepository auditoria, PlanRepository planes,
             RequisitoDocumentalRepository requisitos, TipoActivoRepository tipos,
             ReporteFallecimientoRepository reportesFallecimiento, ObjecionRepository objeciones, PagoRepository pagos,
-            ActivoDigitalRepository activos, Actual actual) {
+            ActivoDigitalRepository activos, ComprobantePdfService comprobantesPdf, Actual actual) {
+        this.comprobantesPdf = comprobantesPdf;
         this.dashboard = dashboard;
         this.usuarios = usuarios;
         this.admin = admin;
@@ -157,6 +159,16 @@ public class AdminController {
                 .filter(p -> !"PENDIENTE".equals(p.getEstado()) && !"PROCESANDO".equals(p.getEstado())).limit(200).toList());
         model.addAttribute("total", pagos.totalCobrado());
         return "admin/planes";
+    }
+
+    /** Comprobante en PDF de cualquier pago aprobado (como GET /api/admin/pagos/:numeroPedido/comprobante en JS). */
+    @GetMapping("/pagos/{id}/comprobante")
+    public ResponseEntity<byte[]> comprobantePago(@PathVariable Integer id) {
+        ComprobantePdfService.Archivo pdf = comprobantesPdf.generar(id);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + pdf.nombre() + "\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf.contenido());
     }
 
     @PostMapping("/planes")

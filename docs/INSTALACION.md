@@ -150,6 +150,11 @@ PostgreSQL ni tocan los datos reales.
 | Accesibilidad | Botón azul con la figura de persona (abajo a la derecha) | Tema oscuro, letra A+ / A−, alto contraste y «Escuchar esta pantalla» |
 | Asistente virtual | Botón dorado con el globo de chat | Elegir un tema o escribir una pregunta (por ejemplo «herederos») |
 | Ver contraseña | Cualquier campo de contraseña | El ojo muestra u oculta lo escrito |
+| Planes | Portada y Suscripción | Básico (gratis, 1 heredero), Premium (S/ 9.90, 2) y Familiar (S/ 19.90, ilimitado) |
+| Tarjeta de emergencia | Mis Herederos → «Tarjeta de emergencia» | Tarjeta imprimible con QR al portal del heredero |
+| Comprobante en PDF | Suscripción → pagar → comprobante → «Descargar PDF» (y Admin → Planes y pagos) | Ticket de 80 mm; también llega adjunto al correo del pago |
+| Textos legales | Pie de la portada: Términos (ES/EN) y Privacidad | También se leen dentro de la compra del plan |
+| Saltar al contenido | Presionar Tab al abrir cualquier pantalla | Aparece el enlace «Saltar al contenido» |
 
 > **IntelliJ IDEA 2024.1:** si todo el código aparece en rojo («Cannot resolve symbol 'springframework'»), el proyecto
 > no se importó con el Maven del wrapper (3.10). En *Settings → Build Tools → Maven → Maven home path* elige

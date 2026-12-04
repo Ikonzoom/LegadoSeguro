@@ -8,7 +8,7 @@ Puedes registrar cuentas de redes sociales, correos, cuentas bancarias, tarjetas
 
 ### ¿Cómo designo a un heredero?
 >>> beneficiario heredero designar agregar familiar dni correo verificar pendiente límite
-En la sección Mis Herederos agregas a la persona con su DNI y su correo, y eliges qué activos recibirá. Verificar su correo con un código es opcional: si no lo verificas, queda pendiente de validar y su designación se mantiene reservada hasta que valide su DNI en un proceso. El plan Básico permite hasta 2 herederos.
+En la sección Mis Herederos agregas a la persona con su DNI y su correo, y eliges qué activos recibirá. Verificar su correo con un código es opcional: si no lo verificas, queda pendiente de validar y su designación se mantiene reservada hasta que valide su DNI en un proceso. El plan Básico permite 1 heredero; el Premium, hasta 2, y el Familiar, herederos ilimitados.
 
 ### ¿Qué pasa si dejo de entrar al sistema?
 >>> inactividad dejo de entrar no entro alerta plazo de gracia proceso liberación regla desaparezco fallezco
@@ -40,7 +40,7 @@ Depende del tipo de activo que recibe. El administrador define la lista de docum
 
 ### ¿Qué incluye el plan Premium y cómo se paga?
 >>> plan premium básico gratis precio costo pagar pago tarjeta visa niubiz suscripción mejorar
-El plan Básico es gratis e incluye hasta 2 herederos; el plan Premium permite herederos ilimitados. En la pantalla Suscripción ves el precio vigente. El pago se hace con tarjeta Visa en un formulario seguro de Niubiz y LegadoSeguro no guarda los datos de tu tarjeta.
+El plan Básico es gratis e incluye 1 heredero; el Premium permite hasta 2 y el Familiar, herederos ilimitados. En la pantalla Suscripción ves el precio vigente. El pago se hace con tarjeta Visa en un formulario seguro de Niubiz y LegadoSeguro no guarda los datos de tu tarjeta.
 
 ### ¿LegadoSeguro reemplaza a un testamento?
 >>> testamento notario abogado legal validez bienes herencia ley reemplaza asesoría
