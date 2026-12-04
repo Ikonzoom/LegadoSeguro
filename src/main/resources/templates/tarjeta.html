@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Tarjeta de emergencia')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments/layout :: sidebar('herederos')}"></aside>
+  <main class="contenido pg-tarjeta">
+    <header class="barra no-imprimir">
+      <h1>Tarjeta de emergencia</h1>
+      <div class="d-flex gap-2 flex-wrap"><a th:href="@{/herederos}" class="btn btn-outline-primary">← Mis herederos</a></div>
+    </header>
+
+    <section class="pagina">
+      <p class="ayuda no-imprimir">Imprime esta hoja y guárdala con tus documentos importantes, o entrégasela a tus herederos. Les dice qué hacer si te pasa algo y no contiene datos sensibles: ni contraseñas, ni montos, ni números de cuenta.</p>
+
+      <article class="hoja">
+        <div class="hoja-cabecera">
+          <img th:src="@{/img/logo.svg}" alt="" width="36" height="36">
+          <div>
+            <strong>LegadoSeguro</strong>
+            <span>Tarjeta de emergencia</span>
+          </div>
+        </div>
+
+        <p class="titular"><strong th:text="${titular}">Titular</strong> dejó organizado su legado digital en LegadoSeguro.</p>
+
+        <div class="cuerpo">
+          <div class="pasos">
+            <h2>Si le pasó algo, sigue estos pasos</h2>
+            <ol>
+              <li>Escanea el código o entra a <strong th:text="${portal}">portal</strong>.</li>
+              <li>Escribe el correo con el que te designaron. Te llegará un código para entrar.</li>
+              <li>En tu espacio de heredero, usa <strong>"Reportar fallecimiento"</strong> con el número del acta de defunción.</li>
+              <li>Reúne los documentos que te pide la lista y sigue las verificaciones (DNI y selfie).</li>
+            </ol>
+            <p class="designados" th:unless="${#strings.isEmpty(designados)}" th:text="'Herederos designados: ' + ${designados}"></p>
+          </div>
+          <figure class="qr">
+            <img id="qrPortal" th:attr="data-url=${portal}" alt="Código QR que abre el portal del heredero" width="180" height="180">
+            <figcaption>Portal del heredero</figcaption>
+          </figure>
+        </div>
+
+        <p class="pie">Esta tarjeta no da acceso a nada por sí sola: cada heredero entra con su correo y un código, y el legado solo se libera tras las verificaciones y la espera que el titular definió.</p>
+      </article>
+
+      <div class="botones-form no-imprimir">
+        <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir o guardar en PDF</button>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+  // QR hacia el portal del heredero, generado en el navegador.
+  (function () {
+    var img = document.getElementById('qrPortal');
+    if (!img || typeof qrcode !== 'function') return;
+    var qr = qrcode(0, 'M');
+    qr.addData(img.getAttribute('data-url'));
+    qr.make();
+    img.src = qr.createDataURL(6, 4);
+  })();
+</script>
+</body>
+</html>

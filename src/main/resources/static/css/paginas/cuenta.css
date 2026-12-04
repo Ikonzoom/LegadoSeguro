@@ -202,3 +202,14 @@
 .pg-perfil .form-control[readonly] { background: var(--bg-suave); color: var(--tx-suave); }
 .pg-perfil .form-text { margin: 6px 0 0; }
 @media (max-width: 576px) { .pg-perfil .botones-form .btn { width: 100%; } }
+
+/* Términos dentro de la compra: se leen ahí mismo antes de aceptar */
+.pg-suscripcion .leer-terminos { font-size: var(--fs-sm); }
+.pg-suscripcion .leer-terminos summary { color: var(--azul-tx); font-weight: 600; cursor: pointer; }
+.pg-suscripcion .leer-terminos[open] summary { margin-bottom: 6px; }
+.pg-suscripcion .caja-terminos { max-height: 220px; padding: 4px 14px 10px; overflow-y: auto; background: var(--bg-pagina); border: 1px solid var(--borde); border-radius: 8px; }
+.pg-suscripcion .caja-terminos:focus-visible { outline: 2px solid var(--azul-tx); outline-offset: 2px; }
+.pg-suscripcion .caja-terminos .version { margin: 6px 0 8px; color: var(--tx-suave); font-size: var(--fs-xs); }
+.pg-suscripcion .caja-terminos h2 { margin: 12px 0 2px; font-size: var(--fs-sm); font-weight: 700; color: var(--azul-tx); }
+.pg-suscripcion .caja-terminos p { margin: 0 0 4px; line-height: 1.5; overflow-wrap: anywhere; }
+.pg-suscripcion .leer-terminos .otra-version { display: inline-block; margin-top: 6px; color: var(--azul-tx); font-weight: 600; }

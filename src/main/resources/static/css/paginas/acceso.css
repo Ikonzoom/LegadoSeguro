@@ -304,3 +304,14 @@
 .pg-landing .marca img { width: 28px; height: 28px; }
 .pg-landing h1, .pg-landing h2, .pg-landing h3 { line-height: 1.2; }
 .pg-landing .paso { display: block; border-bottom: 1px solid var(--borde); }
+
+/* ===== Textos legales completos: términos (es/en) y política de privacidad ===== */
+.pg-legal .idiomas { display: flex; gap: 6px; margin-bottom: 14px; }
+.pg-legal .idiomas button { padding: 4px 14px; background: var(--bg-card); border: 1px solid var(--borde); border-radius: 999px; color: var(--tx); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+.pg-legal .idiomas button.activo { background: #1A4E8A; border-color: #1A4E8A; color: #fff; }
+.pg-legal .idiomas button:focus-visible { outline: 2px solid var(--azul-tx); outline-offset: 2px; }
+.pg-legal .doc-legal[hidden] { display: none; }
+.pg-legal .doc-legal h2 { margin: 18px 0 4px; font-size: 1rem; font-weight: 700; color: var(--azul-tx); }
+.pg-legal .doc-legal p { margin: 0 0 6px; line-height: 1.6; overflow-wrap: anywhere; }
+.pg-legal .doc-legal .version { margin: 0 0 12px; }
+.pg-privacidad .doc-legal h2:first-of-type, .pg-terminos .doc-legal h2:first-of-type { margin-top: 0; }

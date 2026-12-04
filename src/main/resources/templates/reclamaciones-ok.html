@@ -17,7 +17,7 @@
       <p>Guárdalo para cualquier consulta. Te responderemos a más tardar el <strong th:text="${#temporals.format(limite, 'dd/MM/yyyy')}"></strong>
         (15 días hábiles) en <strong th:text="${reclamo.correo}"></strong>.</p>
       <a th:href="@{/login}" class="btn btn-primary">Volver</a>
-      <p class="enlaces"><a th:href="@{/terminos}">Términos y condiciones</a></p>
+      <p class="enlaces"><a th:href="@{/terminos}">Términos y condiciones</a> · <a th:href="@{/privacidad}">Política de privacidad</a></p>
     </article>
   </section>
 </main>

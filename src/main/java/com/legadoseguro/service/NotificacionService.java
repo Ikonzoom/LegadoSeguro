@@ -23,16 +23,23 @@ public class NotificacionService {
     }
 
     public void aUsuario(Usuario destino, ProcesoLiberacion proceso, String asunto, String mensaje) {
-        guardar(destino, null, proceso, asunto, mensaje, destino.getCorreo());
+        aUsuario(destino, proceso, asunto, mensaje, null, null);
+    }
+
+    /** Igual que el anterior, con un archivo adjunto en el correo (por ejemplo, el comprobante en PDF). */
+    public void aUsuario(Usuario destino, ProcesoLiberacion proceso, String asunto, String mensaje, String nombreAdjunto,
+            byte[] adjunto) {
+        guardar(destino, null, proceso, asunto, mensaje, destino.getCorreo(), nombreAdjunto, adjunto);
         push.aUsuario(destino, asunto, mensaje, "/notificaciones");
     }
 
     public void aHeredero(Beneficiario destino, ProcesoLiberacion proceso, String asunto, String mensaje) {
-        guardar(null, destino, proceso, asunto, mensaje, destino.getCorreo());
+        guardar(null, destino, proceso, asunto, mensaje, destino.getCorreo(), null, null);
         push.aHeredero(destino.getCorreo(), asunto, mensaje, "/portal");
     }
 
-    private void guardar(Usuario u, Beneficiario b, ProcesoLiberacion p, String asunto, String mensaje, String correoDestino) {
+    private void guardar(Usuario u, Beneficiario b, ProcesoLiberacion p, String asunto, String mensaje, String correoDestino,
+            String nombreAdjunto, byte[] adjunto) {
         Notificacion n = new Notificacion();
         n.setUsuarioDestinatario(u);
         n.setBeneficiarioDestinatario(b);
@@ -41,11 +48,11 @@ public class NotificacionService {
         n.setMensaje(StringUtils.abbreviate(mensaje, 500));
         if (correo.configurado()) {
             n.setCanal("CORREO");
-            n.setEstado(correo.enviar(correoDestino, asunto, mensaje) ? "ENVIADA" : "FALLIDA");
+            n.setEstado(correo.enviar(correoDestino, asunto, mensaje, nombreAdjunto, adjunto) ? "ENVIADA" : "FALLIDA");
         } else {
             n.setCanal("SISTEMA");
             n.setEstado("ENVIADA");
-            correo.enviar(correoDestino, asunto, mensaje); // queda en el log
+            correo.enviar(correoDestino, asunto, mensaje, nombreAdjunto, adjunto); // queda en el log
         }
         repo.save(n);
     }

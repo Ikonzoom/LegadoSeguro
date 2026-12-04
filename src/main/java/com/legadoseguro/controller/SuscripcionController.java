@@ -4,12 +4,16 @@ import com.legadoseguro.model.Pago;
 import com.legadoseguro.model.Usuario;
 import com.legadoseguro.service.ActivoService;
 import com.legadoseguro.service.BeneficiarioService;
+import com.legadoseguro.service.ComprobantePdfService;
 import com.legadoseguro.service.NiubizService;
 import com.legadoseguro.service.PlanService;
 import com.legadoseguro.service.SuscripcionService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.security.Principal;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -25,11 +29,13 @@ public class SuscripcionController {
     private final ActivoService activos;
     private final BeneficiarioService herederos;
     private final NiubizService niubiz;
+    private final ComprobantePdfService comprobantesPdf;
     private final Actual actual;
 
     public SuscripcionController(SuscripcionService suscripciones, PlanService planes, ActivoService activos,
-            BeneficiarioService herederos, NiubizService niubiz, Actual actual) {
+            BeneficiarioService herederos, NiubizService niubiz, ComprobantePdfService comprobantesPdf, Actual actual) {
         this.niubiz = niubiz;
+        this.comprobantesPdf = comprobantesPdf;
         this.suscripciones = suscripciones;
         this.planes = planes;
         this.activos = activos;
@@ -107,6 +113,17 @@ public class SuscripcionController {
         model.addAttribute("subtotal", subtotal);
         model.addAttribute("igv", pago.getMonto().subtract(subtotal));
         return "comprobante";
+    }
+
+    /** Descarga del comprobante en PDF (ticket de 80 mm). Solo el dueño del pago puede descargarlo. */
+    @GetMapping("/comprobante/{id}/pdf")
+    public ResponseEntity<byte[]> comprobantePdf(@PathVariable Integer id, Principal p) {
+        Pago pago = suscripciones.pagoPropio(actual.de(p), id);
+        ComprobantePdfService.Archivo pdf = comprobantesPdf.generar(pago.getId());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + pdf.nombre() + "\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf.contenido());
     }
 
     @PostMapping("/cancelar")

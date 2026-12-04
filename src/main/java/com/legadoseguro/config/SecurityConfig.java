@@ -76,7 +76,7 @@ public class SecurityConfig {
             .logout(l -> l.disable())
             .authorizeHttpRequests(auth -> auth
                 // Público
-                .requestMatchers("/", "/login", "/registro/**", "/recuperar/**", "/sigo-aqui", "/reclamaciones/**", "/terminos",
+                .requestMatchers("/", "/login", "/registro/**", "/recuperar/**", "/sigo-aqui", "/reclamaciones/**", "/terminos", "/privacidad",
                         "/portal/ingreso/**", "/validador/ingreso/**", "/asistente/**", "/consulta/**", "/pago/niubiz/**",
                         "/css/**", "/img/**", "/js/**", "/icons/**", "/manifest.webmanifest", "/sw.js", "/push/clave",
                         "/favicon.ico", "/error").permitAll()
@@ -90,7 +90,7 @@ public class SecurityConfig {
                 // Propietario
                 .requestMatchers("/dashboard", "/perfil/**", "/notificaciones", "/notificaciones/**").hasAnyRole(PROPIETARIO, ADMINISTRADOR)
                 .requestMatchers("/activos/**", "/herederos/**", "/reglas/**", "/procesos/**", "/mensajes/**",
-                        "/suscripcion/**", "/reportes/**", "/historial", "/api/propietario/**").hasRole(PROPIETARIO)
+                        "/suscripcion/**", "/reportes/**", "/historial", "/tarjeta", "/api/propietario/**").hasRole(PROPIETARIO)
                 .anyRequest().authenticated())
             // Verificación del JWT en cada petición
             .oauth2ResourceServer(o -> o

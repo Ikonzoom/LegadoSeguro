@@ -84,8 +84,10 @@ public class DatosIniciales {
                                 Set.of(t.get("banco")))));
             }
             if (planes.count() == 0) {
-                planes.saveAll(List.of(plan("Básico", "FREE", "0.00", "Gratis. Hasta 2 herederos", 2),
-                        plan("Premium", "PREMIUM", "29.90", "Herederos ilimitados", null)));
+                // Los mismos tres planes de LegadoSeguro JS
+                planes.saveAll(List.of(plan("Básico", "FREE", "0.00", "Gratis. 1 heredero", 1),
+                        plan("Premium", "PREMIUM", "9.90", "Hasta 2 herederos", 2),
+                        plan("Familiar", "PREMIUM", "19.90", "Herederos ilimitados", null)));
             }
             if (series.count() == 0) {
                 series.saveAll(List.of(serie("B001", "BOLETA"), serie("F001", "FACTURA")));
@@ -129,11 +131,18 @@ public class DatosIniciales {
             String texto = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
             for (String bloque : texto.split("(?m)^### ")) {
                 String[] lineas = bloque.strip().split("\\R", 3);
-                if (lineas.length < 3 || guias.findFirstByTema(lineas[0].strip()).isPresent()) {
+                if (lineas.length < 3) {
                     continue;
                 }
-                GuiaLegal g = guia(lineas[0].strip(), lineas[2].strip());
-                g.setPalabrasClave(lineas[1].replaceFirst("^>>> ", "").strip());
+                String contenido = lineas[2].strip();
+                String claves = lineas[1].replaceFirst("^>>> ", "").strip();
+                // Si el tema ya existe y el texto del archivo cambió, se actualiza (así la guía sigue al archivo)
+                GuiaLegal g = guias.findFirstByTema(lineas[0].strip()).orElseGet(() -> guia(lineas[0].strip(), contenido));
+                if (g.getId() != null && contenido.equals(g.getContenido()) && claves.equals(g.getPalabrasClave())) {
+                    continue;
+                }
+                g.setContenido(contenido);
+                g.setPalabrasClave(claves);
                 guias.save(g);
             }
         } catch (java.io.IOException e) {

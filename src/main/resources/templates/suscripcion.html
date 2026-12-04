@@ -71,6 +71,13 @@
               <span class="form-text aviso-consulta d-block"></span>
               <input name="razonSocial" class="form-control" placeholder="Razón social" maxlength="150">
             </div>
+            <details class="leer-terminos">
+              <summary>Leer los términos y condiciones</summary>
+              <div class="caja-terminos" tabindex="0" role="region" aria-label="Texto de los términos y condiciones">
+                <div th:replace="~{terminos :: terminosEs}"></div>
+              </div>
+              <a class="otra-version" th:href="@{/terminos}" target="_blank">Ver en la página de términos (Español / English)</a>
+            </details>
             <label class="acepto">
               <input class="form-check-input" type="checkbox" name="aceptoTerminos" value="true" th:id="'t' + ${pl.id}" required>
               <span>Acepto los <a th:href="@{/terminos}" target="_blank">términos y condiciones</a></span>

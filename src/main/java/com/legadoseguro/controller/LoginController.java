@@ -105,6 +105,11 @@ public class LoginController {
         return "terminos";
     }
 
+    @GetMapping("/privacidad")
+    public String privacidad() {
+        return "privacidad";
+    }
+
     // ---------- Registro ----------
 
     @GetMapping("/registro")

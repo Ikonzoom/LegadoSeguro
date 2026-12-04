@@ -213,12 +213,12 @@ Tabla: Funcionalidades implementadas por módulo
 | M4 | Regla de liberación (días de inactividad y espera), botón «Sigo aquí» y monitoreo automático cada hora |
 | M5 | Proceso con estados DETECTADO, EN_CONFIRMACION, EN_ESPERA, LIBERADO y CANCELADO; confirmación de herederos, validación de identidad con selfie y entrega de activos |
 | M6 | Paquete de orientación legal por activo financiero, con la entidad a la que debe acudir el heredero y los documentos requeridos |
-| M7 | Bandeja de notificaciones, correo y notificaciones push, con prueba de envío desde el dashboard |
+| M7 | Bandeja de notificaciones, correos con el diseño de la marca (HTML) y notificaciones push, con prueba de envío desde el dashboard |
 | M8 | Auditoría con usuario, acción, fecha e IP; reportes en Excel e historial |
-| M9 | Planes Básico y Premium, membresía mensual, pago con Niubiz (pruebas) y comprobante electrónico de ejemplo |
+| M9 | Planes Básico (gratis, 1 heredero), Premium (S/ 9.90, 2 herederos) y Familiar (S/ 19.90, ilimitado); membresía mensual, pago con Niubiz (pruebas) y comprobante de ejemplo en PDF (ticket de 80 mm), enviado por correo al aprobarse el pago |
 | M10 | Panel de administración: usuarios, reportes de fallecimiento, objeciones, reclamaciones y monitoreo |
 
-La interfaz sigue un mismo sistema de diseño (colores, tipografía Inter, tarjetas y tablas) en todas las pantallas e incluye una portada pública con la explicación del servicio, la seguridad y los planes. Es adaptable al celular: el menú lateral se convierte en un menú desplegable y las tablas se muestran como tarjetas. Incluye opciones de accesibilidad (tema claro u oscuro, tamaño de letra, alto contraste y lectura de la pantalla en voz alta) y un botón para mostrar u ocultar las contraseñas. Las capturas de pantalla de la aplicación en funcionamiento se presentan en el **Anexo H**.
+La interfaz sigue un mismo sistema de diseño (colores, tipografía Inter, tarjetas y tablas) en todas las pantallas e incluye una portada pública con la explicación del servicio, la seguridad y los planes. Es adaptable al celular: el menú lateral se convierte en un menú desplegable y las tablas se muestran como tarjetas. Incluye opciones de accesibilidad (tema claro u oscuro, tamaño de letra, alto contraste y lectura de la pantalla en voz alta) y un botón para mostrar u ocultar las contraseñas. Además, el propietario puede imprimir una tarjeta de emergencia con un código QR al portal del heredero, y la plataforma publica sus términos y condiciones (en español e inglés) y su política de privacidad conforme a la Ley N.° 29733. Las capturas de pantalla de la aplicación en funcionamiento se presentan en el **Anexo H**.
 
 ## 3.8. Despliegue
 

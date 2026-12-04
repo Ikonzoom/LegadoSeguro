@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Política de privacidad')}"></head>
+<body>
+<main class="pg-legal pg-privacidad">
+  <header class="barra">
+    <a class="volver" th:href="@{/}">← Volver</a>
+    <h1>Política de privacidad</h1>
+  </header>
+
+  <section class="pagina">
+    <article class="tarjeta legal">
+      <div class="doc-legal">
+        <p class="version">Versión 1.2 · 2 de diciembre de 2026</p>
+        <h2>1. Quiénes somos</h2>
+        <p>LegadoSeguro es el titular del banco de datos personales de sus usuarios. LegadoSeguro (proyecto académico UTP), RUC <span th:text="${@environment.getProperty('COMERCIO_RUC')} ?: '20999999999'">20999999999</span>. Para consultas sobre tus datos escribe a legadoseguroweb+privacidad@gmail.com.</p>
+        <h2>2. Qué datos tratamos</h2>
+        <p>Del propietario: nombres, DNI, correo, teléfono, contraseña (guardada como un resumen irreversible), los activos que registra (las descripciones, indicaciones y montos se guardan cifrados; de las tarjetas solo los últimos 4 dígitos), los datos de sus herederos y su actividad en el sistema (ingresos y dirección IP). Del heredero: DNI, correo y, con su consentimiento, una selfie guardada cifrada. De los pagos: número de pedido, resultado y tarjeta enmascarada; los datos completos de la tarjeta los recibe Niubiz y no se guardan en LegadoSeguro.</p>
+        <h2>3. Para qué los usamos</h2>
+        <p>Para prestar el servicio, verificar la identidad de propietarios y herederos, enviar las alertas y avisos del proceso de liberación, cobrar los planes de pago, mantener la seguridad y la auditoría del sistema y atender reclamos y consultas.</p>
+        <h2>4. Con quién los compartimos</h2>
+        <p>Solo con los proveedores necesarios para el servicio: alojamiento y base de datos, consulta de DNI en RENIEC mediante un proveedor, envío de correos y procesamiento de pagos con Niubiz. Los herederos reciben únicamente lo que el propietario dispuso, cuando se cumple su regla. No vendemos tus datos.</p>
+        <h2>5. Consentimiento para la selfie</h2>
+        <p>Antes de tomar la selfie, el heredero debe aceptar un texto de consentimiento. Guardamos la fecha y la IP de esa aceptación junto con la foto, y el heredero puede eliminarla hasta que confirme su participación.</p>
+        <h2>6. Cuánto tiempo los conservamos</h2>
+        <p>Mientras mantengas tu cuenta y por el tiempo que exija la ley. Puedes pedir la eliminación de tus datos, salvo lo que debamos conservar por obligación legal.</p>
+        <h2>7. Cómo los protegemos</h2>
+        <p>Ciframos los datos sensibles con AES-256, guardamos las contraseñas como un resumen irreversible, las sesiones vencen solas y registramos las acciones importantes en una auditoría.</p>
+        <h2>8. Tus derechos</h2>
+        <p>Puedes pedir acceso, rectificación, cancelación y oposición sobre tus datos personales, conforme a la Ley N.° 29733, escribiendo a legadoseguroweb+privacidad@gmail.com. También puedes presentar un reclamo ante la autoridad de protección de datos personales.</p>
+        <h2>9. Menores de edad</h2>
+        <p>El servicio es solo para mayores de 18 años.</p>
+        <h2>10. Registro del banco de datos y cambios</h2>
+        <p>Estado de la inscripción del banco de datos: pendiente [número de inscripción por definir]. Si cambiamos esta política, publicaremos la nueva versión en esta página.</p>
+      </div>
+      <p class="enlaces"><a th:href="@{/terminos}">Términos y condiciones</a> · <a th:href="@{/reclamaciones}">Libro de reclamaciones</a></p>
+    </article>
+  </section>
+</main>
+</body>
+</html>

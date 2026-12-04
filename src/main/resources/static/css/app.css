@@ -364,3 +364,4 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 .avisos button:disabled { opacity: 0.6; cursor: not-allowed; }
 .avisos button[hidden] { display: none; }
 .avisos .texto { min-width: 0; } .avisos .texto span { white-space: normal; overflow-wrap: anywhere; }
+main:focus, [tabindex="-1"]:focus { outline: none; }

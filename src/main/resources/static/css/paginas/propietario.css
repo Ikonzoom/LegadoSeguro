@@ -602,3 +602,46 @@
 .pg-mensajes .grabadora .grabando { background: var(--lg-error); color: #fff; border-color: var(--lg-error); }
 .pg-mensajes .tiempo { font-variant-numeric: tabular-nums; color: var(--tx-suave); }
 .pg-mensajes audio, .pg-portal .audio-mensaje { width: 100%; margin-top: 8px; }
+
+/* ===== Tarjeta de emergencia (hoja imprimible) ===== */
+.pg-tarjeta .ayuda { color: var(--tx-suave); max-width: 720px; }
+.pg-tarjeta .hoja {
+  max-width: 720px; margin: 16px 0; padding: 28px 32px;
+  background: #fff; color: #1F2937;
+  border: 2px dashed #1A4E8A; border-radius: 16px;
+}
+.pg-tarjeta .hoja-cabecera { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 3px solid #C9962C; }
+.pg-tarjeta .hoja-cabecera img { width: 36px; height: 36px; }
+.pg-tarjeta .hoja-cabecera strong { display: block; font-size: var(--fs-lg); color: #1A4E8A; }
+.pg-tarjeta .hoja-cabecera span { font-size: var(--fs-sm); color: #5F6673; }
+.pg-tarjeta .titular { margin: 18px 0; font-size: var(--fs-md); }
+.pg-tarjeta .cuerpo { display: flex; gap: 24px; align-items: flex-start; }
+.pg-tarjeta .pasos { flex: 1; }
+.pg-tarjeta .pasos h2 { font-size: var(--fs-base); font-weight: 700; color: #1A4E8A; }
+.pg-tarjeta .pasos li { margin-bottom: 8px; }
+.pg-tarjeta .designados { font-size: var(--fs-sm); color: #5F6673; }
+.pg-tarjeta .qr { margin: 0; text-align: center; }
+.pg-tarjeta .qr img { display: block; width: 180px; height: 180px; image-rendering: pixelated; }
+.pg-tarjeta .qr figcaption { font-size: var(--fs-sm); color: #5F6673; }
+.pg-tarjeta .pie {
+  margin: 18px 0 0; padding-top: 12px; border-top: 1px solid #D9D9D9;
+  font-size: var(--fs-sm); color: #5F6673;
+}
+.pg-tarjeta .botones-form { max-width: 720px; }
+
+@media (max-width: 560px) {
+  .pg-tarjeta .hoja { padding: 20px 18px; }
+  .pg-tarjeta .cuerpo { flex-direction: column; align-items: center; }
+}
+
+/* Al imprimir solo sale la hoja: sin menú, barra, botones ni botones flotantes */
+@media print {
+  body:has(.pg-tarjeta) .sidebar,
+  body:has(.pg-tarjeta) .asistente,
+  body:has(.pg-tarjeta) .accesibilidad,
+  .pg-tarjeta .barra,
+  .pg-tarjeta .no-imprimir { display: none !important; }
+  body:has(.pg-tarjeta) { background: #fff; }
+  .pg-tarjeta .pagina { padding: 0; }
+  .pg-tarjeta .hoja { margin: 0; break-inside: avoid; }
+}
