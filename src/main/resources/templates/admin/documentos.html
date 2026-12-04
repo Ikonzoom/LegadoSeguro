@@ -4,47 +4,103 @@
 <body>
 <div class="app">
   <aside th:replace="~{fragments/layout :: sidebar('documentos')}"></aside>
-  <main class="contenido">
-    <div class="barra"><div><h1>Catálogo de documentos</h1><p>Lo que se pide a los herederos. Sin tipos marcados = se pide a todos.</p></div></div>
-    <div th:replace="~{fragments/layout :: mensajes}"></div>
-    <div class="row g-3">
-      <div class="col-lg-6" th:each="r : ${requisitos}">
-        <form th:action="@{/admin/documentos}" method="post" class="tarjeta h-100">
-          <input type="hidden" name="id" th:value="${r.id}">
-          <label class="form-label">Nombre</label><input name="nombre" class="form-control mb-2" th:value="${r.nombre}" maxlength="150" required>
-          <label class="form-label">Descripción</label><input name="descripcion" class="form-control mb-2" th:value="${r.descripcion}" maxlength="300">
-          <div class="d-flex gap-3 mb-2 flex-wrap">
-            <div class="form-check"><input class="form-check-input" type="checkbox" name="obligatorio" value="true" th:checked="${r.obligatorio}" th:id="'o' + ${r.id}">
-              <label class="form-check-label" th:for="'o' + ${r.id}">Obligatorio</label></div>
-            <select name="estado" class="form-select form-select-sm w-auto">
-              <option value="ACTIVO" th:selected="${r.estado == 'ACTIVO'}">Activo</option>
-              <option value="INACTIVO" th:selected="${r.estado == 'INACTIVO'}">Inactivo</option></select>
-          </div>
-          <div class="small">
-            <span class="form-label d-block">Se pide para:</span>
-            <div class="form-check form-check-inline" th:each="t : ${tipos}">
-              <input class="form-check-input" type="checkbox" name="tipos" th:value="${t.id}" th:checked="${r.tipos.contains(t)}" th:id="'t' + ${r.id} + '-' + ${t.id}">
-              <label class="form-check-label" th:for="'t' + ${r.id} + '-' + ${t.id}" th:text="${t.nombre}"></label></div>
-          </div>
-          <button class="btn btn-primary btn-sm mt-2">Guardar</button>
-        </form>
+  <main class="contenido pg-admin pg-admin-documentos">
+    <header class="barra">
+      <div><h1>Catálogo de documentos</h1><p>Lo que se pide a los herederos. Sin tipos marcados = se pide a todos.</p></div>
+    </header>
+    <section class="pagina">
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+      <div class="titulo-con-boton">
+        <h2 class="subtitulo">Documentos que se piden a los herederos</h2>
+        <a href="#nuevo-requisito" class="btn btn-primary btn-sm">+ Nuevo requisito</a>
       </div>
-      <div class="col-lg-6">
-        <form th:action="@{/admin/documentos}" method="post" class="tarjeta h-100">
-          <h2>Nuevo documento</h2>
-          <label class="form-label">Nombre</label><input name="nombre" class="form-control mb-2" maxlength="150" required>
-          <label class="form-label">Descripción</label><input name="descripcion" class="form-control mb-2" maxlength="300">
-          <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="obligatorio" value="true" id="nuevoObl">
-            <label class="form-check-label" for="nuevoObl">Obligatorio</label></div>
-          <div class="small">
-            <div class="form-check form-check-inline" th:each="t : ${tipos}">
-              <input class="form-check-input" type="checkbox" name="tipos" th:value="${t.id}" th:id="'n' + ${t.id}">
-              <label class="form-check-label" th:for="'n' + ${t.id}" th:text="${t.nombre}"></label></div>
-          </div>
-          <button class="btn btn-outline-primary btn-sm mt-2">Crear</button>
-        </form>
+
+      <form id="nuevo-requisito" th:action="@{/admin/documentos}" method="post" class="tarjeta editor campos">
+        <h3>Nuevo requisito</h3>
+        <label class="form-label" for="nuevoNombre">Nombre del documento</label>
+        <input id="nuevoNombre" name="nombre" class="form-control" maxlength="150" required>
+        <label class="form-label" for="nuevoDesc">Descripción (opcional)</label>
+        <input id="nuevoDesc" name="descripcion" class="form-control" maxlength="300">
+        <div class="form-check mt-3"><input class="form-check-input" type="checkbox" name="obligatorio" value="true" id="nuevoObl">
+          <label class="form-check-label" for="nuevoObl">Obligatorio (si no, se muestra como recomendado)</label></div>
+        <label class="form-label">Aplica a estos tipos de activo</label>
+        <p class="nota-tipos">Si no marcas ninguno, se le pide al heredero por cualquier activo (como el DNI). Si marcas tipos, solo se pide a quien recibe un activo de esos tipos.</p>
+        <div class="tipos-check">
+          <div class="form-check" th:each="t : ${tipos}">
+            <input class="form-check-input" type="checkbox" name="tipos" th:value="${t.id}" th:id="'n' + ${t.id}">
+            <label class="form-check-label" th:for="'n' + ${t.id}" th:text="${t.nombre}"></label></div>
+        </div>
+        <div class="botones-form">
+          <a href="#" class="btn btn-outline-secondary">Cancelar</a>
+          <button type="submit" class="btn btn-primary">Crear</button>
+        </div>
+      </form>
+
+      <div class="tarjeta">
+        <table class="tabla">
+          <thead><tr><th>Documento</th><th>Descripción</th><th>Aplica a</th><th>Tipo</th><th>Estado</th><th></th></tr></thead>
+          <tbody>
+            <th:block th:each="r : ${requisitos}">
+              <tr>
+                <td class="nombre" data-label="Documento" th:text="${r.nombre}"></td>
+                <td data-label="Descripción" th:text="${r.descripcion} ?: '—'"></td>
+                <td data-label="Aplica a" th:text="${r.tipos.isEmpty()} ? 'Todos los activos' : ${#strings.listJoin(r.tipos.![nombre], ', ')}"></td>
+                <td data-label="Tipo" th:text="${r.obligatorio} ? 'Obligatorio' : 'Recomendado'"></td>
+                <td data-label="Estado" th:classappend="${r.estado != 'ACTIVO'} ? 'inactivo'" th:text="${r.estado}"></td>
+                <td class="botones-fila" data-label="">
+                  <a class="accion" th:href="'#editar-req-' + ${r.id}" title="Editar" aria-label="Editar requisito"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+                  <form th:action="@{/admin/documentos}" method="post">
+                    <input type="hidden" name="id" th:value="${r.id}">
+                    <input type="hidden" name="nombre" th:value="${r.nombre}">
+                    <input type="hidden" name="descripcion" th:value="${r.descripcion}">
+                    <input th:if="${r.obligatorio}" type="hidden" name="obligatorio" value="true">
+                    <input th:each="t : ${r.tipos}" type="hidden" name="tipos" th:value="${t.id}">
+                    <input type="hidden" name="estado" th:value="${r.estado == 'ACTIVO'} ? 'INACTIVO' : 'ACTIVO'">
+                    <button type="submit" class="accion" th:classappend="${r.estado == 'ACTIVO'} ? 'peligro'"
+                            th:title="${r.estado == 'ACTIVO'} ? 'Desactivar' : 'Activar'"
+                            th:aria-label="${r.estado == 'ACTIVO'} ? 'Desactivar' : 'Activar'">
+                      <svg th:if="${r.estado == 'ACTIVO'}" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+                      <svg th:unless="${r.estado == 'ACTIVO'}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="8 12 11 15 16 9"/></svg>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              <tr class="editor fila-extra" th:id="'editar-req-' + ${r.id}">
+                <td colspan="6">
+                  <form th:action="@{/admin/documentos}" method="post" class="panel-fila campos">
+                    <h3 th:text="'Editar requisito: ' + ${r.nombre}"></h3>
+                    <input type="hidden" name="id" th:value="${r.id}">
+                    <label class="form-label" th:for="'nombre' + ${r.id}">Nombre del documento</label>
+                    <input th:id="'nombre' + ${r.id}" name="nombre" class="form-control" th:value="${r.nombre}" maxlength="150" required>
+                    <label class="form-label" th:for="'desc' + ${r.id}">Descripción (opcional)</label>
+                    <input th:id="'desc' + ${r.id}" name="descripcion" class="form-control" th:value="${r.descripcion}" maxlength="300">
+                    <div class="d-flex gap-3 mt-3 flex-wrap align-items-center">
+                      <div class="form-check"><input class="form-check-input" type="checkbox" name="obligatorio" value="true" th:checked="${r.obligatorio}" th:id="'o' + ${r.id}">
+                        <label class="form-check-label" th:for="'o' + ${r.id}">Obligatorio</label></div>
+                      <select name="estado" class="form-select form-select-sm w-auto" aria-label="Estado">
+                        <option value="ACTIVO" th:selected="${r.estado == 'ACTIVO'}">Activo</option>
+                        <option value="INACTIVO" th:selected="${r.estado == 'INACTIVO'}">Inactivo</option></select>
+                    </div>
+                    <label class="form-label">Aplica a estos tipos de activo</label>
+                    <div class="tipos-check">
+                      <div class="form-check" th:each="t : ${tipos}">
+                        <input class="form-check-input" type="checkbox" name="tipos" th:value="${t.id}" th:checked="${r.tipos.contains(t)}" th:id="'t' + ${r.id} + '-' + ${t.id}">
+                        <label class="form-check-label" th:for="'t' + ${r.id} + '-' + ${t.id}" th:text="${t.nombre}"></label></div>
+                    </div>
+                    <div class="botones-form">
+                      <a href="#" class="btn btn-outline-secondary">Cancelar</a>
+                      <button type="submit" class="btn btn-primary">Guardar</button>
+                    </div>
+                  </form>
+                </td>
+              </tr>
+            </th:block>
+            <tr th:if="${#lists.isEmpty(requisitos)}"><td colspan="6" class="vacio">No hay requisitos.</td></tr>
+          </tbody>
+        </table>
       </div>
-    </div>
+    </section>
   </main>
 </div>
 </body>

@@ -4,34 +4,70 @@
 <body>
 <div class="app">
   <aside th:replace="~{fragments/layout :: sidebar('reportes')}"></aside>
-  <main class="contenido">
-    <div class="barra">
+  <main class="contenido pg-reportes">
+    <header class="barra">
       <div>
         <h1>Reportes</h1>
         <p>Resumen de tu legado. Descárgalo en Excel (generado con Apache POI).</p>
       </div>
-      <a th:href="@{/reportes/excel}" class="btn btn-primary">Descargar Excel</a>
-    </div>
-    <div class="row g-3">
-      <div class="col-md-4"><div class="tarjeta"><p class="kicker mb-1">Activos</p><p class="cifra mb-0" th:text="${r.totalActivos}"></p>
-        <small class="text-secondary" th:text="${r.sinHeredero} + ' sin heredero'"></small></div></div>
-      <div class="col-md-4"><div class="tarjeta"><p class="kicker mb-1">Herederos</p><p class="cifra mb-0" th:text="${r.herederos}"></p>
-        <small class="text-secondary" th:text="${r.verificados} + ' verificados'"></small></div></div>
-      <div class="col-md-4"><div class="tarjeta"><p class="kicker mb-1">Dinero registrado</p>
-        <details><summary>Ver montos</summary>
-          <p class="mb-0" th:each="d : ${r.dinero}" th:text="(${d.key} == 'USD' ? 'US$ ' : 'S/ ') + ${#numbers.formatDecimal(d.value, 1, 'COMMA', 2, 'POINT')}"></p>
-          <p class="mb-0 text-secondary" th:if="${#maps.isEmpty(r.dinero)}">Sin montos.</p>
-        </details></div></div>
-      <div class="col-md-6"><div class="tarjeta">
-        <h2>Activos por tipo</h2>
-        <table class="table table-sm mb-0"><tr th:each="t : ${r.porTipo}"><td th:text="${t.key}"></td><td class="text-end" th:text="${t.value}"></td></tr></table>
-      </div></div>
-      <div class="col-md-6"><div class="tarjeta">
-        <h2>Procesos por estado</h2>
-        <table class="table table-sm mb-0"><tr th:each="t : ${r.procesos}"><td th:text="${t.key}"></td><td class="text-end" th:text="${t.value}"></td></tr>
-          <tr th:if="${#maps.isEmpty(r.procesos)}"><td class="text-secondary">Sin procesos.</td></tr></table>
-      </div></div>
-    </div>
+      <div><a th:href="@{/reportes/excel}" class="btn btn-primary">Descargar Excel</a></div>
+    </header>
+    <section class="pagina">
+      <div class="cifras">
+        <div class="cifra">
+          <span class="numero azul" th:text="${r.totalActivos}">0</span>
+          <span class="etiqueta">Activos registrados</span>
+        </div>
+        <div class="cifra">
+          <span class="numero" th:classappend="${r.sinHeredero > 0} ? 'naranja' : 'verde'" th:text="${r.sinHeredero}">0</span>
+          <span class="etiqueta">Activos sin heredero</span>
+        </div>
+        <div class="cifra">
+          <span class="numero" th:classappend="${r.herederos > r.verificados} ? 'naranja' : 'verde'" th:text="${r.herederos - r.verificados}">0</span>
+          <span class="etiqueta">Herederos pendientes de validar</span>
+          <span class="detalle" th:text="${r.verificados} + ' de ' + ${r.herederos} + ' verificados'"></span>
+        </div>
+        <div class="cifra">
+          <span class="numero azul chica" th:each="d : ${r.dinero}"><span th:text="${d.key == 'USD'} ? 'US$' : 'S/'"></span>
+            <span class="monto-oculto">•••••••</span><span class="monto-real" th:text="${#numbers.formatDecimal(d.value, 1, 'COMMA', 2, 'POINT')}"></span></span>
+          <span class="numero gris" th:if="${#maps.isEmpty(r.dinero)}">—</span>
+          <span class="etiqueta">Dinero registrado</span>
+          <details class="ver-montos" th:unless="${#maps.isEmpty(r.dinero)}">
+            <summary class="ojo" title="Mostrar u ocultar montos" aria-label="Mostrar u ocultar montos">
+              <svg class="ojo-abierto" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="ojo-cerrado" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            </summary>
+          </details>
+        </div>
+      </div>
+
+      <div class="dos-columnas">
+        <div class="tarjeta">
+          <h2 class="subtitulo-tarjeta">Activos por tipo</h2>
+          <div class="fila-tipo" th:each="t : ${r.porTipo}">
+            <div class="texto-tipo">
+              <span th:text="${t.key}"></span>
+              <span class="cantidad" th:text="${t.value}"></span>
+            </div>
+            <div class="barra-fondo">
+              <div class="barra-valor" th:classappend="${#strings.endsWith(t.key, '(financiero)')} ? 'financiera'"
+                   th:style="'width:' + ${r.totalActivos > 0 ? t.value * 100 / r.totalActivos : 0} + '%'"></div>
+            </div>
+          </div>
+          <p class="vacio" th:if="${#maps.isEmpty(r.porTipo)}">Todavía no tienes activos.</p>
+        </div>
+
+        <div class="tarjeta">
+          <h2 class="subtitulo-tarjeta">Procesos de liberación</h2>
+          <div class="fila-estado" th:each="t : ${r.procesos}">
+            <span th:text="${t.key == 'DETECTADO'} ? 'Inactividad detectada' : (${t.key == 'EN_CONFIRMACION'} ? 'En confirmación' : (${t.key == 'EN_ESPERA'} ? 'En período de espera' : (${t.key == 'LIBERADO'} ? 'Liberado' : (${t.key == 'CANCELADO'} ? 'Cancelado' : ${t.key}))))"></span>
+            <strong th:text="${t.value}"></strong>
+          </div>
+          <p class="vacio" th:if="${#maps.isEmpty(r.procesos)}">No tienes procesos de liberación.</p>
+          <p class="enlace-historial"><a th:href="@{/historial}">Ver mi historial completo</a></p>
+        </div>
+      </div>
+    </section>
   </main>
 </div>
 </body>

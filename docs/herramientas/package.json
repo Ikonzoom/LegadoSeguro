@@ -1,0 +1,9 @@
+{
+  "name": "legadoseguro-integrador-herramientas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Genera el manual de construcción de LegadoSeguro (Integrador I) en Word",
+  "dependencies": {
+    "jszip": "^3.10.1"
+  }
+}

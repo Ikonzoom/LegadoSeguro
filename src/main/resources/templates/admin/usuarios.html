@@ -4,38 +4,53 @@
 <body>
 <div class="app">
   <aside th:replace="~{fragments/layout :: sidebar('usuarios')}"></aside>
-  <main class="contenido">
-    <div class="barra"><div><h1>Usuarios</h1><p>Activa o desactiva cuentas. Un usuario desactivado no puede iniciar sesión.</p></div></div>
-    <div th:replace="~{fragments/layout :: mensajes}"></div>
-    <div class="tabla table-responsive">
-      <table class="table align-middle">
-        <thead><tr><th>Nombre</th><th>Correo</th><th>DNI</th><th>Rol</th><th>Activos</th><th>Registro</th><th>Último acceso</th><th>Estado</th><th></th></tr></thead>
-        <tbody>
-          <tr th:each="u : ${usuarios}">
-            <td th:text="${u.nombreCompleto}"></td>
-            <td th:text="${u.correo}"></td>
-            <td th:text="${u.dni}"></td>
-            <td th:text="${u.rol.nombre}"></td>
-            <td th:text="${nActivos[u.id]}"></td>
-            <td class="text-nowrap" th:text="${#temporals.format(u.fechaRegistro, 'dd/MM/yyyy')}"></td>
-            <td class="text-nowrap" th:text="${accesos[u.id] != null} ? ${#temporals.format(accesos[u.id], 'dd/MM/yyyy HH:mm')} : '—'"></td>
-            <td><span class="estado" th:classappend="${u.estado == 'ACTIVO'} ? 'estado-activo' : 'estado-inactivo'" th:text="${u.estado}"></span></td>
-            <td class="text-end text-nowrap">
-              <form th:if="${u.correo != usuarioActual.correo}" th:action="@{/admin/usuarios/{id}/estado(id=${u.id})}" method="post" class="d-inline">
-                <button type="submit" class="btn btn-sm" th:classappend="${u.estado == 'ACTIVO'} ? 'btn-outline-danger' : 'btn-outline-success'"
-                        th:text="${u.estado == 'ACTIVO'} ? 'Desactivar' : 'Activar'"></button>
-              </form>
-              <div class="dropdown d-inline" th:if="${u.rol.nombre == 'PROPIETARIO'}">
-                <form th:action="@{/admin/usuarios/{id}/simular-inactividad(id=${u.id})}" method="post" class="d-inline">
-                  <button class="btn btn-sm btn-outline-secondary" title="Prueba: envía ya la alerta de inactividad">Simular inactividad</button></form>
-                <form th:action="@{/admin/usuarios/{id}/adelantar-membresia(id=${u.id})}" method="post" class="d-inline">
-                  <button class="btn btn-sm btn-outline-secondary" title="Prueba: adelanta el vencimiento del plan">Adelantar membresía</button></form>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+  <main class="contenido pg-admin pg-admin-usuarios">
+    <header class="barra">
+      <div><h1>Usuarios</h1><p>Activa o desactiva cuentas. Un usuario desactivado no puede iniciar sesión.</p></div>
+    </header>
+    <section class="pagina">
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
+      <div class="tarjeta">
+        <p class="nota-tipos">Para la demostración, en cada propietario: <strong>Simular inactividad</strong> envía ya la alerta «¿Sigues ahí?» como si llevara los días de su regla sin entrar, y <strong>Adelantar membresía</strong> adelanta una etapa del vencimiento de su plan de pago. Después usa «Ejecutar monitoreo ahora» en Monitoreo y procesos.</p>
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>Nombre</th><th>Correo y rol</th><th>Activos</th>
+              <th>Registro</th><th>Último acceso</th><th>Estado</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="u : ${usuarios}">
+              <td data-label="Nombre"><span class="nombre" th:text="${u.nombreCompleto}"></span>
+                <small class="d-block text-secondary" th:text="'DNI ' + ${u.dni}"></small></td>
+              <td data-label="Correo y rol"><span th:text="${u.correo}"></span><small class="d-block text-secondary" th:text="${u.rol.nombre}"></small></td>
+              <td data-label="Activos" th:text="${nActivos[u.id]}"></td>
+              <td data-label="Registro"><span class="fecha" th:text="${#temporals.format(u.fechaRegistro, 'dd/MM/yyyy HH:mm')}"></span>
+                <small class="d-block text-secondary" th:text="'IP ' + ${u.ipRegistro ?: '—'}"></small></td>
+              <td data-label="Último acceso" th:text="${accesos[u.id] != null} ? ${#temporals.format(accesos[u.id], 'dd/MM/yyyy HH:mm')} : '—'"></td>
+              <td data-label="Estado" th:classappend="${u.estado != 'ACTIVO'} ? 'inactivo'" th:text="${u.estado}"></td>
+              <td class="botones-fila" data-label="">
+                <th:block th:if="${u.rol.nombre == 'PROPIETARIO'}">
+                  <form th:action="@{/admin/usuarios/{id}/simular-inactividad(id=${u.id})}" method="post">
+                    <button type="submit" class="btn btn-sm btn-outline-primary" title="Prueba: envía ya la alerta de inactividad">Simular inactividad</button></form>
+                  <form th:action="@{/admin/usuarios/{id}/adelantar-membresia(id=${u.id})}" method="post">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Prueba: adelanta el vencimiento del plan">Adelantar membresía</button></form>
+                </th:block>
+                <form th:if="${u.correo != usuarioActual.correo}" th:action="@{/admin/usuarios/{id}/estado(id=${u.id})}" method="post">
+                  <button type="submit" class="accion" th:classappend="${u.estado == 'ACTIVO'} ? 'peligro'"
+                          th:title="${u.estado == 'ACTIVO'} ? 'Desactivar' : 'Activar'"
+                          th:aria-label="${u.estado == 'ACTIVO'} ? 'Desactivar' : 'Activar'">
+                    <svg th:if="${u.estado == 'ACTIVO'}" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+                    <svg th:unless="${u.estado == 'ACTIVO'}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="8 12 11 15 16 9"/></svg>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(usuarios)}"><td colspan="7" class="vacio">No hay usuarios.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </main>
 </div>
 </body>

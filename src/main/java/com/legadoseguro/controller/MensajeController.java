@@ -43,9 +43,10 @@ public class MensajeController {
     }
 
     @PostMapping
-    public String crear(@RequestParam String titulo, @RequestParam String contenido,
-            @RequestParam(required = false) Integer idBeneficiario, Principal p, RedirectAttributes flash) {
-        mensajes.crear(actual.de(p), titulo, contenido, idBeneficiario);
+    public String crear(@RequestParam(defaultValue = "TEXTO") String tipo, @RequestParam String titulo,
+            @RequestParam String contenido, @RequestParam(required = false) Integer idBeneficiario, Principal p,
+            RedirectAttributes flash) {
+        mensajes.crear(actual.de(p), tipo, titulo, contenido, idBeneficiario);
         flash.addFlashAttribute("exito", "Mensaje guardado y cifrado. Se entregará solo si se libera tu legado.");
         return "redirect:/mensajes";
     }

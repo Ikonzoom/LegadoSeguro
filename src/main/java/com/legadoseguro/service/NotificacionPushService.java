@@ -77,18 +77,20 @@ public class NotificacionPushService {
         repo.findByEndpoint(endpoint).ifPresent(repo::delete);
     }
 
-    public void aUsuario(Usuario u, String titulo, String cuerpo, String url) {
-        enviar(repo.findByUsuarioId(u.getId()), titulo, cuerpo, url);
+    /** Devuelve a cuántos dispositivos se envió. */
+    public int aUsuario(Usuario u, String titulo, String cuerpo, String url) {
+        return enviar(repo.findByUsuarioId(u.getId()), titulo, cuerpo, url);
     }
 
-    public void aHeredero(String correo, String titulo, String cuerpo, String url) {
-        enviar(repo.findByCorreoHerederoIgnoreCase(correo), titulo, cuerpo, url);
+    /** Devuelve a cuántos dispositivos se envió. */
+    public int aHeredero(String correo, String titulo, String cuerpo, String url) {
+        return enviar(repo.findByCorreoHerederoIgnoreCase(correo), titulo, cuerpo, url);
     }
 
     /** Nunca lanza error: si el push falla, el correo y la bandeja ya tienen el aviso. Borra los dispositivos dados de baja. */
-    private void enviar(List<SuscripcionPush> destinos, String titulo, String cuerpo, String url) {
+    private int enviar(List<SuscripcionPush> destinos, String titulo, String cuerpo, String url) {
         if (push == null || destinos.isEmpty()) {
-            return;
+            return 0;
         }
         String texto = cuerpo.length() > 180 ? cuerpo.substring(0, 177) + "..." : cuerpo;
         String datos = json.writeValueAsString(Map.of("title", titulo.replaceFirst("^LegadoSeguro: ", ""), "body", texto, "url", url));
@@ -106,5 +108,6 @@ public class NotificacionPushService {
                 }
             });
         }
+        return destinos.size();
     }
 }

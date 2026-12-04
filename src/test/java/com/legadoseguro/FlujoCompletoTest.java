@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * validador externo → entrega y orientación legal).
  */
 @SpringBootTest
+@org.springframework.test.context.ActiveProfiles("pruebas")
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class FlujoCompletoTest {

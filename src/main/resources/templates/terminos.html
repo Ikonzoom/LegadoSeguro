@@ -2,17 +2,25 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Términos y condiciones')}"></head>
 <body>
-<main class="portal">
-  <h1 class="h3 fw-bold">Términos y condiciones de LegadoSeguro</h1>
-  <p class="text-secondary">Proyecto académico — Curso Integrador I, UTP 2026.</p>
-  <ol class="lh-lg">
-    <li>LegadoSeguro ayuda a ordenar tu legado digital; <strong>no sustituye un testamento</strong> ni prevalece sobre los herederos forzosos (Código Civil peruano).</li>
-    <li>Para activos financieros la plataforma <strong>no entrega accesos ni credenciales</strong>: genera un paquete de orientación legal.</li>
-    <li>Tus datos personales se tratan según la Ley N.° 29733 de Protección de Datos Personales y su reglamento. Las descripciones, montos y mensajes se guardan cifrados (AES-256-GCM) y las contraseñas con BCrypt.</li>
-    <li>La membresía de pago se renueva cada mes; puedes cancelarla cuando quieras y conservas el plan hasta el final del mes pagado.</li>
-    <li>Los pagos de esta versión académica son <strong>simulados</strong>: no se cobra dinero real.</li>
-  </ol>
-  <a th:href="@{/}" class="btn btn-primary">Volver</a>
+<main class="pg-legal pg-terminos">
+  <header class="barra">
+    <a class="volver" th:href="@{/}">← Volver</a>
+    <h1>Términos y condiciones de LegadoSeguro</h1>
+  </header>
+
+  <section class="pagina">
+    <article class="tarjeta legal">
+      <p class="version">Proyecto académico — Curso Integrador I, UTP 2026.</p>
+      <ol class="clausulas">
+        <li>LegadoSeguro ayuda a ordenar tu legado digital; <strong>no sustituye un testamento</strong> ni prevalece sobre los herederos forzosos (Código Civil peruano).</li>
+        <li>Para activos financieros la plataforma <strong>no entrega accesos ni credenciales</strong>: genera un paquete de orientación legal.</li>
+        <li>Tus datos personales se tratan según la Ley N.° 29733 de Protección de Datos Personales y su reglamento. Las descripciones, montos y mensajes se guardan cifrados (AES-256-GCM) y las contraseñas con BCrypt.</li>
+        <li>La membresía de pago se renueva cada mes; puedes cancelarla cuando quieras y conservas el plan hasta el final del mes pagado.</li>
+        <li>Los pagos de esta versión académica son <strong>simulados</strong>: no se cobra dinero real.</li>
+      </ol>
+      <p class="enlaces"><a th:href="@{/reclamaciones}">Libro de reclamaciones</a></p>
+    </article>
+  </section>
 </main>
 </body>
 </html>

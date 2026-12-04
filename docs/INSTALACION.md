@@ -37,22 +37,25 @@ Ejecuta las pruebas (JUnit) y genera `target\legadoseguro-0.0.1-SNAPSHOT.jar`.
 
 ## 4. Configurar y ejecutar
 
+Copia `.env.example` como `.env` y escribe al menos `DB_PASSWORD` (ver la tabla de abajo). Luego:
+
 ```powershell
-$env:DB_PASSWORD = "la-clave-de-postgres"
-$env:ENCRYPTION_KEY = "una-frase-larga-y-secreta"
-java -jar target\legadoseguro-0.0.1-SNAPSHOT.jar --spring.profiles.active=postgres
+java -jar target\legadoseguro-0.0.1-SNAPSHOT.jar
 ```
 
-Abrir <http://localhost:8080>. Para otro puerto: `--server.port=8081`.
+La aplicación usa PostgreSQL por defecto (`spring.profiles.default=postgres`); en la consola aparece
+`Base de datos persistente: jdbc:postgresql://localhost:5432/legadoseguro`. Desde IntelliJ basta con ▶ en
+`LegadoSeguroApplication`, sin configurar perfiles. Abrir <http://localhost:8080>. Para otro puerto: `--server.port=8081`.
 
 ### Archivo `.env` (claves)
 
-La aplicación lee un archivo **`.env`** en la raíz del repositorio (las mismas variables de LegadoSeguro JS).
+La aplicación lee un archivo **`.env`** en la raíz del repositorio. La plantilla con todas las variables es
+**`.env.example`**: cópiala como `.env` y reemplaza los valores `<...>`.
 Está en `.gitignore`: **nunca se sube a GitHub**. También se pueden definir como variables de entorno.
 
 | Variable | Obligatoria | Para qué |
 |---|---|---|
-| `DB_PASSWORD` | Sí (perfil `postgres`) | Contraseña de PostgreSQL |
+| `DB_PASSWORD` | **Sí** | Contraseña de PostgreSQL |
 | `DB_USER`, `DB_HOST`, `DB_PORT`, `DB_NAME` | No | Por defecto `postgres`, `localhost`, `5432`, `legadoseguro` |
 | `JWT_SECRET` | Recomendada | Clave (mínimo 32 caracteres) con la que se firman los JWT |
 | `ENCRYPTION_KEY` | Recomendada | Clave del cifrado AES-256-GCM. **No cambiarla** después de guardar datos |
@@ -118,13 +121,13 @@ El PostgreSQL de la laptop **no** sirve para Render: no está publicado en inter
 En el plan gratuito el servicio se duerme sin visitas y la primera petición tarda en despertarlo: para la demo en
 clase es más seguro el `.jar` en la laptop.
 
-## 7. Modo desarrollo (sin PostgreSQL)
+## 7. Desde IntelliJ IDEA o con Maven
 
-```powershell
-.\mvnw.cmd spring-boot:run
-```
+Abre la carpeta del proyecto en IntelliJ y ejecuta `LegadoSeguroApplication` con ▶ (o `.\mvnw.cmd spring-boot:run`
+en la consola). Usa la misma base PostgreSQL del `.env`, así que lo registrado se conserva al reiniciar.
 
-Usa H2 en memoria (modo PostgreSQL): los datos se pierden al detener la aplicación.
+Las pruebas automáticas (`.\mvnw.cmd test`, 28 pruebas JUnit) usan su propia base H2 en memoria: no necesitan
+PostgreSQL ni tocan los datos reales.
 
 ## 8. Probar el flujo completo en la demostración
 
@@ -135,3 +138,23 @@ Usa H2 en memoria (modo PostgreSQL): los datos se pierden al detener la aplicaci
 4. Como administrador: Monitoreo → «Terminar espera» → «Ejecutar monitoreo ahora»: el legado se libera.
 5. Entra como **validador** (`validador@legadoseguro.pe`) y aprueba la cuenta bancaria.
 6. Vuelve al portal de Rosa: ve la cuenta, sus indicaciones descifradas y el **paquete de orientación legal**.
+
+### Otras funciones para mostrar
+
+| Función | Dónde | Qué comprobar |
+|---|---|---|
+| Portada pública | `http://localhost:8080/` sin sesión | Cómo funciona, seguridad, planes y contacto; «Ingresar» lleva al login y el logo del login vuelve a la portada |
+| Notificaciones y app | Dashboard (o Notificaciones / portal del heredero) | «Activar notificaciones» → aceptar el permiso → «Enviar prueba»: llega una notificación al dispositivo |
+| Mensaje póstumo en audio | Mensajes póstumos → 🎙 Audio | Grabar (máx. 1:30), escucharlo y guardarlo cifrado; el heredero lo escucha cuando se libera el legado |
+| Caja con llave compartida | Mensajes póstumos → Caja con llave | El secreto se cifra en el navegador y la llave se reparte con Shamir (p. ej. 2 de 3) |
+| Accesibilidad | Botón azul con la figura de persona (abajo a la derecha) | Tema oscuro, letra A+ / A−, alto contraste y «Escuchar esta pantalla» |
+| Asistente virtual | Botón dorado con el globo de chat | Elegir un tema o escribir una pregunta (por ejemplo «herederos») |
+| Ver contraseña | Cualquier campo de contraseña | El ojo muestra u oculta lo escrito |
+
+> **IntelliJ IDEA 2024.1:** si todo el código aparece en rojo («Cannot resolve symbol 'springframework'»), el proyecto
+> no se importó con el Maven del wrapper (3.10). En *Settings → Build Tools → Maven → Maven home path* elige
+> **Bundled (Maven 3)** y luego *Reload All Maven Projects*. Desde la consola, `mvnw.cmd` funciona igual.
+
+> **Los datos se conservan:** la aplicación siempre arranca con PostgreSQL (`spring.profiles.default=postgres`), también
+> desde IntelliJ sin configurar perfiles. Si en la consola no aparece «Base de datos persistente», revisa `DB_PASSWORD`
+> en el `.env` y que el servicio de PostgreSQL esté iniciado.

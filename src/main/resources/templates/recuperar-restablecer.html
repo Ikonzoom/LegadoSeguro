@@ -2,22 +2,32 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Nueva contraseña')}"></head>
 <body>
-<div class="acceso">
-  <section th:replace="~{fragments/layout :: panelAzul('LegadoSeguro', 'Tu legado digital, entregado a quien tú decidas, solo cuando realmente lo necesites — y sin saltarte la ley.')}"></section>
+<div class="acceso pg-acceso pg-recuperar">
+  <section th:replace="~{fragments/layout :: panelAzul('LegadoSeguro', 'Recupera el acceso a tu cuenta. Te enviaremos un código a tu correo para elegir una contraseña nueva.')}"></section>
   <section class="panel-form">
-    <div style="width:100%;max-width:500px">
-      <h2>Elige una nueva contraseña</h2>
+    <div class="formulario">
+      <h2>Elige tu nueva contraseña</h2>
       <p class="subtitulo">Escribe el código que enviamos a <strong th:text="${correo}"></strong></p>
+      <p class="nota-spam">¿No llega? Revisa la carpeta <strong>Spam</strong> o <strong>Correo no deseado</strong> y márcalo como "No es spam".</p>
       <div th:replace="~{fragments/layout :: mensajes}"></div>
       <form th:action="@{/recuperar/restablecer}" method="post">
         <input type="hidden" name="correo" th:value="${correo}">
-        <label for="codigo" class="form-label">Código</label>
-        <input id="codigo" name="codigo" class="form-control mb-3" inputmode="numeric" maxlength="6" required autofocus>
-        <label for="password" class="form-label">Nueva contraseña</label>
-        <input id="password" name="password" type="password" class="form-control" minlength="8" maxlength="72" required autocomplete="new-password">
-        <p class="form-text mb-4">Mínimo 8 caracteres.</p>
+        <div class="campo">
+          <label for="codigo">Código de 6 dígitos</label>
+          <input id="codigo" name="codigo" class="form-control" inputmode="numeric" maxlength="6" required autofocus autocomplete="one-time-code">
+        </div>
+        <div class="campo">
+          <label for="password">Nueva contraseña</label>
+          <input id="password" name="password" type="password" class="form-control" minlength="8" maxlength="72" required autocomplete="new-password">
+          <p class="form-text">Mínimo 8 caracteres.</p>
+        </div>
         <button class="btn btn-primary boton-grande">Cambiar contraseña</button>
       </form>
+
+      <hr>
+
+      <p class="enlace">¿No te llegó? <a th:href="@{/recuperar}"><strong>Pedir otro código</strong></a></p>
+      <p class="enlace">El código vence en 10 minutos.</p>
     </div>
   </section>
 </div>

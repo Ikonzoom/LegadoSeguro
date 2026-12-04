@@ -4,119 +4,125 @@
 <body>
 <div class="app">
   <aside th:replace="~{fragments/layout :: sidebar('activos')}"></aside>
-  <main class="contenido">
-    <div class="barra">
+  <main class="contenido pg-activo-form">
+    <header class="barra">
       <div>
-        <h1 th:text="${idActivo == null} ? 'Nuevo activo digital' : 'Editar activo'">Nuevo activo</h1>
+        <h1>Mis Activos</h1>
         <p>La descripción, el monto y las indicaciones se guardan cifrados con AES-256.</p>
       </div>
-      <a th:href="@{/activos}" class="btn btn-outline-secondary">← Volver</a>
-    </div>
-    <div th:replace="~{fragments/layout :: mensajes}"></div>
+      <div class="d-flex gap-2 flex-wrap"><a th:href="@{/activos}" class="btn btn-outline-secondary">← Volver</a></div>
+    </header>
 
-    <form th:action="${idActivo == null} ? @{/activos} : @{/activos/{id}(id=${idActivo})}" th:object="${form}" method="post" class="tarjeta" novalidate>
-      <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
-        <p class="mb-0" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
-      </div>
-      <div class="row g-3">
-        <div class="col-md-6">
-          <label class="form-label" for="idTipo">Tipo de activo</label>
+    <section class="pagina">
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+      <!-- Formulario aparte para agregar un banco: sus campos están dentro de la ventana (atributo form) -->
+      <form th:if="${idActivo == null}" id="formBanco" th:action="@{/activos/banco}" method="post"></form>
+
+      <div class="tarjeta ventana">
+        <header class="cabecera">
+          <h2 th:text="${idActivo == null} ? 'Nuevo activo digital' : 'Editar activo'">Nuevo activo digital</h2>
+          <a th:href="@{/activos}" class="x" aria-label="Cerrar" title="Cerrar">&times;</a>
+        </header>
+
+        <form th:action="${idActivo == null} ? @{/activos} : @{/activos/{id}(id=${idActivo})}" th:object="${form}" method="post" class="campos" novalidate>
+          <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+            <p class="mb-0" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
+          </div>
+
+          <label for="nombre">Nombre</label>
+          <input id="nombre" th:field="*{nombre}" class="form-control" th:errorclass="is-invalid" maxlength="150" placeholder="Ej.: Gmail principal">
+          <div class="invalid-feedback" th:errors="*{nombre}"></div>
+
+          <label for="idTipo">Tipo</label>
           <select id="idTipo" th:field="*{idTipo}" class="form-select" th:errorclass="is-invalid">
             <option value="">Elige…</option>
             <option th:each="t : ${tipos}" th:value="${t.id}" th:text="${t.nombre}"
                     th:attr="data-entidad=${t.requiereEntidad},data-tarjeta=${t.esTarjeta},data-credito=${t.esCredito},data-guia=${t.guiaIndicaciones}"></option>
           </select>
           <div class="invalid-feedback" th:errors="*{idTipo}"></div>
-        </div>
-        <div class="col-md-6">
-          <label class="form-label" for="nombre">Nombre</label>
-          <input id="nombre" th:field="*{nombre}" class="form-control" th:errorclass="is-invalid" maxlength="150" placeholder="Ej.: Gmail principal">
-          <div class="invalid-feedback" th:errors="*{nombre}"></div>
-        </div>
-        <div class="col-12">
-          <label class="form-label" for="descripcion">Descripción</label>
-          <input id="descripcion" th:field="*{descripcion}" class="form-control" th:errorclass="is-invalid" maxlength="300">
-          <div class="invalid-feedback" th:errors="*{descripcion}"></div>
-        </div>
 
-        <div class="col-md-6" id="bloque-entidad">
-          <label class="form-label" for="idEntidad">Banco o entidad</label>
-          <select id="idEntidad" th:field="*{idEntidad}" class="form-select">
-            <option value="">—</option>
-            <option th:each="e : ${entidades}" th:value="${e.id}" th:text="${e.nombre}"></option>
-          </select>
-          <p class="form-text">¿No está tu banco? Agrégalo abajo.</p>
-        </div>
-
-        <div class="col-12" id="bloque-tarjeta">
-          <div class="row g-3">
-            <div class="col-md-4">
-              <label class="form-label" for="ultimos4">4 últimos dígitos</label>
-              <input id="ultimos4" th:field="*{ultimos4}" class="form-control" th:errorclass="is-invalid" maxlength="4" inputmode="numeric">
-              <div class="invalid-feedback" th:errors="*{ultimos4}"></div>
-              <p class="form-text">Nunca guardamos el número completo ni el CVV.</p>
-            </div>
-            <div class="col-md-4 bloque-credito">
-              <label class="form-label" for="diaPago">Día de pago</label>
-              <input id="diaPago" th:field="*{diaPago}" type="number" min="1" max="31" class="form-control" th:errorclass="is-invalid">
-            </div>
-            <div class="col-md-4 bloque-credito">
-              <label class="form-label" for="diaCierre">Día de cierre</label>
-              <input id="diaCierre" th:field="*{diaCierre}" type="number" min="1" max="31" class="form-control" th:errorclass="is-invalid">
+          <div id="bloque-entidad">
+            <label for="idEntidad">Banco</label>
+            <select id="idEntidad" th:field="*{idEntidad}" class="form-select">
+              <option value="">Elige un banco</option>
+              <option th:each="e : ${entidades}" th:value="${e.id}" th:text="${e.nombre}"></option>
+            </select>
+            <div class="nuevo-banco" th:if="${idActivo == null}">
+              <label for="banco" class="visually-hidden">Nuevo banco</label>
+              <div class="input-group">
+                <input id="banco" name="nombre" form="formBanco" class="form-control" maxlength="100" required placeholder="¿No está tu banco? Escribe su nombre">
+                <button type="submit" form="formBanco" class="btn btn-outline-primary">Agregar banco</button>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div class="col-12">
-          <div class="form-check">
+          <div id="bloque-tarjeta" class="caja-tarjeta">
+            <label for="ultimos4">Últimos 4 dígitos de la tarjeta</label>
+            <input id="ultimos4" th:field="*{ultimos4}" class="form-control" th:errorclass="is-invalid" maxlength="4" inputmode="numeric" autocomplete="off">
+            <div class="invalid-feedback" th:errors="*{ultimos4}"></div>
+            <p class="nota-sens">Solo guardamos los 4 últimos dígitos. Nunca escribas el número completo, el CVV ni la clave en este formulario.</p>
+
+            <div class="fila-monto">
+              <div class="bloque-credito">
+                <label for="diaPago">Día de pago</label>
+                <input id="diaPago" th:field="*{diaPago}" type="number" min="1" max="31" class="form-control" th:errorclass="is-invalid" placeholder="1 a 31">
+                <div class="invalid-feedback" th:errors="*{diaPago}"></div>
+              </div>
+              <div class="bloque-credito">
+                <label for="diaCierre">Día de cierre</label>
+                <input id="diaCierre" th:field="*{diaCierre}" type="number" min="1" max="31" class="form-control" th:errorclass="is-invalid" placeholder="Fin de facturación">
+                <div class="invalid-feedback" th:errors="*{diaCierre}"></div>
+                <p class="ayuda">Día del mes en que cierra tu ciclo de facturación.</p>
+              </div>
+            </div>
+          </div>
+
+          <label for="descripcion">Descripción</label>
+          <input id="descripcion" th:field="*{descripcion}" class="form-control" th:errorclass="is-invalid" maxlength="300">
+          <div class="invalid-feedback" th:errors="*{descripcion}"></div>
+
+          <div class="form-check opcion-monto">
             <input class="form-check-input" type="checkbox" th:field="*{registrarMonto}" id="registrarMonto">
             <label class="form-check-label" for="registrarMonto">Registrar el monto (saldo o línea de crédito)</label>
           </div>
-        </div>
-        <div class="col-12" id="bloque-monto">
-          <div class="row g-3">
-            <div class="col-md-4">
-              <label class="form-label" for="moneda">Moneda</label>
+          <p class="nota-sens">Sirve para ahorros, ingresos de una cuenta monetizada, etc. Cada cambio queda en el historial de montos.</p>
+
+          <div id="bloque-monto" class="fila-monto">
+            <div>
+              <label for="moneda">Moneda</label>
               <select id="moneda" th:field="*{moneda}" class="form-select">
                 <option value="PEN">Soles (S/)</option>
                 <option value="USD">Dólares (US$)</option>
               </select>
             </div>
-            <div class="col-md-8">
-              <label class="form-label" for="monto">Monto</label>
+            <div>
+              <label for="monto">Monto</label>
               <input id="monto" th:field="*{monto}" type="number" step="0.01" min="0" class="form-control" th:errorclass="is-invalid">
               <div class="invalid-feedback" th:errors="*{monto}"></div>
-              <p class="form-text">Cada cambio queda en el historial de montos.</p>
             </div>
           </div>
-        </div>
 
-        <div class="col-12">
-          <label class="form-label" for="indicaciones">Indicaciones para tu heredero <span class="ayuda">(opcional, cifradas)</span></label>
+          <label for="indicaciones">Indicaciones para el heredero (opcional)</label>
           <textarea id="indicaciones" th:field="*{indicaciones}" class="form-control" rows="3" maxlength="1000" th:errorclass="is-invalid"></textarea>
           <div class="invalid-feedback" th:errors="*{indicaciones}"></div>
-          <p class="form-text" id="guia"></p>
-        </div>
+          <p class="nota-sens" id="guia"></p>
+          <p class="nota-sens">Se guardan cifradas y solo se entregan a tus herederos cuando se libere el proceso, nunca antes.</p>
 
-        <div class="col-12">
-          <label class="form-label">¿Quién recibe este activo?</label>
-          <p class="form-text" th:if="${#lists.isEmpty(herederos)}">Aún no designas herederos. <a th:href="@{/herederos/nuevo}">Designa uno</a>.</p>
+          <label>Herederos de este activo</label>
+          <p class="nota-sens" th:if="${#lists.isEmpty(herederos)}">Aún no tienes herederos. <a th:href="@{/herederos/nuevo}">Designa uno</a>.</p>
           <div class="form-check" th:each="h : ${herederos}">
             <input class="form-check-input" type="checkbox" th:field="*{beneficiarios}" th:value="${h.id}">
             <label class="form-check-label" th:for="${#ids.prev('beneficiarios')}" th:text="${h.nombreCompleto} + ' (' + ${h.parentesco} + ')'"></label>
           </div>
-        </div>
-      </div>
-      <button class="btn btn-primary mt-4">Guardar activo</button>
-    </form>
 
-    <form th:if="${idActivo == null}" th:action="@{/activos/banco}" method="post" class="tarjeta mt-3 d-flex gap-2 align-items-end flex-wrap">
-      <div class="flex-grow-1">
-        <label class="form-label" for="banco">Agregar un banco que no está en la lista</label>
-        <input id="banco" name="nombre" class="form-control" maxlength="100" required>
+          <div class="botones-form">
+            <a th:href="@{/activos}" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Guardar</button>
+          </div>
+        </form>
       </div>
-      <button class="btn btn-outline-primary">Agregar banco</button>
-    </form>
+    </section>
   </main>
 </div>
 <script>

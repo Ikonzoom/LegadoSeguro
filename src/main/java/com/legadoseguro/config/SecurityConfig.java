@@ -76,7 +76,7 @@ public class SecurityConfig {
             .logout(l -> l.disable())
             .authorizeHttpRequests(auth -> auth
                 // Público
-                .requestMatchers("/login", "/registro/**", "/recuperar/**", "/sigo-aqui", "/reclamaciones/**", "/terminos",
+                .requestMatchers("/", "/login", "/registro/**", "/recuperar/**", "/sigo-aqui", "/reclamaciones/**", "/terminos",
                         "/portal/ingreso/**", "/validador/ingreso/**", "/asistente/**", "/consulta/**", "/pago/niubiz/**",
                         "/css/**", "/img/**", "/js/**", "/icons/**", "/manifest.webmanifest", "/sw.js", "/push/clave",
                         "/favicon.ico", "/error").permitAll()

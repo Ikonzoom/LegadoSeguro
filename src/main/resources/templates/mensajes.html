@@ -4,88 +4,132 @@
 <body>
 <div class="app">
   <aside th:replace="~{fragments/layout :: sidebar('mensajes')}"></aside>
-  <main class="contenido">
-    <div class="barra">
+  <main class="contenido pg-mensajes">
+    <header class="barra">
       <div>
-        <h1>Mensajes póstumos</h1>
+        <h1>Mensajes y llave</h1>
         <p>Cartas que se guardan cifradas y solo se entregan si se libera tu legado (máximo <span th:text="${maximo}"></span>).</p>
       </div>
-    </div>
-    <div th:replace="~{fragments/layout :: mensajes}"></div>
-    <div class="row g-3">
-      <div class="col-lg-5">
-        <form th:action="@{/mensajes}" method="post" class="tarjeta">
-          <h2>Nuevo mensaje</h2>
-          <label class="form-label" for="titulo">Título</label>
-          <input id="titulo" name="titulo" class="form-control mb-2" maxlength="100" required>
-          <label class="form-label" for="para">Para</label>
-          <select id="para" name="idBeneficiario" class="form-select mb-2">
+    </header>
+
+    <section class="pagina">
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+      <!-- ===== Mensajes póstumos ===== -->
+      <h2 class="subtitulo">Mensajes para tus herederos</h2>
+      <div class="dos-columnas">
+        <form th:action="@{/mensajes}" method="post" class="tarjeta" id="formMensaje">
+          <p class="ayuda">Escribe una carta o graba un audio. Se guarda cifrado y tus herederos lo reciben solo cuando se libere tu legado.</p>
+          <div class="tipo-mensaje" role="radiogroup" aria-label="Tipo de mensaje">
+            <label class="opcion-tipo"><input type="radio" name="tipo" value="TEXTO" checked> ✉ Carta</label>
+            <label class="opcion-tipo"><input type="radio" name="tipo" value="AUDIO"> 🎙 Audio</label>
+          </div>
+          <label for="titulo">Título</label>
+          <input id="titulo" name="titulo" class="form-control" maxlength="100" required placeholder="Por ejemplo: Para mi familia">
+          <label for="para">Para</label>
+          <select id="para" name="idBeneficiario" class="form-select">
             <option value="">Todos mis herederos</option>
             <option th:each="h : ${herederos}" th:value="${h.id}" th:text="${h.nombreCompleto}"></option>
           </select>
-          <label class="form-label" for="contenido">Mensaje</label>
-          <textarea id="contenido" name="contenido" class="form-control mb-3" rows="7" maxlength="5000" required></textarea>
-          <button class="btn btn-primary">Guardar cifrado</button>
-        </form>
-      </div>
-      <div class="col-lg-7">
-        <div class="tarjeta text-secondary" th:if="${#lists.isEmpty(mensajes)}">Aún no escribes mensajes.</div>
-        <div class="tarjeta mb-2" th:each="m : ${mensajes}">
-          <div class="d-flex justify-content-between gap-2">
-            <div>
-              <strong th:text="${m.titulo}"></strong>
-              <div class="small text-secondary" th:text="'Para: ' + (${m.beneficiario} != null ? ${m.beneficiario.nombreCompleto} : 'todos mis herederos') + ' · ' + ${#temporals.format(m.fechaRegistro, 'dd/MM/yyyy')}"></div>
-            </div>
-            <div class="text-nowrap">
-              <a th:href="@{/mensajes(ver=${m.id})}" class="btn btn-sm btn-outline-primary">Leer</a>
-              <form th:action="@{/mensajes/{id}/eliminar(id=${m.id})}" method="post" class="d-inline" onsubmit="return confirm('¿Eliminar el mensaje?')">
-                <button class="btn btn-sm btn-outline-danger">Eliminar</button></form>
-            </div>
+          <div id="bloqueCarta">
+            <label for="contenido">Carta</label>
+            <textarea id="contenido" class="form-control" rows="6" minlength="10" maxlength="5000" required></textarea>
           </div>
-          <p class="mt-2 mb-0" style="white-space:pre-wrap" th:if="${idVer == m.id}" th:text="${contenido}"></p>
-        </div>
-      </div>
-    </div>
+          <div id="bloqueAudio" hidden>
+            <label>Audio <span class="ayuda">(máximo 1 minuto y medio)</span></label>
+            <div class="grabadora">
+              <button type="button" class="btn btn-outline-danger" id="btnGrabar">● Grabar</button>
+              <span id="tiempoGrabacion" class="tiempo" aria-live="polite"></span>
+            </div>
+            <audio id="audioPrevio" controls hidden></audio>
+            <p class="error-form" id="errorAudio" hidden></p>
+          </div>
+          <input type="hidden" name="contenido" id="contenidoFinal">
+          <div class="botones-form">
+            <button type="submit" class="btn btn-primary">Guardar mensaje cifrado</button>
+          </div>
+        </form>
 
-    <!-- ======== Cajas con llave compartida (Shamir) ======== -->
-    <h2 class="h5 fw-bold mt-5">Cajas con llave compartida</h2>
-    <p class="text-secondary">Para un secreto muy importante (la clave de una billetera, por ejemplo). Se cifra <strong>en tu navegador</strong>
-      y la llave se parte entre tus herederos: solo pueden abrirla si se juntan los que elijas. Ni LegadoSeguro puede abrirla.
-      Máximo <span th:text="${maxCajas}"></span> cajas.</p>
-    <div class="row g-3">
-      <div class="col-lg-5">
-        <form id="formCaja" class="tarjeta" th:attr="data-csrf=${_csrf.token},data-csrf-header=${_csrf.headerName}">
-          <label class="form-label" for="cajaTitulo">Título</label>
-          <input id="cajaTitulo" class="form-control mb-2" maxlength="100" required>
-          <label class="form-label" for="cajaSecreto">Secreto</label>
-          <textarea id="cajaSecreto" class="form-control mb-2" rows="3" maxlength="5000" required></textarea>
-          <label class="form-label">Herederos que reciben una parte</label>
-          <div class="form-check" th:each="h : ${herederos}">
-            <input class="form-check-input parte" type="checkbox" th:value="${h.id}" th:id="'p' + ${h.id}" th:attr="data-nombre=${h.nombreCompleto}">
-            <label class="form-check-label" th:for="'p' + ${h.id}" th:text="${h.nombreCompleto}"></label>
+        <div class="tarjeta">
+          <h3 class="titulo-lista">Tus mensajes</h3>
+          <div class="fila-lista" th:each="m : ${mensajes}">
+            <div class="fila-cabeza">
+              <div>
+                <strong th:text="(${m.tipo == 'AUDIO'} ? '🎙 ' : '✉ ') + ${m.titulo}">Título</strong>
+                <span th:text="'Para: ' + (${m.beneficiario} != null ? ${m.beneficiario.nombreCompleto} : 'todos mis herederos') + ' · ' + ${#temporals.format(m.fechaRegistro, 'dd/MM/yyyy')}"></span>
+              </div>
+              <div class="botones-fila">
+                <a th:href="@{/mensajes(ver=${m.id})}" class="accion" title="Leer" aria-label="Leer mensaje"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></a>
+                <form th:action="@{/mensajes/{id}/eliminar(id=${m.id})}" method="post" onsubmit="return confirm('¿Eliminar el mensaje?')">
+                  <button class="accion peligro" title="Eliminar" aria-label="Eliminar mensaje"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg></button>
+                </form>
+              </div>
+            </div>
+            <th:block th:if="${idVer == m.id}">
+              <audio th:if="${#strings.startsWith(contenido, 'data:audio/')}" class="audio-mensaje" controls th:src="${contenido}"></audio>
+              <p class="texto-carta" th:unless="${#strings.startsWith(contenido, 'data:audio/')}" th:text="${contenido}"></p>
+            </th:block>
           </div>
-          <label class="form-label mt-2" for="cajaMinimo">¿Cuántos deben juntarse para abrirla?</label>
-          <input id="cajaMinimo" type="number" min="2" max="10" value="2" class="form-control mb-3">
-          <button class="btn btn-primary">Cifrar y repartir la llave</button>
-          <p class="small text-danger mt-2 mb-0" id="cajaError"></p>
-        </form>
-        <div id="cajaPartes" class="tarjeta mt-3" hidden>
-          <h3 class="h6 fw-bold">Entrega una parte a cada heredero</h3>
-          <p class="small text-danger">Cópialas ahora: no se vuelven a mostrar y LegadoSeguro no las guarda.</p>
-          <ul class="list-unstyled small mb-2"></ul>
-          <a th:href="@{/mensajes}" class="btn btn-sm btn-outline-primary">Listo, ya las entregué</a>
+          <p class="vacio" th:if="${#lists.isEmpty(mensajes)}">Todavía no dejaste mensajes.</p>
         </div>
       </div>
-      <div class="col-lg-7">
-        <div class="tarjeta text-secondary" th:if="${#lists.isEmpty(cajas)}">Aún no tienes cajas cifradas.</div>
-        <div class="tarjeta mb-2 d-flex justify-content-between gap-2" th:each="c : ${cajas}">
-          <div><strong th:text="${c.titulo}"></strong>
-            <div class="small text-secondary" th:text="'Se abre con ' + ${c.minimo} + ' de ' + ${c.total} + ' partes: ' + ${#strings.listJoin(c.herederos, ', ')}"></div></div>
-          <form th:action="@{/mensajes/cajas/{id}/eliminar(id=${c.id})}" method="post" onsubmit="return confirm('¿Eliminar la caja?')">
-            <button class="btn btn-sm btn-outline-danger">Eliminar</button></form>
+
+      <!-- ======== Cajas con llave compartida (Shamir) ======== -->
+      <h2 class="subtitulo">Caja con llave compartida</h2>
+      <div class="dos-columnas">
+        <div>
+          <form id="formCaja" class="tarjeta" th:attr="data-csrf=${_csrf.token},data-csrf-header=${_csrf.headerName}">
+            <p class="ayuda">Guarda un secreto (por ejemplo, la clave de una billetera). <strong>Se cifra en tu navegador</strong> y la llave
+              se parte entre tus herederos: solo pueden abrirla si se juntan los que elijas, y solo cuando se libere tu legado.
+              Ni LegadoSeguro puede abrirla. Máximo <span th:text="${maxCajas}"></span> cajas.</p>
+            <label for="cajaTitulo">Título</label>
+            <input id="cajaTitulo" class="form-control" maxlength="100" required placeholder="Por ejemplo: Clave del gestor de contraseñas">
+            <label for="cajaSecreto">Secreto</label>
+            <textarea id="cajaSecreto" class="form-control" rows="3" maxlength="5000" required autocomplete="off"></textarea>
+            <label>Herederos que recibirán una parte (al menos 2)</label>
+            <div class="form-check" th:each="h : ${herederos}">
+              <input class="form-check-input parte" type="checkbox" th:value="${h.id}" th:id="'p' + ${h.id}" th:attr="data-nombre=${h.nombreCompleto}">
+              <label class="form-check-label" th:for="'p' + ${h.id}" th:text="${h.nombreCompleto}"></label>
+            </div>
+            <p class="vacio" th:if="${#lists.isEmpty(herederos)}">Primero designa herederos.</p>
+            <label for="cajaMinimo">Partes necesarias para abrirla</label>
+            <input id="cajaMinimo" type="number" min="2" max="10" value="2" class="form-control">
+            <div class="botones-form">
+              <button type="submit" class="btn btn-primary">Cifrar y repartir la llave</button>
+            </div>
+            <p class="error-form" id="cajaError"></p>
+          </form>
+          <div id="cajaPartes" class="tarjeta" hidden>
+            <h3>Partes de la llave</h3>
+            <p class="aviso-partes">Copia cada parte y entrégasela a su heredero. <strong>No se volverán a mostrar</strong> y LegadoSeguro no las guarda.</p>
+            <ul></ul>
+            <p class="ayuda">Cuando se libere el legado, los herederos juntan las partes necesarias y abren la caja.</p>
+            <div class="botones-form">
+              <a th:href="@{/mensajes}" class="btn btn-primary">Ya las entregué</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="tarjeta">
+          <h3 class="titulo-lista">Tus cajas</h3>
+          <div class="fila-lista" th:each="c : ${cajas}">
+            <div class="fila-cabeza">
+              <div>
+                <strong th:text="${c.titulo}">Caja</strong>
+                <span th:text="'Se abre con ' + ${c.minimo} + ' de ' + ${c.total} + ' partes · ' + ${#strings.listJoin(c.herederos, ', ')}"></span>
+              </div>
+              <div class="botones-fila">
+                <form th:action="@{/mensajes/cajas/{id}/eliminar(id=${c.id})}" method="post" onsubmit="return confirm('¿Eliminar la caja?')">
+                  <button class="accion peligro" title="Eliminar" aria-label="Eliminar caja"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg></button>
+                </form>
+              </div>
+            </div>
+          </div>
+          <p class="vacio" th:if="${#lists.isEmpty(cajas)}">Todavía no tienes cajas cifradas.</p>
+          <p class="ayuda nota-cifrado">El servidor guarda solo el texto cifrado y una huella de cada parte (SHA-256). La llave y las partes nunca salen de tu navegador.</p>
         </div>
       </div>
-    </div>
+    </section>
   </main>
 </div>
 <script type="module">
@@ -124,6 +168,90 @@
       document.getElementById('cajaPartes').hidden = false;
     } catch (ex) { error.textContent = ex.message; }
   });
+</script>
+<script>
+// Mensaje póstumo: carta o audio grabado con el micrófono (máximo 90 s). El audio viaja como data URL y el servidor lo cifra.
+(() => {
+  const form = document.getElementById('formMensaje');
+  if (!form) return;
+  const carta = document.getElementById('contenido');
+  const final = document.getElementById('contenidoFinal');
+  const bloqueCarta = document.getElementById('bloqueCarta');
+  const bloqueAudio = document.getElementById('bloqueAudio');
+  const btn = document.getElementById('btnGrabar');
+  const tiempo = document.getElementById('tiempoGrabacion');
+  const previo = document.getElementById('audioPrevio');
+  const error = document.getElementById('errorAudio');
+  const MAXIMO = 90;
+  let audio = '', grabadora = null, reloj = null, segundos = 0;
+
+  const tipo = () => form.querySelector('input[name=tipo]:checked').value;
+  const mostrarError = t => { error.textContent = t; error.hidden = !t; };
+
+  form.querySelectorAll('input[name=tipo]').forEach(r => r.addEventListener('change', () => {
+    const esAudio = tipo() === 'AUDIO';
+    bloqueCarta.hidden = esAudio;
+    bloqueAudio.hidden = !esAudio;
+    carta.required = !esAudio;
+    if (!esAudio) detener();
+  }));
+
+  function detener() {
+    clearInterval(reloj);
+    if (grabadora && grabadora.state !== 'inactive') grabadora.stop();
+    grabadora = null;
+    btn.textContent = audio ? '● Grabar de nuevo' : '● Grabar';
+    btn.classList.remove('grabando');
+  }
+
+  btn.addEventListener('click', async () => {
+    if (grabadora) { detener(); return; }
+    mostrarError('');
+    if (!navigator.mediaDevices || !window.MediaRecorder) { mostrarError('Este navegador no permite grabar audio.'); return; }
+    try {
+      const flujo = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const formato = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+      const r = new MediaRecorder(flujo, { mimeType: formato || undefined, audioBitsPerSecond: 32000 });
+      const trozos = [];
+      r.ondataavailable = e => trozos.push(e.data);
+      r.onstop = () => {
+        flujo.getTracks().forEach(t => t.stop());
+        const lector = new FileReader();
+        lector.onload = () => {
+          audio = String(lector.result).replace(/;codecs=[^;,]*/, m => m.toLowerCase());
+          previo.src = audio;
+          previo.hidden = false;
+        };
+        lector.readAsDataURL(new Blob(trozos, { type: r.mimeType }));
+      };
+      audio = '';
+      previo.hidden = true;
+      segundos = 0;
+      tiempo.textContent = '0:00 / 1:30';
+      r.start();
+      grabadora = r;
+      btn.textContent = '■ Detener';
+      btn.classList.add('grabando');
+      reloj = setInterval(() => {
+        segundos++;
+        tiempo.textContent = Math.floor(segundos / 60) + ':' + String(segundos % 60).padStart(2, '0') + ' / 1:30';
+        if (segundos >= MAXIMO) detener();
+      }, 1000);
+    } catch (e) {
+      mostrarError('No se pudo usar el micrófono. Revisa el permiso del navegador.');
+    }
+  });
+
+  form.addEventListener('submit', e => {
+    if (tipo() === 'AUDIO') {
+      if (grabadora) detener();
+      if (!audio) { e.preventDefault(); mostrarError('Graba el audio antes de guardar.'); return; }
+      final.value = audio;
+    } else {
+      final.value = carta.value;
+    }
+  });
+})();
 </script>
 </body>
 </html>

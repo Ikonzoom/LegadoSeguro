@@ -2,38 +2,44 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Comprobante')}"></head>
 <body>
-<div class="ticket">
-  <div class="text-center">
-    <strong>LEGADOSEGURO</strong><br>
-    Proyecto académico UTP<br>
-    R.U.C.: <span th:text="${@environment.getProperty('COMERCIO_RUC')} ?: 'por definir'"></span><br><br>
-    <strong th:text="${pago.serie == 'F001'} ? 'FACTURA ELECTRÓNICA' : 'BOLETA DE VENTA ELECTRÓNICA'"></strong><br>
-    <strong th:text="${numero}"></strong>
+<div class="pg-comprobante">
+  <div class="encabezado no-imprimir">
+    <h1>Comprobante de pago</h1>
+    <p>Imprímelo o guárdalo en PDF desde el navegador.</p>
   </div>
-  <hr>
-  Tipo de transacción: AL CONTADO (TARJETA)<br>
-  Fecha de emisión: <span th:text="${#temporals.format(pago.fechaPago, 'dd/MM/yyyy HH:mm:ss')}"></span><br>
-  Cliente: <span th:text="${pago.serie == 'F001'} ? ${pago.razonSocial} : ${#strings.toUpperCase(pago.suscripcion.usuario.apellidos + ' ' + pago.suscripcion.usuario.nombres)}"></span><br>
-  <span th:text="${pago.serie == 'F001'} ? 'RUC: ' + ${pago.rucCliente} : 'DNI: ' + ${pago.suscripcion.usuario.dni}"></span><br>
-  Pedido: <span th:text="${pago.numeroPedido}"></span><br>
-  Autorización: <span th:text="${pago.codigoAutorizacion}"></span><br>
-  Tarjeta: <span th:text="${pago.marca} + ' ' + ${pago.tarjetaEnmascarada}"></span>
-  <hr>
-  1 SUSCRIPCIÓN PLAN <span th:text="${#strings.toUpperCase(pago.suscripcion.plan.nombre)}"></span> (1 MES)
-  <span class="float-end" th:text="${pago.monto}"></span>
-  <hr>
-  SUB TOTAL <span class="float-end" th:text="${subtotal}"></span><br>
-  IGV (18.00)% <span class="float-end" th:text="${igv}"></span><br>
-  <strong>TOTAL S/ <span class="float-end" th:text="${pago.monto}"></span></strong>
-  <hr>
-  <div class="text-center small">
-    DOCUMENTO DE DEMOSTRACIÓN<br>
-    Ambiente de pruebas: no se cobró dinero real y este documento no tiene validez tributaria.<br>LIMA - Perú
+  <div class="ticket">
+    <div class="text-center">
+      <strong>LEGADOSEGURO</strong><br>
+      Proyecto académico UTP<br>
+      R.U.C.: <span th:text="${@environment.getProperty('COMERCIO_RUC')} ?: 'por definir'"></span><br><br>
+      <strong th:text="${pago.serie == 'F001'} ? 'FACTURA ELECTRÓNICA' : 'BOLETA DE VENTA ELECTRÓNICA'"></strong><br>
+      <strong th:text="${numero}"></strong>
+    </div>
+    <hr>
+    Tipo de transacción: AL CONTADO (TARJETA)<br>
+    Fecha de emisión: <span th:text="${#temporals.format(pago.fechaPago, 'dd/MM/yyyy HH:mm:ss')}"></span><br>
+    Cliente: <span th:text="${pago.serie == 'F001'} ? ${pago.razonSocial} : ${#strings.toUpperCase(pago.suscripcion.usuario.apellidos + ' ' + pago.suscripcion.usuario.nombres)}"></span><br>
+    <span th:text="${pago.serie == 'F001'} ? 'RUC: ' + ${pago.rucCliente} : 'DNI: ' + ${pago.suscripcion.usuario.dni}"></span><br>
+    Pedido: <span th:text="${pago.numeroPedido}"></span><br>
+    Autorización: <span th:text="${pago.codigoAutorizacion}"></span><br>
+    Tarjeta: <span th:text="${pago.marca} + ' ' + ${pago.tarjetaEnmascarada}"></span>
+    <hr>
+    1 SUSCRIPCIÓN PLAN <span th:text="${#strings.toUpperCase(pago.suscripcion.plan.nombre)}"></span> (1 MES)
+    <span class="float-end" th:text="${pago.monto}"></span>
+    <hr>
+    SUB TOTAL <span class="float-end" th:text="${subtotal}"></span><br>
+    IGV (18.00)% <span class="float-end" th:text="${igv}"></span><br>
+    <strong>TOTAL S/ <span class="float-end" th:text="${pago.monto}"></span></strong>
+    <hr>
+    <div class="text-center small">
+      DOCUMENTO DE DEMOSTRACIÓN<br>
+      Ambiente de pruebas: no se cobró dinero real y este documento no tiene validez tributaria.<br>LIMA - Perú
+    </div>
   </div>
-</div>
-<div class="text-center no-imprimir mb-4">
-  <button class="btn btn-primary" onclick="window.print()">Imprimir / guardar PDF</button>
-  <a th:href="@{/suscripcion}" class="btn btn-outline-secondary">Volver</a>
+  <div class="botones no-imprimir">
+    <a th:href="@{/suscripcion}" class="btn btn-outline-secondary">Volver</a>
+    <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir o guardar en PDF</button>
+  </div>
 </div>
 </body>
 </html>

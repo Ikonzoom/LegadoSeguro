@@ -37,6 +37,25 @@ public class PushController {
         return Map.of("mensaje", "Notificaciones activadas en este dispositivo");
     }
 
+    /** Envía una notificación de prueba a los dispositivos activados de quien la pide (propietario o heredero). */
+    @PostMapping({"/notificaciones/push/prueba", "/portal/push/prueba"})
+    public org.springframework.http.ResponseEntity<Map<String, String>> prueba(Principal p) {
+        if (push.clavePublica() == null) {
+            return org.springframework.http.ResponseEntity.status(503)
+                    .body(Map.of("mensaje", "Las notificaciones push no están configuradas en el servidor."));
+        }
+        var usuario = usuarios.findByCorreoIgnoreCase(p.getName()).orElse(null);
+        int dispositivos = usuario != null
+                ? push.aUsuario(usuario, "LegadoSeguro: Prueba de notificación", "¡Listo! Así te avisaremos de la inactividad y de tu legado.", "/dashboard")
+                : push.aHeredero(p.getName(), "LegadoSeguro: Prueba de notificación", "¡Listo! Así te avisaremos cuando se abra o se libere un legado.", "/portal");
+        if (dispositivos == 0) {
+            return org.springframework.http.ResponseEntity.status(409)
+                    .body(Map.of("mensaje", "Primero activa las notificaciones en este dispositivo."));
+        }
+        return org.springframework.http.ResponseEntity.ok(Map.of("mensaje",
+                "Enviamos la prueba a " + dispositivos + (dispositivos == 1 ? " dispositivo." : " dispositivos.")));
+    }
+
     @PostMapping({"/notificaciones/push/quitar", "/portal/push/quitar"})
     public Map<String, String> quitar(@RequestBody Suscripcion s) {
         push.quitar(s.endpoint());

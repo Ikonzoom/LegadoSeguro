@@ -12,17 +12,31 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
   <link rel="stylesheet" th:href="@{/css/app.css}">
+  <link rel="stylesheet" th:href="@{/css/paginas/acceso.css}">
+  <link rel="stylesheet" th:href="@{/css/paginas/propietario.css}">
+  <link rel="stylesheet" th:href="@{/css/paginas/cuenta.css}">
+  <link rel="stylesheet" th:href="@{/css/paginas/portal.css}">
+  <link rel="stylesheet" th:href="@{/css/paginas/admin.css}">
+  <script th:src="@{/js/accesibilidad.js}"></script>
   <script th:src="@{/js/asistente.js}" defer></script>
+  <script th:src="@{/js/contrasena.js}" defer></script>
   <script th:src="@{/js/push.js}" defer></script>
 </head>
 <body>
 
 <!-- Menú lateral del propietario y del administrador -->
 <aside class="sidebar" th:fragment="sidebar(activo)">
-  <a th:href="@{/}" class="marca text-white text-decoration-none">
-    <img th:src="@{/img/logo.svg}" alt=""> <span>LegadoSeguro</span>
-  </a>
+  <div class="marca">
+    <a th:href="@{/}" class="marca-enlace" aria-label="LegadoSeguro, ir al inicio">
+      <img th:src="@{/img/logo.svg}" alt=""> <span>LegadoSeguro</span>
+    </a>
+    <button type="button" class="hamburguesa" aria-controls="menu-principal" aria-label="Abrir menú"
+            onclick="this.closest('.sidebar').classList.toggle('abierto')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
 
+  <div class="menu" id="menu-principal">
   <nav aria-label="Menú principal">
     <th:block sec:authorize="hasRole('PROPIETARIO')">
       <a th:href="@{/dashboard}" th:classappend="${activo == 'dashboard'} ? 'activo'">Dashboard</a>
@@ -53,20 +67,24 @@
   <div class="usuario" th:if="${usuarioActual != null}">
     <div class="avatar" th:text="${#strings.substring(usuarioActual.nombres,0,1) + #strings.substring(usuarioActual.apellidos,0,1)}">KP</div>
     <div class="datos">
-      <a th:href="@{/perfil}" class="text-white fw-bold text-decoration-none" th:text="${usuarioActual.nombres + ' ' + usuarioActual.apellidos}">Nombre</a>
+      <a th:href="@{/perfil}" class="nombre-usuario" th:text="${usuarioActual.nombres + ' ' + usuarioActual.apellidos}">Nombre</a>
       <small th:text="${#strings.capitalize(#strings.toLowerCase(usuarioActual.rol))}">Rol</small>
       <form th:action="@{/logout}" method="post">
         <button type="submit">Cerrar sesión</button>
       </form>
     </div>
   </div>
+  </div>
 </aside>
 
 <!-- Panel azul de las pantallas de acceso -->
 <section class="panel-azul" th:fragment="panelAzul(titulo, lema)">
-  <img class="escudo" th:src="@{/img/logo.svg}" alt="">
-  <h1 th:text="${titulo}">LegadoSeguro</h1>
+  <a class="marca-enlace" th:href="@{/}" aria-label="LegadoSeguro, ir a la página de inicio">
+    <img class="escudo" th:src="@{/img/logo.svg}" alt="">
+    <h1 th:text="${titulo}">LegadoSeguro</h1>
+  </a>
   <p class="lema" th:text="${lema}"></p>
+  <a class="volver-inicio" th:href="@{/}">← Volver al inicio</a>
   <ul class="beneficios">
     <li>Verificación de identidad en 3 capas</li>
     <li>Cumple el marco legal peruano vigente</li>
@@ -85,10 +103,28 @@
   </div>
 </div>
 
+<!-- Tarjeta «Notificaciones y app» (igual que en la versión web): activar, enviar prueba, desactivar e instalar.
+     La maneja static/js/push.js; ruta = /notificaciones/push (propietario) o /portal/push (heredero). -->
+<section th:fragment="avisos(ruta, texto)" class="avisos" data-avisos aria-labelledby="titulo-avisos"
+         th:attr="data-push=${ruta},data-csrf=${_csrf.token},data-csrf-header=${_csrf.headerName}">
+  <div class="texto">
+    <strong id="titulo-avisos">🔔 Notificaciones y app</strong>
+    <span class="descripcion-avisos" th:text="${texto}">Recibe los avisos en este dispositivo, además del correo.</span>
+    <span class="aviso-push" aria-live="polite"></span>
+  </div>
+  <div class="botones">
+    <button type="button" class="sec instalar" hidden>Instalar app</button>
+    <button type="button" class="sec probar" hidden>Enviar prueba</button>
+    <button type="button" class="sec desactivar" hidden>Desactivar</button>
+    <button type="button" class="pri activar" hidden>Activar notificaciones</button>
+  </div>
+</section>
+
 <!-- Barra superior de los portales del heredero y del validador -->
 <header class="barra-portal" th:fragment="barraPortal(titulo, salir)">
   <div class="d-flex align-items-center gap-2">
-    <img th:src="@{/img/logo.svg}" alt="" style="width:30px"> <strong>LegadoSeguro</strong>
+    <a th:href="@{/}" class="d-flex align-items-center gap-2 text-white text-decoration-none" aria-label="LegadoSeguro, ir al inicio">
+      <img th:src="@{/img/logo.svg}" alt="" style="width:30px"> <strong>LegadoSeguro</strong></a>
     <span class="ms-2 opacity-75" th:text="${titulo}">Portal</span>
   </div>
   <form th:if="${salir}" th:action="@{/logout}" method="post"><button class="btn btn-sm btn-outline-light">Salir</button></form>

@@ -4,84 +4,137 @@
 <body>
 <div class="app">
   <aside th:replace="~{fragments/layout :: sidebar('reglas')}"></aside>
-  <main class="contenido">
-    <div class="barra">
+  <main class="contenido pg-reglas">
+    <header class="barra">
       <div>
-        <h1>Regla de liberación</h1>
+        <h1>Reglas de Liberación</h1>
         <p>Cuándo y cómo se entrega tu legado si dejas de entrar.</p>
       </div>
-      <span class="insignia" th:classappend="${activa} ? 'ok' : 'alerta'" th:text="${activa} ? 'Regla activa' : 'Sin regla'"></span>
-    </div>
-    <div th:replace="~{fragments/layout :: mensajes}"></div>
+      <div><span class="insignia" th:classappend="${activa} ? 'ok' : 'alerta'" th:text="${activa} ? 'Regla activa' : 'Sin regla'"></span></div>
+    </header>
 
-    <div class="row g-3">
-      <div class="col-lg-7">
-        <form th:action="@{/reglas}" th:object="${form}" method="post" class="tarjeta" novalidate>
-          <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
-            <p class="mb-0" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
-          </div>
-          <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label" for="diasInactividad">Días de inactividad</label>
-              <input id="diasInactividad" th:field="*{diasInactividad}" type="number" min="7" max="3650" class="form-control" th:errorclass="is-invalid">
-              <div class="invalid-feedback" th:errors="*{diasInactividad}"></div>
-              <p class="form-text">Entre 7 y 3650. Sugerencia: <strong th:text="${sugerencia.dias}"></strong> días
-                <span th:if="${sugerencia.suficiente}" th:text="'(sueles volver cada ' + ${sugerencia.intervaloTipico} + ' días)'"></span>
-                <span th:unless="${sugerencia.suficiente}">(aún no hay suficientes ingresos para calcularla)</span>.</p>
+    <section class="pagina">
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+      <div class="rejilla">
+        <div class="columna">
+          <form th:action="@{/reglas}" th:object="${form}" method="post" class="tarjeta" novalidate>
+            <h2 class="titulo">Configuración de tu regla</h2>
+            <p class="ayuda">Define cuándo y cómo se debe iniciar el proceso de liberación de tu legado.</p>
+
+            <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+              <p class="mb-0" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
             </div>
-            <div class="col-md-6">
-              <label class="form-label" for="diasGracia">Días de gracia tras la alerta</label>
-              <input id="diasGracia" th:field="*{diasGracia}" type="number" min="1" max="60" class="form-control" th:errorclass="is-invalid">
-              <div class="invalid-feedback" th:errors="*{diasGracia}"></div>
-              <p class="form-text">Tiempo para responder al correo «¿sigues ahí?».</p>
+
+            <label for="diasInactividad">Días de inactividad antes de iniciar el proceso</label>
+            <p class="ayuda">Tiempo sin actividad tras el cual el sistema te enviará una alerta de verificación. Entre 7 y 3650.</p>
+            <div class="input-group">
+              <input id="diasInactividad" th:field="*{diasInactividad}" type="number" min="7" max="3650" step="1" class="form-control" th:errorclass="is-invalid">
+              <span class="input-group-text">días</span>
             </div>
-            <div class="col-md-6">
-              <label class="form-label" for="minConfirmaciones">Herederos que deben confirmar</label>
-              <input id="minConfirmaciones" th:field="*{minConfirmaciones}" type="number" min="1" th:max="${maxConfirmaciones}" class="form-control" th:errorclass="is-invalid">
-              <div class="invalid-feedback" th:errors="*{minConfirmaciones}"></div>
-              <p class="form-text" th:text="'Máximo ' + ${maxConfirmaciones} + ' según tus herederos y tu plan.'"></p>
+            <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('diasInactividad')}" th:errors="*{diasInactividad}"></div>
+
+            <div class="sugerencia">
+              <div>
+                <strong th:text="'Sugerencia para ti: ' + ${sugerencia.dias} + ' días'">Sugerencia</strong>
+                <span class="ayuda" th:if="${sugerencia.suficiente}"
+                      th:text="'Normalmente pasas hasta ' + ${sugerencia.intervaloTipico} + ' días entre un ingreso y otro. Este plazo deja un margen para no recibir alertas innecesarias.'"></span>
+                <span class="ayuda" th:unless="${sugerencia.suficiente}">Todavía no hay suficiente historial de ingresos, así que te proponemos el plazo más habitual.</span>
+              </div>
+              <button type="button" class="atajo" th:if="${form.diasInactividad != sugerencia.dias}" th:data-dias="${sugerencia.dias}"
+                      onclick="document.getElementById('diasInactividad').value = this.dataset.dias"
+                      th:text="'Usar ' + ${sugerencia.dias} + ' días'">Usar</button>
             </div>
-            <div class="col-md-6">
-              <label class="form-label" for="diasPeriodoEspera">Espera final antes de liberar</label>
-              <select id="diasPeriodoEspera" th:field="*{diasPeriodoEspera}" class="form-select">
-                <option th:each="e : ${esperas}" th:value="${e}" th:text="${e} + ' días'"></option>
-              </select>
-              <p class="form-text">Tu último margen para cancelar el proceso.</p>
-            </div>
-            <div class="col-12">
-              <div class="form-check">
-                <input class="form-check-input" type="checkbox" th:field="*{requiereValidador}" id="requiereValidador">
-                <label class="form-check-label" for="requiereValidador">Exigir la aprobación de un validador externo para los activos financieros</label>
+
+            <div class="dos-columnas">
+              <div>
+                <label for="minConfirmaciones">Confirmaciones mínimas</label>
+                <p class="ayuda" th:text="'Herederos que deben confirmar (máximo ' + ${maxConfirmaciones} + ' según tus herederos y tu plan).'">Herederos que deben confirmar.</p>
+                <input id="minConfirmaciones" th:field="*{minConfirmaciones}" type="number" min="1" th:max="${maxConfirmaciones}" class="form-control" th:errorclass="is-invalid">
+                <div class="invalid-feedback" th:errors="*{minConfirmaciones}"></div>
+              </div>
+              <div>
+                <label for="diasPeriodoEspera">Período de espera final</label>
+                <p class="ayuda">Margen antes de liberar los activos.</p>
+                <select id="diasPeriodoEspera" th:field="*{diasPeriodoEspera}" class="form-select">
+                  <option th:each="e : ${esperas}" th:value="${e}" th:text="${e} + ' días'"></option>
+                </select>
               </div>
             </div>
-          </div>
-          <button class="btn btn-primary mt-4">Guardar regla</button>
-        </form>
-      </div>
-      <div class="col-lg-5">
-        <form th:action="@{/reglas/validador}" method="post" class="tarjeta mb-3">
-          <h2>Validador externo</h2>
-          <p class="form-text">Persona de confianza (un notario, un amigo) que aprueba la entrega de los activos financieros.</p>
-          <label class="form-label" for="vNombres">Nombre</label>
-          <input id="vNombres" name="nombres" class="form-control mb-2" th:value="${validador?.nombres}" required>
-          <label class="form-label" for="vCorreo">Correo</label>
-          <input id="vCorreo" name="correo" type="email" class="form-control mb-2" th:value="${validador?.correo}" required>
-          <label class="form-label" for="vTelefono">Celular <span class="ayuda">(opcional)</span></label>
-          <input id="vTelefono" name="telefono" class="form-control mb-3" th:value="${validador?.telefono}" maxlength="9">
-          <button class="btn btn-outline-primary">Guardar validador</button>
-        </form>
-        <div class="tarjeta">
-          <h2>¿Cómo funciona?</h2>
-          <ol class="small mb-0 ps-3">
-            <li>Si pasan los días de inactividad, te enviamos una alerta «¿sigues ahí?».</li>
-            <li>Si no respondes en los días de gracia, se abre el proceso y se avisa a tus herederos.</li>
-            <li>Tus herederos validan su identidad (correo, DNI y foto) y confirman.</li>
-            <li>Empieza la espera final; puedes cancelar en cualquier momento.</li>
-            <li>Se liberan tus activos. Los financieros solo con orientación legal.</li>
-          </ol>
+
+            <label for="diasGracia">Días de gracia después de la alerta</label>
+            <p class="ayuda">Al cumplirse los días de inactividad te enviamos un correo «¿sigues ahí?». Tienes este plazo para entrar; si no entras, se avisa a tus herederos.</p>
+            <div class="input-group">
+              <input id="diasGracia" th:field="*{diasGracia}" type="number" min="1" max="60" step="1" class="form-control" th:errorclass="is-invalid">
+              <span class="input-group-text">días</span>
+            </div>
+            <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('diasGracia')}" th:errors="*{diasGracia}"></div>
+
+            <div class="form-check form-switch interruptor">
+              <input class="form-check-input" type="checkbox" role="switch" th:field="*{requiereValidador}" id="requiereValidador">
+              <label class="form-check-label" for="requiereValidador">
+                <strong>Requerir validador externo para activos financieros</strong>
+                <span class="ayuda">Una persona de confianza deberá aprobar antes de liberar activos financieros.</span>
+              </label>
+            </div>
+
+            <div class="botones-form">
+              <button type="submit" class="btn btn-primary">Guardar cambios</button>
+            </div>
+          </form>
+
+          <form th:action="@{/reglas/validador}" method="post" class="tarjeta">
+            <fieldset class="validador">
+              <legend>Tu validador externo</legend>
+              <p class="ayuda">Por ejemplo, tu abogado, notario o un familiar de confianza que no sea heredero. Cuando se libere tu legado,
+                recibirá un correo y entrará a su propio portal con un código para aprobar o rechazar la entrega de tus activos financieros.</p>
+              <label for="vNombres">Nombre completo</label>
+              <input id="vNombres" name="nombres" class="form-control" th:value="${validador?.nombres}" required>
+              <label for="vCorreo">Correo</label>
+              <input id="vCorreo" name="correo" type="email" class="form-control" th:value="${validador?.correo}" required>
+              <label for="vTelefono">Teléfono (opcional)</label>
+              <input id="vTelefono" name="telefono" class="form-control" th:value="${validador?.telefono}" maxlength="9" inputmode="numeric">
+            </fieldset>
+            <div class="botones-form">
+              <button type="submit" class="btn btn-outline-primary">Guardar validador</button>
+            </div>
+          </form>
         </div>
+
+        <aside class="tarjeta">
+          <h2 class="titulo">Así funcionará tu regla</h2>
+          <ol class="pasos">
+            <li>
+              <span class="num">1</span>
+              <div><strong>Monitoreo continuo</strong><span>El sistema revisa tu actividad a diario.</span></div>
+            </li>
+            <li>
+              <span class="num">2</span>
+              <div><strong>Alerta de verificación</strong><span th:text="'Si pasan ' + ${form.diasInactividad} + ' días sin actividad, te enviamos un correo y tienes ' + ${form.diasGracia} + ' días para entrar.'">Alerta</span></div>
+            </li>
+            <li>
+              <span class="num">3</span>
+              <div><strong>Aviso a herederos</strong><span>Si no entras en ese plazo, se abre el proceso y se les avisa.</span></div>
+            </li>
+            <li>
+              <span class="num">4</span>
+              <div><strong th:text="${form.minConfirmaciones} + ' de ' + ${maxConfirmaciones} + ' deben confirmar'">Confirmaciones</strong><span>Con correo, DNI y verificación facial.</span></div>
+            </li>
+            <li>
+              <span class="num naranja">5</span>
+              <div><strong th:text="'Espera de ' + ${form.diasPeriodoEspera} + ' días'">Espera</strong><span>Puedes cancelar todo si reapareces.</span></div>
+            </li>
+            <li>
+              <span class="num verde">6</span>
+              <div>
+                <strong>Liberación diferenciada</strong>
+                <span th:text="'Activos digitales: entrega directa. Financieros: ' + (${form.requiereValidador} ? 'aprobación del validador y orientación legal.' : 'orientación legal.')">Liberación</span>
+              </div>
+            </li>
+          </ol>
+        </aside>
       </div>
-    </div>
+    </section>
   </main>
 </div>
 </body>

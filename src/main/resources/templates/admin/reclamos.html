@@ -4,30 +4,61 @@
 <body>
 <div class="app">
   <aside th:replace="~{fragments/layout :: sidebar('reclamos')}"></aside>
-  <main class="contenido">
-    <div class="barra"><div><h1>Libro de reclamaciones</h1><p>Plazo legal: 15 días hábiles desde el registro.</p></div></div>
-    <div th:replace="~{fragments/layout :: mensajes}"></div>
-    <div class="tarjeta text-secondary" th:if="${#lists.isEmpty(reclamos)}">No hay reclamos.</div>
-    <div class="tarjeta mb-3" th:each="r : ${reclamos}" th:with="limite=${servicio.fechaLimite(r.fechaRegistro)}">
-      <div class="d-flex justify-content-between flex-wrap gap-2">
-        <div>
-          <h2 class="mb-1" th:text="${r.codigo} + ' · ' + ${r.tipo}"></h2>
-          <p class="small mb-1" th:text="${r.nombres} + ' ' + ${r.apellidos} + ' (' + ${r.tipoDocumento} + ' ' + ${r.documento} + ') · ' + ${r.correo}"></p>
-          <p class="small text-secondary mb-0" th:text="'Registrado el ' + ${#temporals.format(r.fechaRegistro, 'dd/MM/yyyy')} + ' · responder hasta el ' + ${#temporals.format(limite, 'dd/MM/yyyy')}"></p>
-        </div>
-        <span class="insignia" th:classappend="${r.estado == 'RESUELTO'} ? 'ok' : 'alerta'" th:text="${r.estado}"></span>
+  <main class="contenido pg-admin pg-admin-reclamos">
+    <header class="barra">
+      <div><h1>Libro de reclamaciones</h1><p>Plazo legal: 15 días hábiles desde el registro.</p></div>
+    </header>
+    <section class="pagina">
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
+      <div class="tarjeta">
+        <p class="nota-tipos">Hojas registradas desde la página pública. Hay que responder dentro de los 15 días hábiles siguientes al registro; la respuesta se envía al correo del consumidor y queda en la auditoría.</p>
+        <table class="tabla">
+          <thead><tr><th>Código</th><th>Tipo</th><th>Consumidor</th><th>Registrado</th><th>Responder hasta</th><th>Estado</th></tr></thead>
+          <tbody>
+            <th:block th:each="r : ${reclamos}" th:with="limite=${servicio.fechaLimite(r.fechaRegistro)}">
+              <tr class="con-extra">
+                <td class="nombre" data-label="Código" th:text="${r.codigo}"></td>
+                <td data-label="Tipo" th:text="${r.tipo == 'RECLAMO'} ? 'Reclamo' : (${r.tipo == 'QUEJA'} ? 'Queja' : ${r.tipo})"></td>
+                <td data-label="Consumidor"><span th:text="${r.nombres} + ' ' + ${r.apellidos}"></span>
+                  <span class="correo-chico" th:text="${r.correo}"></span></td>
+                <td class="fecha" data-label="Registrado" th:text="${#temporals.format(r.fechaRegistro, 'dd/MM/yyyy HH:mm')}"></td>
+                <td class="fecha" data-label="Responder hasta" th:text="${r.estado == 'RESUELTO'} ? '—' : ${#temporals.format(limite, 'dd/MM/yyyy')}"></td>
+                <td data-label="Estado"><span class="estado-pago" th:classappend="${r.estado == 'RESUELTO'} ? 'ok' : ''"
+                      th:text="${r.estado == 'EN_PROCESO'} ? 'EN PROCESO' : ${r.estado}"></span></td>
+              </tr>
+              <tr class="fila-extra">
+                <td colspan="6">
+                  <details class="desplegable" th:open="${r.estado != 'RESUELTO'}">
+                    <summary th:text="${r.estado == 'RESUELTO'} ? 'Ver la hoja' : 'Atender'">Ver la hoja</summary>
+                    <div class="panel-fila">
+                      <dl class="detalle-reclamo">
+                        <div><dt>Consumidor</dt><dd th:text="${r.nombres} + ' ' + ${r.apellidos} + ' · ' + ${r.tipoDocumento} + ' ' + ${r.documento} + ' · ' + ${r.correo}"></dd></div>
+                        <div><dt>Registrado</dt><dd th:text="'Registrado el ' + ${#temporals.format(r.fechaRegistro, 'dd/MM/yyyy')} + ' · responder hasta el ' + ${#temporals.format(limite, 'dd/MM/yyyy')}"></dd></div>
+                        <div><dt>Detalle</dt><dd class="texto-largo" th:text="${r.detalle}"></dd></div>
+                        <div><dt>Pedido del consumidor</dt><dd class="texto-largo" th:text="${r.pedido}"></dd></div>
+                        <div th:if="${r.respuesta}"><dt>Respuesta</dt><dd class="texto-largo" th:text="${r.respuesta}"></dd></div>
+                      </dl>
+                      <th:block th:if="${r.estado != 'RESUELTO'}">
+                        <form th:action="@{/admin/reclamos/{id}/respuesta(id=${r.id})}" method="post" th:id="'responder' + ${r.id}">
+                          <label class="form-label" th:for="'respuesta' + ${r.id}">Respuesta al consumidor (se envía a su correo)</label>
+                          <textarea th:id="'respuesta' + ${r.id}" name="respuesta" class="form-control" rows="3" minlength="10" maxlength="2000" placeholder="Respuesta al consumidor" required></textarea>
+                        </form>
+                        <div class="botones-form">
+                          <form th:if="${r.estado == 'REGISTRADO'}" th:action="@{/admin/reclamos/{id}/en-proceso(id=${r.id})}" method="post">
+                            <button type="submit" class="btn btn-outline-secondary">Marcar en proceso</button></form>
+                          <button type="submit" class="btn btn-primary" th:form="'responder' + ${r.id}">Responder y cerrar</button>
+                        </div>
+                      </th:block>
+                    </div>
+                  </details>
+                </td>
+              </tr>
+            </th:block>
+            <tr th:if="${#lists.isEmpty(reclamos)}"><td colspan="6" class="vacio">No hay hojas de reclamación.</td></tr>
+          </tbody>
+        </table>
       </div>
-      <p class="mt-2 mb-1"><strong>Detalle:</strong> <span th:text="${r.detalle}"></span></p>
-      <p class="mb-2"><strong>Pedido:</strong> <span th:text="${r.pedido}"></span></p>
-      <p class="mb-0" th:if="${r.respuesta}"><strong>Respuesta:</strong> <span th:text="${r.respuesta}"></span></p>
-      <div th:if="${r.estado != 'RESUELTO'}" class="mt-2">
-        <form th:if="${r.estado == 'REGISTRADO'}" th:action="@{/admin/reclamos/{id}/en-proceso(id=${r.id})}" method="post" class="mb-2">
-          <button class="btn btn-sm btn-outline-secondary">Marcar en proceso</button></form>
-        <form th:action="@{/admin/reclamos/{id}/respuesta(id=${r.id})}" method="post">
-          <textarea name="respuesta" class="form-control mb-2" rows="2" minlength="10" maxlength="2000" placeholder="Respuesta al consumidor" required></textarea>
-          <button class="btn btn-sm btn-primary">Responder</button></form>
-      </div>
-    </div>
+    </section>
   </main>
 </div>
 </body>

@@ -2,19 +2,24 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Recuperar contraseña')}"></head>
 <body>
-<div class="acceso">
-  <section th:replace="~{fragments/layout :: panelAzul('LegadoSeguro', 'Tu legado digital, entregado a quien tú decidas, solo cuando realmente lo necesites — y sin saltarte la ley.')}"></section>
+<div class="acceso pg-acceso pg-recuperar">
+  <section th:replace="~{fragments/layout :: panelAzul('LegadoSeguro', 'Recupera el acceso a tu cuenta. Te enviaremos un código a tu correo para elegir una contraseña nueva.')}"></section>
   <section class="panel-form">
-    <div style="width:100%;max-width:500px">
-      <h2>Recupera tu contraseña</h2>
-      <p class="subtitulo">Te enviaremos un código a tu correo</p>
+    <div class="formulario">
+      <h2>¿Olvidaste tu contraseña?</h2>
+      <p class="subtitulo">Escribe el correo de tu cuenta</p>
       <div th:replace="~{fragments/layout :: mensajes}"></div>
       <form th:action="@{/recuperar}" method="post">
-        <label for="correo" class="form-label">Correo electrónico</label>
-        <input id="correo" name="correo" type="email" class="form-control mb-4" required autofocus>
+        <div class="campo">
+          <label for="correo">Correo electrónico</label>
+          <input id="correo" name="correo" type="email" class="form-control" required autofocus>
+        </div>
         <button class="btn btn-primary boton-grande">Enviar código</button>
       </form>
-      <p class="enlace mt-4"><a th:href="@{/login}">← Volver a iniciar sesión</a></p>
+
+      <hr>
+
+      <p class="enlace"><a th:href="@{/login}"><strong>Volver a iniciar sesión</strong></a></p>
     </div>
   </section>
 </div>

@@ -4,21 +4,29 @@
 <body>
 <div class="app">
   <aside th:replace="~{fragments/layout :: sidebar('historial')}"></aside>
-  <main class="contenido">
-    <div class="barra"><div><h1>Historial</h1><p>Tus últimas 100 acciones, con fecha e IP.</p></div></div>
-    <div class="tabla table-responsive">
-      <table class="table align-middle">
-        <thead><tr><th>Fecha</th><th>Acción</th><th>Detalle</th><th>IP</th></tr></thead>
-        <tbody>
-          <tr th:each="f : ${filas}">
-            <td class="text-nowrap" th:text="${#temporals.format(f.fecha, 'dd/MM/yyyy HH:mm')}"></td>
-            <td th:text="${f.accion}"></td>
-            <td th:text="${f.detalle} ?: '—'"></td>
-            <td th:text="${f.ip} ?: '—'"></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+  <main class="contenido pg-historial">
+    <header class="barra">
+      <div>
+        <h1>Mi Historial</h1>
+        <p>Tus últimas 100 acciones, con fecha e IP.</p>
+      </div>
+    </header>
+    <section class="pagina">
+      <div class="tarjeta">
+        <table class="tabla">
+          <thead><tr><th>Fecha</th><th>Acción</th><th>Detalle</th><th>IP</th></tr></thead>
+          <tbody>
+            <tr th:each="f : ${filas}">
+              <td data-label="Fecha" class="fecha" th:text="${#temporals.format(f.fecha, 'dd/MM/yyyy HH:mm')}"></td>
+              <td data-label="Acción" class="nombre" th:text="${f.accion}"></td>
+              <td data-label="Detalle" th:text="${f.detalle} ?: '—'"></td>
+              <td data-label="IP" class="ip" th:text="${f.ip} ?: '—'"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(filas)}"><td colspan="4" class="vacio">Todavía no hay registros.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </main>
 </div>
 </body>

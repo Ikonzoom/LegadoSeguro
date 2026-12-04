@@ -1,0 +1,268 @@
+/* Estilos de las pantallas: portal (cada regla va bajo la clase .pg-<pantalla>) */
+/* .pg-ingreso-portal: ingreso del heredero y del validador
+   .pg-portal: espacio del heredero (solicitudes, lo que recibe, documentos, reporte)
+   .pg-validador: solicitudes del validador externo */
+
+/* ===== Ingreso con código (heredero y validador) ===== */
+.pg-ingreso-portal { max-width: none; display: flex; justify-content: center; padding: 48px 16px; }
+.pg-ingreso-portal .caja-ingreso {
+  width: 100%; max-width: 440px; background: var(--bg-card); border-radius: 16px;
+  box-shadow: 0 6px 24px rgba(15, 35, 80, 0.12); padding: 36px;
+}
+.pg-ingreso-portal h1 { margin: 0 0 8px; font-size: var(--fs-xl); font-weight: 700; }
+.pg-ingreso-portal .sub { margin: 0 0 8px; color: var(--tx-suave); font-size: var(--fs-sm); }
+.pg-ingreso-portal .alert { margin: 16px 0 0; }
+.pg-ingreso-portal label { display: block; margin: 24px 0 8px; font-weight: 700; font-size: var(--fs-label); }
+.pg-ingreso-portal .campo {
+  width: 100%; height: 48px; padding: 0 14px; background: var(--bg-suave); border: 1px solid var(--borde);
+  border-radius: 8px; font-size: var(--fs-base); color: var(--tx);
+}
+.pg-ingreso-portal .campo:focus { outline: 2px solid var(--azul-tx); background: var(--bg-card); }
+.pg-ingreso-portal .boton {
+  width: 100%; height: 52px; margin-top: 24px; background: #1A4E8A; color: #fff; font-size: var(--fs-md);
+  font-weight: 600; border: none; border-radius: 8px; cursor: pointer;
+}
+.pg-ingreso-portal .boton:hover { background: #163F70; }
+.pg-ingreso-portal .boton.secundario { height: 46px; margin-top: 14px; background: var(--bg-card); color: var(--azul-tx); border: 1px solid var(--borde); font-size: var(--fs-base); }
+.pg-ingreso-portal .boton.secundario:hover { background: var(--bg-suave); }
+.pg-ingreso-portal .paso-codigo { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--borde); }
+.pg-ingreso-portal .paso-codigo .nota-spam { margin-top: 0; }
+.pg-ingreso-portal .enlace { margin: 20px 0 0; text-align: center; font-size: var(--fs-sm); }
+.pg-ingreso-portal .enlace a { color: var(--azul-tx); }
+
+/* ===== Común a los portales del heredero y del validador ===== */
+.pg-portal, .pg-validador { max-width: 852px; padding-top: 40px; }
+.pg-portal .saludo, .pg-validador .saludo { margin-bottom: 20px; }
+.pg-portal .saludo h1, .pg-validador .saludo h1 { margin: 0 0 4px; font-size: var(--fs-xl); font-weight: 700; }
+.pg-portal .sub, .pg-validador .sub { margin: 0; color: var(--tx-suave); font-size: var(--fs-sm); }
+.pg-portal .vacio, .pg-validador .vacio { color: var(--tx-suave); text-align: center; padding: 16px 0; }
+.pg-portal .nota, .pg-validador .nota { color: var(--tx-suave); font-size: var(--fs-help); line-height: 1.45; margin: 10px 0 0; }
+.pg-portal .tipo, .pg-validador .tipo { display: block; color: var(--tx-suave); font-size: var(--fs-sm); }
+
+.pg-portal .aviso-naranja, .pg-validador .aviso-naranja {
+  background: var(--bg-aviso); border: 1px solid var(--borde); border-radius: 12px; padding: 18px 22px;
+  margin-bottom: 24px; color: var(--tx-aviso);
+}
+.pg-portal .aviso-naranja strong, .pg-portal .aviso-naranja span,
+.pg-validador .aviso-naranja strong, .pg-validador .aviso-naranja span { display: block; }
+
+.pg-portal .lista, .pg-validador .lista {
+  background: var(--bg-card); border: 1px solid var(--borde); border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(15, 35, 80, 0.06); padding: 24px 28px; margin: 0 0 20px;
+}
+.pg-portal .lista-cabecera, .pg-validador .lista-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.pg-portal .lista-cabecera h3, .pg-validador .lista-cabecera h2 { margin: 0 0 4px; font-size: var(--fs-md); font-weight: 700; }
+
+.pg-portal .boton, .pg-validador .boton {
+  width: 100%; height: 52px; margin-top: 16px; background: #1A4E8A; color: #fff; font-size: var(--fs-md);
+  font-weight: 600; border: none; border-radius: 8px; cursor: pointer;
+}
+.pg-portal .boton:hover:not(:disabled), .pg-validador .boton:hover:not(:disabled) { background: #163F70; }
+.pg-portal .boton:disabled, .pg-validador .boton:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* ===== Espacio del heredero ===== */
+.pg-portal .titulo-seccion { margin: 32px 0 16px; font-size: var(--fs-lg); font-weight: 700; }
+
+/* Notificaciones (mismo aspecto que el componente de avisos) */
+.pg-portal .avisos .texto { display: flex; flex-direction: column; gap: 2px; flex: 1 1 320px; }
+.pg-portal .avisos .texto span { font-size: var(--fs-sm); color: var(--tx-suave); }
+.pg-portal .avisos .aviso-push:empty { display: none; }
+.pg-portal .avisos .aviso-push { color: var(--lg-exito); font-weight: 600; }
+.pg-portal .avisos button { padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: var(--fs-sm); cursor: pointer; }
+.pg-portal .avisos .pri { background: #1A4E8A; color: #fff; border: none; }
+
+/* Tarjeta de cada solicitud de liberación */
+.pg-portal .tarjeta-solicitud {
+  background: var(--bg-card); border: 1px solid var(--borde); border-radius: 16px;
+  box-shadow: 0 6px 24px rgba(15, 35, 80, 0.1); padding: 32px; margin-bottom: 28px;
+}
+.pg-portal .tarjeta-solicitud .aviso {
+  background: var(--bg-aviso); border: 1px solid var(--borde); border-radius: 12px; padding: 18px 22px; margin-bottom: 20px;
+}
+.pg-portal .aviso-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.pg-portal .tarjeta-solicitud .aviso h3 { margin: 0; font-size: var(--fs-md); font-weight: 700; color: var(--tx-aviso); }
+.pg-portal .tarjeta-solicitud .aviso p { margin: 0; color: var(--tx-2); line-height: 1.5; }
+.pg-portal .tarjeta-solicitud .aviso .detalle { margin-top: 6px; font-size: var(--fs-sm); color: var(--tx-suave); }
+
+/* Pasos de verificación (reemplazan el estilo global de .paso) */
+.pg-portal .paso {
+  display: flex; align-items: flex-start; gap: 16px; padding: 18px 22px; margin-bottom: 14px;
+  border-radius: 12px; border: 1px solid var(--borde);
+}
+.pg-portal .paso:last-child { border-bottom: 1px solid var(--borde); }
+.pg-portal .paso.hecho { background: var(--bg-exito); align-items: center; }
+.pg-portal .paso.activo { border: 2px solid var(--azul-tx); }
+.pg-portal .paso.pendiente { background: var(--bg-suave); color: #9CA3AF; }
+.pg-portal .paso.pendiente .paso-texto > span { color: #9CA3AF; }
+.pg-portal .circulo {
+  width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; background: #1A4E8A; color: #fff;
+  font-weight: 700; font-size: var(--fs-md); display: flex; align-items: center; justify-content: center;
+}
+.pg-portal .circulo.hecho { background: var(--lg-exito); }
+.pg-portal .circulo.gris { background: #C4C9D1; }
+.pg-portal .paso-texto { flex: 1; min-width: 0; }
+.pg-portal .paso-texto strong, .pg-portal .paso-texto > span { display: block; }
+.pg-portal .paso-texto > span { color: var(--tx-suave); font-size: var(--fs-sm); }
+.pg-portal .estado-paso { font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; }
+.pg-portal .estado-paso.ok { color: var(--lg-exito); }
+.pg-portal .estado-paso.curso { color: var(--azul-tx); }
+
+.pg-portal .fila-entrada { display: flex; gap: 12px; margin-top: 14px; }
+.pg-portal .fila-entrada input {
+  flex: 1; min-width: 0; height: 46px; padding: 0 14px; background: var(--bg-suave); border: 1px solid var(--borde);
+  border-radius: 8px; font-size: var(--fs-base); color: var(--tx);
+}
+.pg-portal .fila-entrada input:focus { outline: 2px solid var(--azul-tx); background: var(--bg-card); }
+.pg-portal .btn-primario {
+  height: 46px; min-width: 150px; padding: 0 22px; display: inline-flex; align-items: center; justify-content: center;
+  background: #1A4E8A; color: #fff; font-weight: 600; border: none; border-radius: 8px; cursor: pointer;
+}
+.pg-portal .btn-primario:hover:not(:disabled) { background: #163F70; }
+.pg-portal .btn-primario:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Selfie con la cámara */
+.pg-portal .selfie { margin-top: 14px; }
+.pg-portal .selfie video, .pg-portal .selfie canvas.foto { display: block; margin-bottom: 10px; }
+.pg-portal .botones-camara { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.pg-portal .botones-camara > p { flex-basis: 100%; margin: 0; }
+.pg-portal .consentimiento {
+  display: flex; gap: 12px; align-items: flex-start; margin: 14px 0 0; padding: 14px 16px; background: var(--bg-suave);
+  border: 1px solid var(--borde); border-radius: 10px; font-size: var(--fs-sm); font-weight: 400; line-height: 1.5;
+  color: var(--tx-2); cursor: pointer;
+}
+.pg-portal .consentimiento input { margin-top: 4px; width: 18px; height: 18px; flex-shrink: 0; accent-color: #1A4E8A; }
+.pg-portal .consentimiento strong { display: block; color: var(--azul-tx); margin-bottom: 2px; }
+.pg-portal .eliminar-foto {
+  margin-top: 8px; padding: 6px 14px; background: var(--bg-card); color: var(--lg-error); border: 1px solid var(--lg-error);
+  border-radius: 8px; font-size: var(--fs-sm); font-weight: 600; cursor: pointer;
+}
+
+/* Cuadros de resultado (confirmado, liberado, objeción) */
+.pg-portal .cuadro { padding: 16px 20px; border-radius: 12px; margin-bottom: 14px; border: 1px solid var(--borde); }
+.pg-portal .cuadro strong, .pg-portal .cuadro span { display: block; }
+.pg-portal .cuadro.ok { background: var(--bg-exito); color: var(--lg-exito); }
+.pg-portal .cuadro.aviso-obj { background: var(--bg-aviso); color: var(--tx-aviso); }
+
+/* Botones finales: objeción y confirmar */
+.pg-portal .botones { display: flex; justify-content: flex-end; align-items: flex-start; flex-wrap: wrap; gap: 14px; margin-top: 22px; }
+.pg-portal .objecion > summary {
+  display: inline-flex; align-items: center; height: 50px; padding: 0 24px; list-style: none; background: var(--bg-card);
+  color: var(--lg-error); font-weight: 700; border: 1px solid var(--lg-error); border-radius: 8px; cursor: pointer;
+}
+.pg-portal .objecion > summary::-webkit-details-marker { display: none; }
+.pg-portal .objecion[open] { flex-basis: 100%; order: 2; }
+.pg-portal .objecion[open] > summary { background: #FDECEC; }
+.pg-portal .objecion form { margin-top: 12px; padding: 16px; border: 1px solid var(--borde); border-radius: 12px; background: var(--bg-suave); }
+.pg-portal .objecion .nota { margin: 0 0 10px; }
+.pg-portal .btn-confirmar {
+  height: 50px; padding: 0 28px; background: var(--lg-exito); color: #fff; font-weight: 700; border: none; border-radius: 8px; cursor: pointer;
+}
+.pg-portal .btn-confirmar:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Lo que recibe: entregas, orientación, cajas y mensajes */
+.pg-portal .entrega { padding: 14px 4px; border-top: 1px solid var(--borde); }
+.pg-portal .entrega-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.pg-portal .entrega .descripcion { margin: 6px 0 0; font-size: var(--fs-sm); }
+.pg-portal .indicacion { margin: 8px 0 0; padding: 10px 14px; background: var(--bg-suave); border-radius: 8px; }
+.pg-portal .carta { white-space: pre-line; }
+.pg-portal .bloque { margin-top: 22px; }
+.pg-portal .bloque h4 { margin: 0 0 4px; font-size: var(--fs-base); font-weight: 700; }
+.pg-portal .bloque > .nota { margin: 0 0 10px; }
+.pg-portal .aviso-legal + .aviso-legal { margin-top: 10px; }
+.pg-portal .parte-llave {
+  display: block; width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 8px;
+  background: var(--bg-suave); font-family: monospace;
+}
+.pg-portal .parte-llave:focus { outline: 2px solid var(--azul-tx); background: var(--bg-card); }
+.pg-portal .btn-abrir {
+  margin-top: 10px; padding: 8px 16px; border: none; border-radius: 8px; background: #1A4E8A; color: #fff; font-weight: 600; cursor: pointer;
+}
+
+/* Documentos que debe reunir */
+.pg-portal .porcentaje { font-size: var(--fs-2xl); font-weight: 700; color: var(--azul-tx); }
+.pg-portal .riel { height: 8px; margin: 14px 0 8px; background: var(--bg-suave); border-radius: 999px; overflow: hidden; }
+.pg-portal .avance { height: 100%; background: var(--lg-exito); border-radius: 999px; transition: width 0.4s; }
+.pg-portal .documento {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 16px 0; border-top: 1px solid var(--borde);
+}
+.pg-portal .doc-texto { min-width: 0; }
+.pg-portal .doc-texto strong, .pg-portal .doc-texto > span { display: block; }
+.pg-portal .doc-texto > span { color: var(--tx-suave); font-size: var(--fs-sm); }
+.pg-portal .doc-texto .donde { margin-top: 4px; color: var(--azul-tx); }
+.pg-portal .documento.listo .doc-texto strong > span { color: #9CA3AF; text-decoration: line-through; }
+.pg-portal .oblig {
+  display: inline; margin-left: 8px; padding: 2px 8px; background: var(--bg-aviso); border-radius: 999px;
+  color: var(--tx-aviso); font-size: var(--fs-xs); font-weight: 600;
+}
+.pg-portal .marcar {
+  padding: 6px 14px; white-space: nowrap; background: var(--bg-card); color: var(--tx); border: 1px solid var(--borde);
+  border-radius: 8px; font-size: var(--fs-sm); font-weight: 600; cursor: pointer;
+}
+.pg-portal .marcar:hover { background: var(--bg-suave); }
+.pg-portal .marcar.hecho { background: var(--bg-exito); color: var(--lg-exito); border-color: var(--lg-exito); }
+.pg-portal .aviso-enviado { margin: 14px 0 0; color: var(--lg-exito); font-weight: 600; }
+.pg-portal .ayuda-aviso { display: block; margin: 8px 0 0; font-size: var(--fs-help); color: var(--tx-suave); line-height: 1.45; }
+
+/* Reporte de fallecimiento del titular */
+.pg-portal .reporte { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--borde); }
+.pg-portal .reporte-estado { margin: 0 0 8px; font-size: var(--fs-base); color: var(--tx-2); }
+.pg-portal .reporte-estado.rechazado { color: var(--tx-error); }
+.pg-portal .enlace-reporte { display: inline; list-style: none; color: var(--azul-tx); font-weight: 600; text-decoration: underline; cursor: pointer; }
+.pg-portal .enlace-reporte::-webkit-details-marker { display: none; }
+.pg-portal .form-reporte { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.pg-portal .form-reporte label { margin: 10px 0 0; font-weight: 700; font-size: var(--fs-label); }
+.pg-portal .form-reporte input[type='date'], .pg-portal .form-reporte input[name='documento'] {
+  height: 44px; padding: 0 12px; background: var(--bg-suave); border: 1px solid var(--borde); border-radius: 8px;
+  font-size: var(--fs-base); color: var(--tx);
+}
+.pg-portal .form-reporte .declaracion { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; }
+.pg-portal .form-reporte .declaracion input { margin-top: 4px; flex-shrink: 0; }
+
+/* ===== Validador externo ===== */
+.pg-validador .lista + .lista { margin-top: 0; }
+.pg-validador .decision {
+  padding: 4px 12px; border-radius: 999px; font-size: var(--fs-sm); font-weight: 700; white-space: nowrap;
+  background: var(--bg-aviso); color: var(--tx-aviso);
+}
+.pg-validador .decision.ok { background: var(--bg-exito); color: var(--lg-exito); }
+.pg-validador .decision.mal { background: var(--bg-error); color: var(--tx-error); }
+.pg-validador .datos-proceso { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 16px 0; }
+.pg-validador .datos-proceso dd { margin: 0; }
+.pg-validador .subtitulo-val { font-size: var(--fs-base); font-weight: 700; margin: 8px 0 0; }
+.pg-validador .tabla td strong { display: block; }
+.pg-validador .etiqueta-obs { display: block; margin: 16px 0 6px; font-weight: 600; }
+.pg-validador textarea {
+  width: 100%; padding: 10px 12px; background: var(--bg-suave); border: 1px solid var(--borde); border-radius: 8px; color: var(--tx);
+}
+.pg-validador textarea:focus { outline: 2px solid var(--azul-tx); background: var(--bg-card); }
+.pg-validador .botones-val { display: flex; gap: 12px; }
+.pg-validador .boton-sec {
+  width: 100%; height: 52px; margin-top: 16px; background: none; border: 1px solid var(--borde); border-radius: 8px;
+  color: var(--tx); font-weight: 600; cursor: pointer;
+}
+.pg-validador .boton-sec.rechazar:hover { border-color: var(--lg-error); color: var(--lg-error); background: #FDECEC; }
+.pg-validador .lista > .sub { margin-top: 12px; }
+
+/* ===== Celular ===== */
+@media (max-width: 768px) {
+  .pg-portal, .pg-validador { padding-top: 24px; }
+  .pg-ingreso-portal { padding: 24px 16px; }
+  .pg-ingreso-portal .caja-ingreso { padding: 24px 20px; }
+  .pg-portal .tarjeta-solicitud { padding: 20px; }
+  .pg-portal .tarjeta-solicitud .aviso, .pg-portal .aviso-naranja, .pg-validador .aviso-naranja { padding: 14px 16px; }
+  .pg-portal .lista, .pg-validador .lista { padding: 18px 16px; }
+  .pg-portal .paso { flex-wrap: wrap; padding: 14px 16px; gap: 12px; }
+  .pg-portal .paso-texto { flex-basis: calc(100% - 52px); }
+  .pg-portal .estado-paso { margin-left: 52px; }
+  .pg-portal .fila-entrada { flex-direction: column; }
+  .pg-portal .btn-primario { width: 100%; }
+  .pg-portal .botones { flex-direction: column; align-items: stretch; }
+  .pg-portal .botones form, .pg-portal .btn-confirmar, .pg-portal .objecion > summary { width: 100%; justify-content: center; }
+  .pg-portal .objecion[open] { order: 0; }
+  .pg-portal .entrega-cabecera { flex-wrap: wrap; }
+  .pg-portal .documento { flex-direction: column; gap: 10px; }
+  .pg-portal .marcar { width: 100%; padding: 10px 14px; }
+  .pg-portal .avisos .pri { width: 100%; }
+  .pg-validador .lista-cabecera { flex-wrap: wrap; }
+  .pg-validador .botones-val { flex-direction: column-reverse; gap: 0; }
+}

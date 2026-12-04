@@ -4,59 +4,70 @@
 <body>
 <div class="app">
   <aside th:replace="~{fragments/layout :: sidebar('procesos')}"></aside>
-  <main class="contenido">
-    <div class="barra">
+  <main class="contenido pg-procesos">
+    <header class="barra">
       <div>
-        <h1>Procesos de liberación</h1>
+        <h1>Procesos</h1>
         <p>Se abren si dejas de entrar o si se aprueba un reporte de fallecimiento. Puedes cancelarlos mientras sigan abiertos.</p>
       </div>
-    </div>
-    <div th:replace="~{fragments/layout :: mensajes}"></div>
-    <div class="tarjeta text-center text-secondary" th:if="${#lists.isEmpty(procesos)}">No hay procesos de liberación. ¡Todo en orden!</div>
+    </header>
+    <section class="pagina">
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
 
-    <div class="tarjeta mb-3" th:each="p : ${procesos}">
-      <div class="d-flex justify-content-between flex-wrap gap-2">
-        <div>
-          <h2 class="mb-1" th:text="'Proceso #' + ${p.id}">Proceso</h2>
-          <p class="text-secondary small mb-2" th:text="${p.motivo}"></p>
+      <div class="tarjeta" th:if="${#lists.isEmpty(procesos)}">
+        <p class="vacio">No tienes procesos de liberación. ¡Todo en orden!</p>
+        <p class="vacio ayuda">Se iniciarán automáticamente si pasa el tiempo de inactividad que definiste en tu regla.</p>
+      </div>
+
+      <article class="tarjeta proceso" th:each="p : ${procesos}"
+               th:with="objs=${objeciones.findByProcesoIdOrderByFechaDesc(p.id)},ents=${entregas.findByProcesoId(p.id)}">
+        <div class="cabecera">
+          <div>
+            <h2 class="titulo" th:text="'Proceso de liberación #' + ${p.id}">Proceso de liberación</h2>
+            <p class="ayuda"><span th:text="${p.motivo}"></span> · iniciado el <span th:text="${#temporals.format(p.fechaInicio, 'dd/MM/yyyy HH:mm')}"></span>
+              <th:block th:if="${p.fechaFin}"> · terminó el <span th:text="${#temporals.format(p.fechaFin, 'dd/MM/yyyy HH:mm')}"></span></th:block></p>
+          </div>
+          <span class="estado-proceso" th:classappend="'e-' + ${p.estado}"
+                th:text="${p.estado == 'DETECTADO'} ? 'Inactividad detectada' : (${p.estado == 'EN_CONFIRMACION'} ? 'En confirmación' : (${p.estado == 'EN_ESPERA'} ? 'En período de espera' : (${p.estado == 'LIBERADO'} ? 'Liberado' : (${p.estado == 'CANCELADO'} ? 'Cancelado' : ${p.estado}))))"></span>
         </div>
-        <div class="text-end">
-          <span class="insignia" th:classappend="${p.estado == 'LIBERADO'} ? 'ok' : (${p.estado == 'CANCELADO'} ? '' : 'mal')" th:text="${p.estado}"></span>
-          <form th:if="${p.fechaFin == null}" th:action="@{/procesos/{id}/cancelar(id=${p.id})}" method="post" class="mt-2"
+
+        <div class="metricas">
+          <div><strong th:text="${confirmaciones.herederosQueConfirmaron(p.id)} + ' de ' + ${p.regla.minConfirmaciones}"></strong><span>Confirmaciones requeridas</span></div>
+          <div><strong th:text="${#lists.size(objs.?[estado == 'ABIERTA'])}">0</strong><span>Objeciones abiertas</span></div>
+          <div><strong th:text="${p.regla.diasPeriodoEspera} + ' días'"></strong><span>Período de espera final</span></div>
+          <div><strong th:text="${#lists.size(ents)}">0</strong><span>Entregas</span></div>
+        </div>
+        <p class="ayuda" th:if="${p.fechaEspera}">Espera final desde el <span th:text="${#temporals.format(p.fechaEspera, 'dd/MM/yyyy HH:mm')}"></span>.</p>
+
+        <th:block th:unless="${#lists.isEmpty(objs)}">
+          <h3 class="seccion">Objeciones</h3>
+          <div class="linea" th:each="o : ${objs}">
+            <p><strong th:text="${o.beneficiario?.nombreCompleto} ?: 'Propietario'"></strong>: <span th:text="${o.motivo}"></span></p>
+            <div class="linea-acciones">
+              <span class="insignia" th:classappend="${o.estado == 'ABIERTA'} ? 'alerta' : 'ok'" th:text="${o.estado}"></span>
+              <form th:if="${o.estado == 'ABIERTA'}" th:action="@{/procesos/{p}/objeciones/{o}/resolver(p=${p.id},o=${o.id})}" method="post">
+                <button class="btn btn-sm btn-outline-secondary">Marcar como resuelta</button>
+              </form>
+            </div>
+          </div>
+        </th:block>
+
+        <th:block th:unless="${#lists.isEmpty(ents)}">
+          <h3 class="seccion">Entregas</h3>
+          <div class="linea" th:each="e : ${ents}">
+            <p><strong th:text="${e.activo.nombre}"></strong> a <span th:text="${e.beneficiario.nombreCompleto}"></span></p>
+            <span class="insignia" th:classappend="${e.estado == 'AUTORIZADA'} ? 'ok' : (${e.estado == 'RECHAZADA'} ? 'mal' : 'alerta')" th:text="${e.estado}"></span>
+          </div>
+        </th:block>
+
+        <div class="botones-form" th:if="${p.fechaFin == null}">
+          <form th:action="@{/procesos/{id}/cancelar(id=${p.id})}" method="post"
                 onsubmit="return confirm('¿Cancelar el proceso? No se entregará nada a tus herederos.')">
-            <button class="btn btn-danger btn-sm">Estoy bien: cancelar proceso</button>
+            <button class="btn btn-outline-danger">Estoy bien: cancelar proceso</button>
           </form>
         </div>
-      </div>
-      <dl class="row small mb-2">
-        <dt class="col-sm-3">Inicio</dt><dd class="col-sm-9" th:text="${#temporals.format(p.fechaInicio, 'dd/MM/yyyy HH:mm')}"></dd>
-        <dt class="col-sm-3" th:if="${p.fechaEspera}">Espera final desde</dt>
-        <dd class="col-sm-9" th:if="${p.fechaEspera}" th:text="${#temporals.format(p.fechaEspera, 'dd/MM/yyyy HH:mm')} + ' (' + ${p.regla.diasPeriodoEspera} + ' días)'"></dd>
-        <dt class="col-sm-3" th:if="${p.fechaFin}">Fin</dt><dd class="col-sm-9" th:if="${p.fechaFin}" th:text="${#temporals.format(p.fechaFin, 'dd/MM/yyyy HH:mm')}"></dd>
-        <dt class="col-sm-3">Confirmaron</dt>
-        <dd class="col-sm-9" th:text="${confirmaciones.herederosQueConfirmaron(p.id)} + ' de ' + ${p.regla.minConfirmaciones} + ' necesarias'"></dd>
-      </dl>
-      <th:block th:with="objs=${objeciones.findByProcesoIdOrderByFechaDesc(p.id)}">
-        <div th:unless="${#lists.isEmpty(objs)}">
-          <h3 class="h6 fw-bold mt-3">Objeciones</h3>
-          <div class="d-flex justify-content-between align-items-center border-top py-2" th:each="o : ${objs}">
-            <div class="small"><strong th:text="${o.beneficiario?.nombreCompleto} ?: 'Propietario'"></strong>: <span th:text="${o.motivo}"></span></div>
-            <div><span class="insignia" th:classappend="${o.estado == 'ABIERTA'} ? 'alerta' : 'ok'" th:text="${o.estado}"></span>
-              <form th:if="${o.estado == 'ABIERTA'}" th:action="@{/procesos/{p}/objeciones/{o}/resolver(p=${p.id},o=${o.id})}" method="post" class="d-inline">
-                <button class="btn btn-sm btn-outline-success">Marcar resuelta</button></form></div>
-          </div>
-        </div>
-      </th:block>
-      <th:block th:with="ents=${entregas.findByProcesoId(p.id)}">
-        <div th:unless="${#lists.isEmpty(ents)}">
-          <h3 class="h6 fw-bold mt-3">Entregas</h3>
-          <div class="small border-top py-1" th:each="e : ${ents}">
-            <span th:text="${e.activo.nombre}"></span> → <span th:text="${e.beneficiario.nombreCompleto}"></span>
-            <span class="insignia ms-1" th:classappend="${e.estado == 'AUTORIZADA'} ? 'ok' : (${e.estado == 'RECHAZADA'} ? 'mal' : 'alerta')" th:text="${e.estado}"></span>
-          </div>
-        </div>
-      </th:block>
-    </div>
+      </article>
+    </section>
   </main>
 </div>
 </body>

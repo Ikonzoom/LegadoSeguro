@@ -4,61 +4,190 @@
 <body>
 <div class="app">
   <aside th:replace="~{fragments/layout :: sidebar('dashboard')}"></aside>
-  <main class="contenido">
-    <div class="barra">
+  <main class="contenido pg-dashboard">
+    <header class="barra">
       <div>
-        <h1><span th:text="'Hola, ' + ${usuarioActual.nombres}">Hola</span></h1>
+        <h1>Dashboard</h1>
         <p>Este es el resumen de tu legado digital · Plan <strong th:text="${r.plan}"></strong></p>
       </div>
       <div class="d-flex gap-2 flex-wrap"><a th:href="@{/activos/nuevo}" class="btn btn-primary">+ Nuevo activo</a></div>
-    </div>
-    <div th:replace="~{fragments/layout :: mensajes}"></div>
-    <div class="row g-3 mb-4">
-      <div class="col-6 col-lg-3"><div class="tarjeta"><p class="kicker mb-1">Activos</p><p class="cifra mb-0" th:text="${r.activos}">0</p></div></div>
-      <div class="col-6 col-lg-3"><div class="tarjeta"><p class="kicker mb-1">Herederos</p><p class="cifra mb-0" th:text="${r.herederos}">0</p>
-        <small class="text-secondary" th:if="${r.pendientes > 0}" th:text="${r.pendientes} + &#39; por validar&#39;"></small></div></div>
-      <div class="col-6 col-lg-3"><div class="tarjeta"><p class="kicker mb-1">Regla de liberación</p>
-        <p class="cifra mb-0" th:text="${r.reglaActiva} ? &#39;Activa&#39; : &#39;Sin regla&#39;">Activa</p></div></div>
-      <div class="col-6 col-lg-3"><div class="tarjeta"><p class="kicker mb-1">Procesos en curso</p><p class="cifra mb-0" th:text="${r.procesosEnCurso}">0</p></div></div>
-    </div>
+    </header>
 
-    <div class="alert alert-danger" th:if="${r.procesosEnCurso > 0}">
-      <strong>Hay un proceso de liberación en curso.</strong> Si estás bien, <a th:href="@{/procesos}">cancélalo en Procesos</a>.
-    </div>
+    <section class="pagina">
+      <div th:replace="~{fragments/layout :: mensajes}"></div>
+      <section th:replace="~{fragments/layout :: avisos('/notificaciones/push', 'Recibe los avisos de inactividad («¿Sigues ahí?») y de tu legado en este dispositivo, además del correo.')}"></section>
 
-    <div class="row g-3 mb-4">
-      <div class="col-lg-7">
-        <div class="tarjeta h-100">
-          <h2>Salud de tu legado: <span th:text="${r.salud} + &#39;%&#39;">0%</span></h2>
-          <div class="salud mb-3"><div th:style="&#39;width:&#39; + ${r.salud} + &#39;%&#39;"></div></div>
-          <div th:each="paso, i : ${r.pasos}" class="paso" th:classappend="${paso.hecho} ? &#39;hecho&#39;">
-            <div class="num" th:text="${paso.hecho} ? &#39;✓&#39; : ${i.count}">1</div>
-            <div><a th:href="@{${paso.ruta}}" th:text="${paso.texto}" class="text-decoration-none"></a></div>
+      <div class="alerta-proceso" th:if="${r.procesosEnCurso > 0}">
+        <div>
+          <strong>Hay un proceso de liberación en curso</strong>
+          <span>El sistema detectó inactividad. Si sigues activo, puedes cancelarlo.</span>
+        </div>
+        <a th:href="@{/procesos}" class="btn btn-light">Ver proceso</a>
+      </div>
+
+      <div class="alerta-proceso alerta-pendiente" th:if="${r.pendientes > 0}">
+        <div>
+          <strong th:text="${r.pendientes == 1} ? 'Tienes 1 heredero pendiente de validar' : 'Tienes ' + ${r.pendientes} + ' herederos pendientes de validar'">Herederos pendientes</strong>
+          <span>Su designación sigue reservada: no reciben ningún aviso. Puedes verificar su correo cuando quieras.</span>
+        </div>
+        <a th:href="@{/herederos}" class="btn btn-light">Ver herederos</a>
+      </div>
+
+      <!-- Portada: saludo y salud del legado -->
+      <div class="portada">
+        <div class="portada-texto">
+          <p class="hola" th:text="'Hola, ' + ${usuarioActual.nombres}">Hola</p>
+          <h2 th:text="${r.salud == 100 ? 'Tu legado está completo' : (r.salud >= 60 ? 'Vas muy bien' : (r.salud >= 20 ? 'Buen comienzo' : 'Empecemos a proteger tu legado'))}">Buen comienzo</h2>
+          <p class="detalle">
+            Tu legado digital tiene <span th:text="${r.activos} + ' ' + (${r.activos == 1} ? 'activo' : 'activos')">0 activos</span>
+            y <span th:text="${r.herederos} + ' ' + (${r.herederos == 1} ? 'heredero' : 'herederos')">0 herederos</span>.
+            Completa los pasos para dejarlo totalmente protegido.
+          </p>
+        </div>
+
+        <div class="medidor" role="img" th:attr="aria-label='Salud de tu legado: ' + ${r.salud} + '%'">
+          <svg viewBox="0 0 128 128" aria-hidden="true">
+            <circle class="pista" cx="64" cy="64" r="54"/>
+            <circle class="valor" cx="64" cy="64" r="54" stroke-dasharray="339.29"
+                    th:attr="stroke-dashoffset=${339.29 * (100 - r.salud) / 100}"/>
+          </svg>
+          <div class="medidor-centro">
+            <strong th:text="${r.salud}">0</strong>
+            <span>Salud del legado</span>
           </div>
         </div>
       </div>
-      <div class="col-lg-5">
-        <div class="tarjeta h-100">
-          <h2>Inactividad</h2>
-          <p class="mb-1" th:if="${r.diasDesdeIngresoAnterior != null}">Tu ingreso anterior fue hace <strong th:text="${r.diasDesdeIngresoAnterior}"></strong> día(s).</p>
-          <p class="mb-1" th:if="${r.diasDesdeIngresoAnterior == null}">Es tu primer ingreso.</p>
-          <p class="text-secondary" th:if="${r.limiteDias != null}">Tu regla actúa a los <strong th:text="${r.limiteDias}"></strong> días sin entrar. Cada vez que inicias sesión el contador vuelve a cero.</p>
-          <p class="text-secondary" th:if="${r.limiteDias == null}"><a th:href="@{/reglas}">Configura tu regla</a> para que tu legado se entregue si dejas de entrar.</p>
-          <h2 class="mt-4">Actividad reciente</h2>
-          <ul class="list-unstyled small mb-0">
-            <li th:each="a : ${recientes}" class="mb-2"><span class="text-secondary" th:text="${#temporals.format(a.fecha, &#39;dd/MM HH:mm&#39;)}"></span> · <span th:text="${a.descripcion ?: legible.de(a.accion)}"></span></li>
-            <li th:if="${#lists.isEmpty(recientes)}" class="text-secondary">Sin actividad todavía.</li>
-          </ul>
+
+      <!-- Cifras -->
+      <div class="cifras">
+        <div class="cifra-caja">
+          <span class="numero azul" th:text="${r.activos}">0</span>
+          <span class="etiqueta">Activos registrados</span>
+        </div>
+        <div class="cifra-caja">
+          <span class="numero azul" th:text="${r.herederos}">0</span>
+          <span class="etiqueta">Herederos designados
+            <small th:if="${r.pendientes > 0}" th:text="${r.pendientes} + ' por validar'"></small></span>
+        </div>
+        <div class="cifra-caja">
+          <span class="numero" th:classappend="${r.reglaActiva} ? 'verde' : 'gris'" th:text="${r.reglaActiva} ? 1 : 0">0</span>
+          <span class="etiqueta">Regla de liberación activa</span>
+        </div>
+        <div class="cifra-caja">
+          <span class="numero" th:classappend="${r.procesosEnCurso > 0} ? 'naranja' : 'gris'" th:text="${r.procesosEnCurso}">0</span>
+          <span class="etiqueta">Procesos en curso</span>
         </div>
       </div>
-    </div>
 
-    <div class="aviso-legal">
-      <strong>Importante:</strong> designar herederos en LegadoSeguro no sustituye un testamento ni prevalece sobre los
-      herederos forzosos (Código Civil peruano). Para activos financieros la plataforma no entrega accesos: genera un
-      paquete de orientación legal.
-    </div>
+      <div class="dos-columnas">
+        <!-- Próximos pasos: primero los pendientes -->
+        <div class="tarjeta">
+          <h2 class="subtitulo">Próximos pasos</h2>
+          <ul class="pasos">
+            <li th:each="paso : ${r.pasos}" th:unless="${paso.hecho}">
+              <span class="marca"></span>
+              <span class="texto" th:text="${paso.texto}">Paso</span>
+              <a th:href="@{${paso.ruta}}" class="ir">Ir →</a>
+            </li>
+            <li th:each="paso : ${r.pasos}" th:if="${paso.hecho}" class="hecho">
+              <span class="marca">✓</span>
+              <span class="texto" th:text="${paso.texto}">Paso</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Tu regla en acción -->
+        <div class="tarjeta">
+          <h2 class="subtitulo">Tu regla en acción</h2>
+          <th:block th:if="${r.limiteDias != null}"
+                    th:with="dias=${r.diasDesdeIngresoAnterior} ?: 0, bruto=${dias * 100 / r.limiteDias}, pct=${bruto > 100 ? 100 : bruto}, restantes=${r.limiteDias - dias}">
+            <p class="regla-texto" th:if="${r.diasDesdeIngresoAnterior == null}">
+              Es tu primer ingreso. Si pasan <strong th:text="${r.limiteDias} + ' días'">90 días</strong> sin que entres, el sistema iniciará el proceso de liberación.
+            </p>
+            <p class="regla-texto" th:if="${r.diasDesdeIngresoAnterior != null}">
+              Tu ingreso anterior fue hace <strong th:text="${r.diasDesdeIngresoAnterior} + ' ' + (${r.diasDesdeIngresoAnterior == 1} ? 'día' : 'días')">0 días</strong>.
+              Si pasan <strong th:text="${r.limiteDias} + ' días'">90 días</strong> sin entrar, se iniciará el proceso de liberación.
+            </p>
+            <div class="riel">
+              <div class="avance" th:classappend="${pct >= 80} ? 'rojo' : (${pct >= 50} ? 'naranja' : 'verde')"
+                   th:style="'width:' + ${pct} + '%'"></div>
+            </div>
+            <div class="riel-texto">
+              <span>0 días</span>
+              <span th:text="${restantes > 0} ? 'Te quedan ' + ${restantes} + ' días de margen' : 'Límite alcanzado'">Margen</span>
+              <span th:text="${r.limiteDias} + ' días'">90 días</span>
+            </div>
+            <p class="nota">Cada vez que inicias sesión, el contador vuelve a cero.</p>
+          </th:block>
+          <th:block th:if="${r.limiteDias == null}">
+            <p class="regla-texto">Todavía no activaste una regla de liberación, así que tu legado no se entregaría a nadie.</p>
+            <a th:href="@{/reglas}" class="btn btn-primary">Configurar mi regla</a>
+          </th:block>
+        </div>
+      </div>
+
+      <!-- Actividad reciente -->
+      <div class="tarjeta">
+        <h2 class="subtitulo">Actividad reciente</h2>
+        <div class="fila-actividad" th:each="a : ${recientes}">
+          <span class="punto" th:classappend="${a.accion == 'INICIO_SESION'} ? 'azul' : (${#strings.startsWith(a.accion, 'ELIMINAR') or a.accion == 'CANCELAR_PROCESO'} ? 'rojo' : (${a.accion == 'INICIAR_PROCESO'} ? 'naranja' : 'verde'))"></span>
+          <span class="actividad-texto" th:text="${a.descripcion ?: legible.de(a.accion)}">Actividad</span>
+          <span class="fecha" th:attr="data-fecha=${a.fecha},title=${#temporals.format(a.fecha, 'dd/MM/yyyy HH:mm')}"
+                th:text="${#temporals.format(a.fecha, 'dd/MM/yyyy HH:mm')}">01/01/2026 10:00</span>
+        </div>
+        <p class="vacio" th:if="${#lists.isEmpty(recientes)}">Todavía no hay actividad.</p>
+      </div>
+
+      <div class="aviso-legal">
+        <strong>Importante:</strong> designar herederos en LegadoSeguro no sustituye un testamento ni prevalece sobre los
+        herederos forzosos (Código Civil peruano). Para activos financieros la plataforma no entrega accesos: genera un
+        paquete de orientación legal.
+      </div>
+    </section>
   </main>
 </div>
+<script>
+// Animación de entrada como en la versión web: 1 segundo, empieza rápido y termina suave.
+// Las cifras suben desde 0, el círculo de salud y la barra de inactividad se llenan; la actividad dice «Hace X».
+(() => {
+  const pg = document.querySelector('.pg-dashboard');
+  if (!pg) return;
+  const reducir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const numeros = [...pg.querySelectorAll('.cifras .numero, .medidor-centro strong')]
+    .map(el => ({ el, fin: parseInt(el.textContent, 10) || 0 }));
+  const circulo = pg.querySelector('.medidor .valor');
+  const total = circulo ? parseFloat(circulo.getAttribute('stroke-dasharray')) : 0;
+  const destino = circulo ? parseFloat(circulo.getAttribute('stroke-dashoffset')) : 0;
+  const barra = pg.querySelector('.riel .avance');
+  const ancho = barra ? parseFloat(barra.style.width) || 0 : 0;
+
+  const pintar = p => {
+    numeros.forEach(n => { n.el.textContent = Math.round(n.fin * p); });
+    if (circulo) circulo.setAttribute('stroke-dashoffset', total - (total - destino) * p);
+    if (barra) barra.style.width = (ancho * p) + '%';
+  };
+  if (!reducir) {
+    const inicio = performance.now();
+    const paso = ahora => {
+      const t = Math.min((ahora - inicio) / 1000, 1);
+      pintar(1 - Math.pow(1 - t, 3));
+      if (t < 1) requestAnimationFrame(paso);
+    };
+    pintar(0);
+    requestAnimationFrame(paso);
+  }
+
+  pg.querySelectorAll('.fila-actividad .fecha[data-fecha]').forEach(el => {
+    const minutos = Math.floor((Date.now() - new Date(el.dataset.fecha).getTime()) / 60000);
+    if (isNaN(minutos)) return;
+    let texto;
+    if (minutos < 1) texto = 'Hace un momento';
+    else if (minutos < 60) texto = `Hace ${minutos} min`;
+    else if (minutos < 1440) { const h = Math.floor(minutos / 60); texto = `Hace ${h} ${h === 1 ? 'hora' : 'horas'}`; }
+    else { const d = Math.floor(minutos / 1440); texto = `Hace ${d} ${d === 1 ? 'día' : 'días'}`; }
+    el.textContent = texto;
+  });
+})();
+</script>
 </body>
 </html>

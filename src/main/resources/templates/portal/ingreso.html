@@ -3,22 +3,28 @@
 <head th:replace="~{fragments/layout :: head('Espacio del heredero')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: barraPortal('Espacio del heredero', false)}"></header>
-<main class="portal" style="max-width:520px">
-  <h1 class="h3 fw-bold">Entra a tu espacio de heredero</h1>
-  <p class="text-secondary">No necesitas contraseña: te enviamos un código de 6 dígitos al correo con el que te designaron.</p>
-  <div th:replace="~{fragments/layout :: mensajes}"></div>
-  <form th:action="@{/portal/ingreso/codigo}" method="post" class="tarjeta mb-3">
-    <label class="form-label" for="correo">Tu correo</label>
-    <input id="correo" name="correo" type="email" class="form-control mb-3" th:value="${correo}" required autofocus>
-    <button class="btn btn-outline-primary w-100">Enviarme un código</button>
-  </form>
-  <form th:if="${correo}" th:action="@{/portal/ingreso/entrar}" method="post" class="tarjeta">
-    <input type="hidden" name="correo" th:value="${correo}">
-    <label class="form-label" for="codigo">Código de 6 dígitos</label>
-    <input id="codigo" name="codigo" class="form-control mb-3" inputmode="numeric" maxlength="6" required>
-    <button class="btn btn-primary w-100">Entrar</button>
-  </form>
-  <p class="text-center mt-4"><a th:href="@{/login}">← Volver</a></p>
+<main class="portal pg-ingreso-portal">
+  <div class="caja-ingreso">
+    <h1>Espacio del heredero</h1>
+    <p class="sub">No necesitas contraseña: escribe el correo con el que te designaron y te enviaremos un código de 6 dígitos para entrar.</p>
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+    <form th:action="@{/portal/ingreso/codigo}" method="post">
+      <label for="correo">Correo electrónico</label>
+      <input id="correo" name="correo" type="email" class="campo" th:value="${correo}" required autofocus>
+      <button class="boton" th:classappend="${correo} ? 'secundario'" th:text="${correo} ? 'Enviarme otro código' : 'Enviar código'">Enviar código</button>
+    </form>
+
+    <form th:if="${correo}" th:action="@{/portal/ingreso/entrar}" method="post" class="paso-codigo">
+      <input type="hidden" name="correo" th:value="${correo}">
+      <p class="nota-spam">¿No llega? Revisa la carpeta <strong>Spam</strong> o <strong>Correo no deseado</strong> y márcalo como "No es spam".</p>
+      <label for="codigo">Código de 6 dígitos</label>
+      <input id="codigo" name="codigo" class="campo" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required>
+      <button class="boton">Entrar</button>
+    </form>
+
+    <p class="enlace"><a th:href="@{/login}">Soy propietario: ir al inicio de sesión</a></p>
+  </div>
 </main>
 </body>
 </html>

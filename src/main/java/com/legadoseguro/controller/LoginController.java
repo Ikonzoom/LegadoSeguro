@@ -1,6 +1,7 @@
 package com.legadoseguro.controller;
 
 import com.legadoseguro.config.SecurityConfig;
+import com.legadoseguro.dao.PlanRepository;
 import com.legadoseguro.dto.RegistroForm;
 import com.legadoseguro.security.JwtService;
 import com.legadoseguro.security.SesionJwt;
@@ -35,20 +36,34 @@ public class LoginController {
     private final Demo demo;
     private final AuthenticationManager autenticador;
     private final SesionJwt sesion;
+    private final PlanRepository planes;
 
     public LoginController(UsuarioService usuarioService, MonitoreoService monitoreo, Demo demo,
-            AuthenticationManager autenticador, SesionJwt sesion) {
+            AuthenticationManager autenticador, SesionJwt sesion, PlanRepository planes) {
         this.usuarioService = usuarioService;
         this.monitoreo = monitoreo;
         this.demo = demo;
         this.autenticador = autenticador;
         this.sesion = sesion;
+        this.planes = planes;
     }
 
+    /** Portada pública (landing). Con sesión iniciada lleva directo al panel que corresponde al rol. */
     @GetMapping("/")
-    public String inicio(Authentication auth) {
-        if (conSesion(auth) && auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMINISTRADOR"))) {
+    public String inicio(Authentication auth, Model model) {
+        if (!conSesion(auth)) {
+            model.addAttribute("planes", planes.findAllByOrderByPrecioAsc().stream()
+                    .filter(p -> "ACTIVO".equals(p.getEstado())).toList());
+            return "landing";
+        }
+        if (auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMINISTRADOR"))) {
             return "redirect:/admin";
+        }
+        if (auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_BENEFICIARIO"))) {
+            return "redirect:/portal";
+        }
+        if (auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_VALIDADOR"))) {
+            return "redirect:/validador";
         }
         return "redirect:/dashboard";
     }

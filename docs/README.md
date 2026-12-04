@@ -13,3 +13,7 @@ Esta carpeta contiene los documentos de planificación, diseño y arquitectura d
 | U2 | [U2-diseno/Base-de-Datos](U2-diseno/Base-de-Datos) | Modelo entidad-relación, modelo relacional y script SQL |
 | U2 | [U2-diseno/UX-UI](U2-diseno/UX-UI) | Boceto y prototipos de interfaz en Figma |
 | U3 | [U3-arquitectura](U3-arquitectura) | Diagrama de arquitectura MVC |
+| Proyecto | [informe](informe) | Informe del Integrador en Markdown (fuente del Word) y capturas de la aplicación |
+| Proyecto | [INSTALACION.md](INSTALACION.md) | Instalación, despliegue fuera del IDE y guion de la demostración |
+| Proyecto | [PLAN_MANTENIMIENTO.md](PLAN_MANTENIMIENTO.md) | Plan de mantenimiento y monitoreo (respaldos, actualizaciones, logs) |
+| Proyecto | [postman](postman) | Colección de Postman para probar la API con JWT |

@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.MvcResult;
  * token alterado rechazado y logout que revoca el token.
  */
 @SpringBootTest
+@org.springframework.test.context.ActiveProfiles("pruebas")
 @AutoConfigureMockMvc
 class SeguridadTest {
 

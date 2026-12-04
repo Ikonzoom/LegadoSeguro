@@ -2,21 +2,33 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Sigo aquí')}"></head>
 <body>
-<div class="acceso">
-  <section th:replace="~{fragments/layout :: panelAzul('LegadoSeguro', 'Tu legado digital, entregado a quien tú decidas, solo cuando realmente lo necesites — y sin saltarte la ley.')}"></section>
-  <section class="panel-form">
-    <div style="width:100%;max-width:500px">
-      <h2>¿Sigues ahí?</h2>
-      <p class="subtitulo">Confirma con un clic que estás bien y reiniciamos tu contador de inactividad.</p>
-      <div class="alert alert-success" th:if="${exito}" th:text="${exito}"></div>
-      <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
-      <form th:if="${exito == null and token != null}" th:action="@{/sigo-aqui}" method="post">
-        <input type="hidden" name="t" th:value="${token}">
-        <button class="btn btn-primary boton-grande">Sí, sigo aquí</button>
-      </form>
-      <p class="enlace mt-4"><a th:href="@{/login}">Ir a iniciar sesión</a></p>
+<div class="pg-caja pg-sigo-aqui">
+  <header class="cabecera-portal">
+    <img th:src="@{/img/logo.svg}" alt="">
+    <span class="marca">LegadoSeguro</span>
+  </header>
+
+  <main class="centro">
+    <div class="caja">
+      <th:block th:if="${exito}">
+        <h1>¡Listo!</h1>
+        <p class="aviso-enviado" th:text="${exito}"></p>
+        <p class="sub">No avisaremos a tus herederos. Puedes cerrar esta página.</p>
+        <p class="enlace"><a th:href="@{/login}">Ir a iniciar sesión</a></p>
+      </th:block>
+      <th:block th:unless="${exito}">
+        <h1>¿Sigues ahí?</h1>
+        <p class="sub">Te escribimos porque llevas tiempo sin entrar. Si estás bien, confírmalo con este botón y reiniciaremos tu contador de inactividad. No necesitas tu contraseña.</p>
+        <p class="error" th:if="${error}" th:text="${error}"></p>
+        <form th:if="${token != null}" th:action="@{/sigo-aqui}" method="post">
+          <input type="hidden" name="t" th:value="${token}">
+          <button class="boton">Sí, sigo aquí</button>
+        </form>
+        <p class="error" th:if="${token == null and error == null}">El enlace está incompleto. Ábrelo de nuevo desde el correo.</p>
+        <p class="enlace"><a th:href="@{/login}">Prefiero iniciar sesión</a></p>
+      </th:block>
     </div>
-  </section>
+  </main>
 </div>
 </body>
 </html>
