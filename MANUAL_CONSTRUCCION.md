@@ -5624,13 +5624,19 @@ services:
       - key: URL_BASE
         sync: false
 ```
-Explicación: Render lee `render.yaml`, crea la base `legadoseguro-bd` y el servicio web con Docker, y llena `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD` desde la base. `JWT_SECRET` y `ENCRYPTION_KEY` las genera Render (son distintas de las de la laptop). Las marcadas con `sync: false` (`URL_BASE`, `DNI_*`, `SMTP_*`, `NIUBIZ_*`, `VAPID_*`, `COMERCIO_RUC`) se completan a mano en el panel. El PostgreSQL de la laptop no sirve para Render porque no está publicado en internet.
+Explicación: Render lee `render.yaml`, crea la base `legadoseguro-bd` y el servicio web con Docker, y llena `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD` desde la base. `JWT_SECRET` y `ENCRYPTION_KEY` las genera Render (son distintas de las de la laptop). Las marcadas con `sync: false` (`URL_BASE`, `DNI_*`, `SMTP_*`, `NIUBIZ_*`, `VAPID_*`, `COMERCIO_RUC`) se completan a mano en el panel. El PostgreSQL de la laptop no sirve para Render porque no está publicado en internet. Como la instalación de Render en GitHub solo la autoriza la dueña del repositorio, la conexión la aprobó la cuenta propietaria de `Ikonzoom/LegadoSeguro` (instalación limitada a ese repositorio). En el formulario del blueprint se llenaron `URL_BASE=https://legadoseguro.onrender.com`, `DNI_PROVIDER=apiperu`, `SMTP_PORT=587`, `NIUBIZ_ENV=test` y `VAPID_SUBJECT`; las demás se dejaron vacías (modo demostración). Como `legadoseguro.demo.password` está visible en GitHub, en Render se define `LEGADOSEGURO_DEMO_PASSWORD` con otra contraseña: Spring Boot la usa en lugar del valor del archivo. Las cuentas de demostración se crean una sola vez, en el primer arranque con la base vacía, con la contraseña configurada en ese momento.
 Evidencia:
-==No aplica: el despliegue en Render es opcional y no se realizó.==
-Resultado esperado: Una dirección `https://legadoseguro-xxxx.onrender.com` con la aplicación y las 39 tablas creadas.
-Error frecuente: En el plan gratuito el servicio se duerme sin visitas y la primera petición tarda.
-Solución: Para la demostración en clase se usa el `.jar` en la laptop.
-Verificación: El *Health Check* de Render (`/actuator/health`) en verde.
+resultado: Comprobación real del servicio publicado en Render (08/12/2026)
+```resultado
+> curl https://legadoseguro.onrender.com/actuator/health
+{"groups":["liveness","readiness"],"status":"UP"}
+Render > Logs: DatosIniciales : Cuentas de demostración creadas: admin@legadoseguro.pe y propietario@legadoseguro.pe
+Render > Deploys: Merge pull request #2 ... · Blueprint · 6m 55s · Live
+```
+Resultado esperado: La dirección `https://legadoseguro.onrender.com` con la aplicación y las 39 tablas creadas.
+Error frecuente: En el plan gratuito el servicio se duerme sin visitas y la primera petición tarda 50 segundos o más; además, la base gratuita de Render vence a los 30 días.
+Solución: Abrir la página unos minutos antes de la demostración, tener el `.jar` de la laptop como respaldo y respaldar la base de Render con `respaldo-bd.ps1 -Origen render` (procedimiento 16.1.5).
+Verificación: El *Health Check* de Render (`/actuator/health`) en verde y el servicio en estado **Live**.
 :::
 
 ## 13. Puesta en marcha
@@ -5734,7 +5740,7 @@ Tabla: Comprobaciones de la puesta en marcha
 | Inicio de sesión del propietario | Entrar con `propietario@legadoseguro.pe` | Verificado |
 | Registros cifrados en la base | `activo_digital.descripcion` empieza con `enc:` | Verificado |
 | Registro de la aplicación | Existe `logs\legadoseguro.log` | Verificado |
-| Acceso desde internet | Render (sección 12.6) | ==Pendiente (opcional)== |
+| Acceso desde internet | `https://legadoseguro.onrender.com/actuator/health` (sección 12.6) | Verificado |
 
 Resultado esperado: Cada cuenta llega a su pantalla.
 Error frecuente: «Correo o contraseña incorrectos» con la cuenta del propietario.
@@ -6004,8 +6010,9 @@ Tabla: Plan de mantenimiento
 | Pilar | Herramienta del proyecto | Frecuencia |
 |---|---|---|
 | Respaldos | `scripts/respaldo-bd.ps1` + Programador de tareas de Windows | Diario 02:00, retención 30 días |
+| Respaldos de la base de Render | `scripts/respaldo-bd.ps1 -Origen render` + Programador de tareas | Cada 12 horas (el plan gratuito de Render no hace respaldos) |
 | Prueba de restauración | `scripts/restaurar-bd.ps1` | Mensual |
-| Revisión de errores | `scripts/revisar-logs.ps1` (lee `logs/legadoseguro.log`) | Diaria (5 min) y semanal |
+| Revisión de errores | `scripts/revisar-logs.ps1` (lee `logs/legadoseguro.log`); en Render, **Logs** del servicio | Diaria (5 min) y semanal |
 | Salud del servicio | `/actuator/health` y `/actuator/metrics` | En cada revisión diaria |
 | Auditoría | **Administración → Auditoría** (exportable a Excel) | Semanal |
 | Monitoreo de negocio | `MonitoreoService` (`@Scheduled`, cada hora) | Automático |
@@ -6098,6 +6105,43 @@ Resultado esperado: `Estado: UP` y ningún `ERROR` en las últimas 24 horas.
 Error frecuente: «La aplicación NO responde».
 Solución: Arrancar la aplicación (sección 13) y repetir la revisión.
 Verificación: Cada hora aparece la línea `Monitoreo programado: ...` en el log.
+:::
+
+:::paso 16.1.5 Respaldar la base publicada en Render
+Objetivo: Tener copias propias de la base `legadoseguro-bd`, porque el plan gratuito de Render no hace respaldos y la base vence a los 30 días.
+Acción: Copiar la **External Database URL** de la base en el `.env`, respaldar y programar el respaldo cada 12 horas.
+Comando:
+```powershell
+# En el .env (Render -> legadoseguro-bd -> Connect -> External Database URL):
+# RENDER_DATABASE_URL=postgresql://<usuario>:<clave>@<host>.virginia-postgres.render.com/legadoseguro
+powershell -ExecutionPolicy Bypass -File scripts\respaldo-bd.ps1 -Origen render
+powershell -ExecutionPolicy Bypass -File scripts\programar-respaldo.ps1 -Origen render -Hora 08:00 -CadaHoras 12
+Get-ChildItem respaldos\render_*
+```
+Explicación: Con `-Origen render`, el script separa la URL en servidor, puerto, base, usuario y clave (la clave va a `PGPASSWORD` y nunca se muestra), exige conexión cifrada (`PGSSLMODE=require`) y guarda `respaldos\render_legadoseguro_AAAA-MM-DD_HHmm.dump`. Usa el `pg_dump` de la versión más nueva instalada, porque debe ser igual o mayor que la del servidor. `programar-respaldo.ps1 -Origen render -CadaHoras 12` crea la tarea «LegadoSeguro - Respaldo Render», que se repite cada 12 horas. El respaldo se restaura en la laptop con `restaurar-bd.ps1 -Archivo respaldos\render_legadoseguro_....dump` (procedimiento 16.1.3).
+Evidencia:
+resultado: Primer respaldo real de la base de Render y restauración de prueba en la laptop (09/12/2026)
+```resultado
+> powershell -ExecutionPolicy Bypass -File scripts\respaldo-bd.ps1 -Origen render
+pg_dump: error: abortando debido a que no coincide la versión del servidor
+pg_dump: detalle: versión del servidor: 18.7; versión de pg_dump: 17.9
+(se instalaron solo las «Command Line Tools» de PostgreSQL 18.7 en E:\Program_Files\PostgreSQL\18)
+> powershell -ExecutionPolicy Bypass -File scripts\respaldo-bd.ps1 -Origen render
+2026-12-09 15:49:55 [render] OK: respaldo render_legadoseguro_2026-12-09_1549.dump (99.5 KB)
+> powershell -ExecutionPolicy Bypass -File scripts\restaurar-bd.ps1 -Archivo respaldos\render_legadoseguro_2026-12-09_1549.dump -Destino legadoseguro_render_prueba
+Restaurado en 'legadoseguro_render_prueba': 39 tablas, 2 usuarios.
+```
+![Tarea «LegadoSeguro - Respaldo Render» programada cada 12 horas desde las 08:00](docs/capturas/16-tarea-respaldo-render.png)
+resultado: Tareas programadas en Windows (09/12/2026)
+```resultado
+> Get-ScheduledTask -TaskName 'LegadoSeguro - Respaldo*'
+LegadoSeguro - Respaldo diario | Ready | próxima: 10/12/2026 02:00:00
+LegadoSeguro - Respaldo Render | Ready | próxima: 09/12/2026 20:00:00
+```
+Resultado esperado: `[render] OK: respaldo render_legadoseguro_AAAA-MM-DD_HHmm.dump (... KB)` en `logs\respaldos.log`.
+Error frecuente: `falta RENDER_DATABASE_URL en el .env` (la línea se escribió con `:` en vez de `=`) o «no coincide la versión del servidor» (Render usa PostgreSQL 18 y la laptop tenía el `pg_dump` 17).
+Solución: Escribir la línea como `RENDER_DATABASE_URL=postgresql://...`; para la versión, instalar el instalador **Windows x86-64** (no el de Mac) de PostgreSQL 18 marcando solo **Command Line Tools**. El script busca `pg_dump` en `Program Files`, `Program_Files` y la raíz de cada disco y usa el más nuevo, así que puede instalarse en otro disco si C: tiene poco espacio.
+Verificación: `Get-ChildItem respaldos\render_*` muestra un archivo nuevo cada 12 horas.
 :::
 
 **Conclusiones**

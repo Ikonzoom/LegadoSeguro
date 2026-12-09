@@ -230,7 +230,7 @@ La aplicación se ejecuta fuera del IDE como un archivo `.jar` con el servidor T
 4. Ejecutar `java -jar target/legadoseguro-*.jar --spring.profiles.active=postgres`.
 5. Comprobar que `/actuator/health` responde `UP` e ingresar por `/login`.
 
-El repositorio incluye además un `Dockerfile` en dos etapas y el archivo `render.yaml`, que permiten desplegar la aplicación y su base PostgreSQL en Render.
+El repositorio incluye además un `Dockerfile` en dos etapas y el archivo `render.yaml`, que permiten desplegar la aplicación y su base PostgreSQL en Render. Con ellos, la aplicación se publicó en https://legadoseguro.onrender.com (plan gratuito); su base se respalda desde la laptop con `respaldo-bd.ps1 -Origen render`, porque ese plan no incluye respaldos.
 
 # CAPÍTULO IV. MONITOREO
 
@@ -324,6 +324,7 @@ Tabla: Resumen del plan de mantenimiento
 | Pilar | Herramienta | Frecuencia |
 |---|---|---|
 | Respaldos | `respaldo-bd.ps1` (pg_dump) y el Programador de tareas de Windows | Diario a las 02:00, con 30 días de retención |
+| Respaldos de la base publicada en Render | `respaldo-bd.ps1 -Origen render` (pg_dump con conexión cifrada) | Cada 12 horas, porque el plan gratuito de Render no hace respaldos |
 | Prueba de restauración | `restaurar-bd.ps1` en una base de prueba | Mensual |
 | Revisión de errores | `revisar-logs.ps1` sobre `logs/legadoseguro.log` | Diaria (5 minutos) y semanal |
 | Salud del servicio | `/actuator/health` y `/actuator/metrics` | En cada revisión diaria |
