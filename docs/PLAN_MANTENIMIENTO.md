@@ -9,6 +9,7 @@ errores (logs)**, más el monitoreo que el sistema ya hace solo.
 | Pilar | Herramienta del proyecto | Frecuencia |
 |---|---|---|
 | Respaldos | `scripts/respaldo-bd.ps1` + Programador de tareas de Windows | Diario 02:00, retención 30 días |
+| Respaldos de la base de Render | `scripts/respaldo-bd.ps1 -Origen render` + Programador de tareas | Cada 12 horas (sección 1.4) |
 | Prueba de restauración | `scripts/restaurar-bd.ps1` | Mensual |
 | Revisión de errores | `scripts/revisar-logs.ps1` (lee `logs/legadoseguro.log`) | Diaria (5 min) y semanal (detalle) |
 | Salud del servicio | `/actuator/health` y `/actuator/metrics` | En cada revisión diaria |
@@ -55,7 +56,33 @@ powershell -ExecutionPolicy Bypass -File scripts\restaurar-bd.ps1 -Archivo respa
 - **Simulacro mensual:** restaurar el último respaldo en `legadoseguro_restaurada` y comprobar que tiene 39 tablas
   y los usuarios esperados. Un respaldo que nunca se probó no es un respaldo.
 
-### 1.4 Si la base está en Supabase
+### 1.4 Base publicada en Render (`legadoseguro-bd`)
+
+La aplicación está publicada en **https://legadoseguro.onrender.com** con su base PostgreSQL en Render. El plan gratuito
+de Render **no hace respaldos** y la base **vence a los 30 días**, así que se respalda desde la laptop:
+
+| Paso | Comando (PowerShell, desde la raíz del repositorio) |
+|---|---|
+| Copiar la conexión (una vez) | En el `.env`: `RENDER_DATABASE_URL=` + la **External Database URL** (Render → legadoseguro-bd → Connect) |
+| Respaldo manual | `powershell -ExecutionPolicy Bypass -File scripts\respaldo-bd.ps1 -Origen render` |
+| Programarlo cada 12 horas | `powershell -ExecutionPolicy Bypass -File scripts\programar-respaldo.ps1 -Origen render -Hora 08:00 -CadaHoras 12` |
+| Probar el respaldo | `powershell -ExecutionPolicy Bypass -File scripts\restaurar-bd.ps1 -Archivo respaldos\render_legadoseguro_<fecha>.dump` |
+
+- Los archivos se llaman `render_legadoseguro_AAAA-MM-DD_HHmm.dump` y comparten la carpeta `respaldos\` y la bitácora
+  `logs\respaldos.log` (las líneas llevan `[render]` o `[local]`).
+- La conexión es cifrada (`sslmode=require`) y la clave nunca se muestra.
+- Render usa **PostgreSQL 18**: hace falta el `pg_dump` 18 (instalador Windows de PostgreSQL 18 con solo
+  *Command Line Tools*; puede ir en otro disco, por ejemplo `E:\Program_Files\PostgreSQL\18`). El script usa el
+  `pg_dump` más nuevo que encuentre.
+- Primer respaldo real: `render_legadoseguro_2026-12-09_1549.dump` (99.5 KB), restaurado en una base de prueba con
+  39 tablas y 2 usuarios.
+- Antes de que la base gratuita venza, el último respaldo permite crear la base nueva y restaurar los datos.
+- En Render, los **logs** se revisan en el panel del servicio (**Logs**), porque el archivo `logs/legadoseguro.log` del
+  contenedor se borra en cada reinicio; la salud se comprueba con
+  `scripts\revisar-logs.ps1 -Url https://legadoseguro.onrender.com` y con el *Health Check* de Render.
+- Las **actualizaciones** se publican solas: cada cambio en la rama `main` de GitHub dispara un nuevo despliegue.
+
+### 1.5 Si la base está en Supabase
 
 No se depende de los respaldos del proveedor (varían según el plan contratado): se hace el mismo respaldo propio con
 `pg_dump`, poniendo los datos `SUPABASE_*` del `.env` en `DB_HOST`, `DB_USER` y `DB_PASSWORD`.

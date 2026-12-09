@@ -98,13 +98,22 @@ servicio con Docker. **No hace falta instalar Docker en la computadora**: el ser
 
 **Render + PostgreSQL (recomendado):** el archivo `render.yaml` crea la aplicación y su base PostgreSQL juntas.
 
-1. Subir el código a GitHub (Render despliega desde el repositorio, no desde la laptop).
-2. En Render: *New → Blueprint* → elegir el repositorio. Render lee `render.yaml`, crea la base `legadoseguro-bd`
-   y la aplicación, y conecta una con otra (`DB_HOST`, `DB_USER`, `DB_PASSWORD`… se llenan solas).
-3. Completar en el panel las variables marcadas para llenar a mano (`URL_BASE`, `DNI_*`, `SMTP_*`, `NIUBIZ_*`,
-   `VAPID_*`, `COMERCIO_RUC`). `JWT_SECRET` y `ENCRYPTION_KEY` las genera Render.
-4. Al terminar el primer despliegue, abrir la dirección `https://legadoseguro-xxxx.onrender.com`: las 39 tablas y los
-   datos semilla se crean solos.
+**Publicada en:** https://legadoseguro.onrender.com (desde el 08/12/2026).
+
+1. Subir el código a GitHub (Render despliega desde el repositorio, no desde la laptop). Render se instala en GitHub
+   desde la cuenta **dueña** del repositorio; una colaboradora no puede autorizarlo.
+2. En Render: *New → Blueprint* → elegir el repositorio y la rama `main`. Render lee `render.yaml`, crea la base
+   `legadoseguro-bd` y la aplicación, y conecta una con otra (`DB_HOST`, `DB_USER`, `DB_PASSWORD`… se llenan solas).
+3. Completar en el panel las variables marcadas para llenar a mano. Sin dejar vacías: `URL_BASE`
+   (`https://legadoseguro.onrender.com`), `DNI_PROVIDER=apiperu`, `SMTP_PORT=587`, `NIUBIZ_ENV=test` y
+   `VAPID_SUBJECT=mailto:<correo>`. Opcionales: `DNI_API_TOKEN`, `SMTP_*`, `NIUBIZ_*`, `VAPID_*`, `COMERCIO_RUC`.
+   `JWT_SECRET` y `ENCRYPTION_KEY` las genera Render.
+4. Agregar `LEGADOSEGURO_DEMO_PASSWORD` con una contraseña propia **antes del primer arranque**: la contraseña de
+   `application.properties` es pública en GitHub. Las cuentas de demostración se crean una sola vez, con la base vacía.
+5. Al terminar el primer despliegue (unos 7 minutos), abrir la dirección: las 39 tablas y los datos semilla se crean
+   solos. `https://legadoseguro.onrender.com/actuator/health` debe responder `{"status":"UP"}`.
+6. Respaldar la base de Render desde la laptop: `scripts\respaldo-bd.ps1 -Origen render` (ver
+   `docs/PLAN_MANTENIMIENTO.md`, sección 1.4).
 
 El PostgreSQL de la laptop **no** sirve para Render: no está publicado en internet. En la nube la base es la de Render
 (o Supabase, con el perfil `supabase`).
