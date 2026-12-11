@@ -60,15 +60,16 @@ Está en `.gitignore`: **nunca se sube a GitHub**. También se pueden definir co
 | `JWT_SECRET` | Recomendada | Clave (mínimo 32 caracteres) con la que se firman los JWT |
 | `ENCRYPTION_KEY` | Recomendada | Clave del cifrado AES-256-GCM. **No cambiarla** después de guardar datos |
 | `DNI_PROVIDER`, `DNI_API_TOKEN` | No | Consulta de DNI (RENIEC) y RUC (SUNAT) con apiperu.dev (`apiperu`) o apis.net.pe |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | No | Correo SMTP (códigos y avisos) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | **Sí, para registrar cuentas** | Correo SMTP (códigos de verificación y avisos) |
 | `NIUBIZ_MERCHANT_ID`, `NIUBIZ_USER`, `NIUBIZ_PASSWORD`, `NIUBIZ_ENV` | No | Pasarela Niubiz (`test` = sandbox). Sin ellas, el pago se simula |
 | `COMERCIO_RUC` | No | RUC que aparece en las boletas y facturas |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | No | Notificaciones push |
 | `CORS_ORIGENES` | No | Orígenes que pueden llamar a la API desde un navegador (separados por comas) |
 | `URL_BASE` | No | Dirección pública para el enlace «sigo aquí» del correo |
 
-Con `legadoseguro.demo.mostrar-codigos=true` los códigos de 6 dígitos también se muestran en pantalla (para las cuentas de
-prueba, que no tienen buzón). En una instalación real se pone en `false`.
+Los códigos de 6 dígitos llegan **solo por correo** (flujo real; nunca se muestran en pantalla). Por eso **SMTP es
+necesario** para confirmar cuentas nuevas, recuperar la contraseña y entrar al portal del heredero o del validador.
+Las cuentas de prueba `@legadoseguro.pe` no tienen buzón: para probar esos portales, poner un correo real.
 
 ### Probar la API con Postman (JWT)
 
@@ -106,7 +107,7 @@ servicio con Docker. **No hace falta instalar Docker en la computadora**: el ser
    `legadoseguro-bd` y la aplicación, y conecta una con otra (`DB_HOST`, `DB_USER`, `DB_PASSWORD`… se llenan solas).
 3. Completar en el panel las variables marcadas para llenar a mano. Sin dejar vacías: `URL_BASE`
    (`https://legadoseguro.onrender.com`), `DNI_PROVIDER=apiperu`, `SMTP_PORT=587`, `NIUBIZ_ENV=test` y
-   `VAPID_SUBJECT=mailto:<correo>`. Opcionales: `DNI_API_TOKEN`, `SMTP_*`, `NIUBIZ_*`, `VAPID_*`, `COMERCIO_RUC`.
+   `VAPID_SUBJECT=mailto:<correo>`. `SMTP_*` (necesario: los códigos llegan solo por correo). Opcionales: `DNI_API_TOKEN`, `NIUBIZ_*`, `VAPID_*`, `COMERCIO_RUC`.
    `JWT_SECRET` y `ENCRYPTION_KEY` las genera Render.
 4. Agregar `LEGADOSEGURO_DEMO_PASSWORD` con una contraseña propia **antes del primer arranque**: la contraseña de
    `application.properties` es pública en GitHub. Las cuentas de demostración se crean una sola vez, con la base vacía.
@@ -135,17 +136,18 @@ clase es más seguro el `.jar` en la laptop.
 Abre la carpeta del proyecto en IntelliJ y ejecuta `LegadoSeguroApplication` con ▶ (o `.\mvnw.cmd spring-boot:run`
 en la consola). Usa la misma base PostgreSQL del `.env`, así que lo registrado se conserva al reiniciar.
 
-Las pruebas automáticas (`.\mvnw.cmd test`, 28 pruebas JUnit) usan su propia base H2 en memoria: no necesitan
+Las pruebas automáticas (`.\mvnw.cmd test`, 30 pruebas JUnit) usan su propia base H2 en memoria: no necesitan
 PostgreSQL ni tocan los datos reales.
 
 ## 8. Probar el flujo completo en la demostración
 
 1. Entra como **administrador** → Usuarios → «Simular inactividad» en el propietario.
 2. Monitoreo → «Vencer plazo» de la alerta → «Ejecutar monitoreo ahora»: se abre el proceso.
-3. En otra ventana privada entra al **portal del heredero** con `rosa@legadoseguro.pe` (código en pantalla),
-   valida el DNI `07889900`, toma la selfie y confirma.
+3. Antes, como propietario, cambia el correo de Rosa (Mis herederos → Editar) y el del validador (Reglas) por correos
+   reales tuyos. En otra ventana privada entra al **portal del heredero** con el correo de Rosa (el código llega a ese
+   correo), valida el DNI `07889900`, toma la selfie y confirma.
 4. Como administrador: Monitoreo → «Terminar espera» → «Ejecutar monitoreo ahora»: el legado se libera.
-5. Entra como **validador** (`validador@legadoseguro.pe`) y aprueba la cuenta bancaria.
+5. Entra como **validador** con su correo real (el código llega al correo) y aprueba la cuenta bancaria.
 6. Vuelve al portal de Rosa: ve la cuenta, sus indicaciones descifradas y el **paquete de orientación legal**.
 
 ### Otras funciones para mostrar

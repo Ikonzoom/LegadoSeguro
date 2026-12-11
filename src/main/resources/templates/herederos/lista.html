@@ -21,7 +21,8 @@
            th:with="usados=${#lists.size(herederos)}, bruto=${usados * 100 / limite}, pct=${bruto > 100 ? 100 : bruto}">
         <div class="medidor">
           <span th:if="${usados > limite}" th:text="${usados} + ' herederos; tu plan permite ' + ${limite}"></span>
-          <span th:unless="${usados > limite}" th:text="${usados} + ' de ' + ${limite} + ' ' + (${limite == 1} ? 'heredero' : 'herederos') + ' de tu plan'"></span>
+          <span th:unless="${usados > limite}" th:text="${usados} + ' de ' + ${limite} + ' ' + (${limite == 1} ? 'heredero' : 'herederos') + ' de tu plan · '
+                + (${usados >= limite} ? 'sin cupos: mejora tu plan para designar más' : (${limite - usados == 1} ? 'te queda 1 cupo' : 'te quedan ' + ${limite - usados} + ' cupos'))"></span>
           <div class="medidor-fondo">
             <div class="medidor-valor" th:classappend="${usados >= limite} ? 'lleno'" th:style="'width:' + ${pct} + '%'"></div>
           </div>
@@ -56,6 +57,27 @@
         </article>
         <p class="vacio" th:if="${#lists.isEmpty(herederos)}">Todavía no designas herederos. Pulsa <a th:href="@{/herederos/nuevo}"><strong>+ Designar heredero</strong></a> para agregar el primero.</p>
       </div>
+
+      <!-- Al pulsar «+ Designar heredero» con el plan lleno: en vez del formulario se ofrece mejorar el plan -->
+      <dialog id="aviso-plan" class="aviso-plan" th:if="${avisoPlan}" aria-labelledby="aviso-plan-titulo">
+        <div class="plan-icono" aria-hidden="true">★</div>
+        <h2 id="aviso-plan-titulo">Llegaste al límite de tu plan</h2>
+        <p>Tu plan <strong th:text="${plan}">Básico</strong> incluye hasta
+          <strong th:text="${limite} + ' ' + (${limite == 1} ? 'heredero' : 'herederos')">1 heredero</strong>
+          y ya los usaste. Mejora tu plan para designar a más personas.</p>
+        <ul>
+          <li>Planes con más herederos o ilimitados</li>
+          <li>Cada heredero verificado con código por correo</li>
+          <li>Tu legado protegido con cifrado</li>
+        </ul>
+        <div class="botones-aviso">
+          <form method="dialog"><button class="btn btn-outline-secondary">Ahora no</button></form>
+          <a th:href="@{/suscripcion}" class="btn btn-primary">Ver planes</a>
+        </div>
+      </dialog>
+      <script th:if="${avisoPlan}">
+        (() => { const d = document.getElementById('aviso-plan'); if (d && d.showModal) d.showModal(); else if (d) d.setAttribute('open', ''); })();
+      </script>
 
       <div class="aviso-info">
         <strong>Verificación de identidad de cada heredero</strong>

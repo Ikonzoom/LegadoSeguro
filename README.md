@@ -94,7 +94,8 @@ lo que se registra se conserva al reiniciar.
 
 Cuentas de demostración: `admin@legadoseguro.pe` y `propietario@legadoseguro.pe` (contraseña en `legadoseguro.demo.password`
 de `application.properties`). Herederos de prueba: `lucia@legadoseguro.pe` y `rosa@legadoseguro.pe`; validador:
-`validador@legadoseguro.pe` (el código de 6 dígitos aparece en pantalla).
+`validador@legadoseguro.pe`. Los códigos de 6 dígitos llegan solo por correo: para entrar a esos portales, poner antes
+un correo real (y configurar SMTP en el `.env`).
 
 Más detalle: [docs/INSTALACION.md](docs/INSTALACION.md) (`.jar` fuera del IDE, variables, demo) ·
 Postman: [docs/postman/LegadoSeguro.postman_collection.json](docs/postman/LegadoSeguro.postman_collection.json) ·
@@ -132,7 +133,7 @@ LegadoSeguro/
     │   ├── templates/    → Vistas Thymeleaf (la V del MVC)
     │   ├── static/       → CSS (app.css + paginas/), JavaScript, iconos y PWA
     │   └── application*.properties → PostgreSQL (por defecto), Supabase y SQL Server
-    └── test/java/        → 28 pruebas JUnit 5 + Mockito + MockMvc
+    └── test/java/        → 30 pruebas JUnit 5 + Mockito + MockMvc
 ```
 
 Para más detalle de la documentación, ver [docs/README.md](docs/README.md).

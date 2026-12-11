@@ -193,7 +193,7 @@ Tabla: Integraciones implementadas
 |---|---|
 | apiperu.dev (DNI y RUC) | Completa los nombres del usuario a partir del DNI (RENIEC) y los datos de la empresa a partir del RUC (SUNAT) |
 | Niubiz (ambiente de pruebas) | Pago de la suscripción Premium con el botón de pago web; la tarjeta se ingresa en el formulario de Niubiz y no se almacena en la aplicación |
-| Correo SMTP | Códigos de verificación, avisos del proceso y comprobantes |
+| Correo SMTP | Códigos de verificación (solo llegan por correo), avisos del proceso y comprobantes |
 | Notificaciones push (VAPID) y PWA | Avisos en el celular o la computadora, con una tarjeta para activarlos, enviar una prueba y desactivarlos, y aplicación instalable |
 | Mensajes póstumos en audio | El propietario graba un audio de hasta un minuto y medio en el navegador (MediaRecorder); se guarda cifrado con AES-256-GCM y el heredero lo escucha al liberarse el legado |
 | Detector de rostros (MediaPipe) | Verifica en el navegador que la selfie del heredero contenga un rostro antes de enviarla a revisión (Google, 2026) |
@@ -207,18 +207,18 @@ Las claves de estos servicios se guardan en un archivo `.env` que no se sube al 
 Tabla: Funcionalidades implementadas por módulo
 | Módulo | Implementado |
 |---|---|
-| M1 | Registro con verificación por código, consulta de DNI, inicio y cierre de sesión con JWT, recuperación de contraseña, 4 roles e ingreso por código para herederos y validador |
+| M1 | Registro con verificación por código (llega solo al correo, nunca se muestra en pantalla), DNI y celular de 9 dígitos obligatorios y un DNI por cuenta, validación de cada campo al instante, consulta de DNI, inicio y cierre de sesión con JWT, recuperación de contraseña, 4 roles e ingreso por código para herederos y validador |
 | M2 | Registro, edición, historial y eliminación de activos digitales por tipo y sensibilidad, con datos de acceso cifrados y asociación a herederos |
-| M3 | Registro de herederos y del validador externo, requisitos documentales por tipo de activo y revisión de documentos |
+| M3 | Registro de herederos y del validador externo (sin DNI repetido; aviso si un correo verificado cambia), cupos del plan a la vista, requisitos documentales por tipo de activo y revisión de documentos |
 | M4 | Regla de liberación (días de inactividad y espera), botón «Sigo aquí» y monitoreo automático cada hora |
 | M5 | Proceso con estados DETECTADO, EN_CONFIRMACION, EN_ESPERA, LIBERADO y CANCELADO; confirmación de herederos, validación de identidad con selfie y entrega de activos |
 | M6 | Paquete de orientación legal por activo financiero, con la entidad a la que debe acudir el heredero y los documentos requeridos |
 | M7 | Bandeja de notificaciones, correos con el diseño de la marca (HTML) y notificaciones push, con prueba de envío desde el dashboard |
 | M8 | Auditoría con usuario, acción, fecha e IP; reportes en Excel e historial |
-| M9 | Planes Básico (gratis, 1 heredero), Premium (S/ 9.90, 2 herederos) y Familiar (S/ 19.90, ilimitado); membresía mensual, pago con Niubiz (pruebas) y comprobante de ejemplo en PDF (ticket de 80 mm), enviado por correo al aprobarse el pago |
+| M9 | Planes Básico (gratis, 1 heredero), Premium (S/ 9.90, 2 herederos) y Familiar (S/ 19.90, ilimitado); con el plan lleno, «Designar heredero» ofrece mejorar el plan; membresía mensual, pago con Niubiz (pruebas) y comprobante de ejemplo en PDF (ticket de 80 mm), enviado por correo al aprobarse el pago |
 | M10 | Panel de administración: usuarios, reportes de fallecimiento, objeciones, reclamaciones y monitoreo |
 
-La interfaz sigue un mismo sistema de diseño (colores, tipografía Inter, tarjetas y tablas) en todas las pantallas e incluye una portada pública con la explicación del servicio, la seguridad y los planes. Es adaptable al celular: el menú lateral se convierte en un menú desplegable y las tablas se muestran como tarjetas. Incluye opciones de accesibilidad (tema claro u oscuro, tamaño de letra, alto contraste y lectura de la pantalla en voz alta) y un botón para mostrar u ocultar las contraseñas. Además, el propietario puede imprimir una tarjeta de emergencia con un código QR al portal del heredero, y la plataforma publica sus términos y condiciones (en español e inglés) y su política de privacidad conforme a la Ley N.° 29733. Las capturas de pantalla de la aplicación en funcionamiento se presentan en el **Anexo H**.
+La interfaz sigue un mismo sistema de diseño (colores, tipografía Inter, tarjetas y tablas) en todas las pantallas e incluye una portada pública con la explicación del servicio, la seguridad y los planes. Las 14 tablas de los cuatro roles comparten un mismo diseño: cabecera en banda, el dato principal arriba y el secundario debajo, fecha y hora separadas, estados como etiquetas de color y las acciones de demostración en un menú «Pruebas». Es adaptable al celular: el menú lateral se convierte en un menú desplegable y las tablas se muestran como tarjetas. Incluye opciones de accesibilidad (tema claro u oscuro, tamaño de letra, alto contraste y lectura de la pantalla en voz alta) y un botón para mostrar u ocultar las contraseñas. Además, el propietario puede imprimir una tarjeta de emergencia con un código QR al portal del heredero, y la plataforma publica sus términos y condiciones (en español e inglés) y su política de privacidad conforme a la Ley N.° 29733. Las capturas de pantalla de la aplicación en funcionamiento se presentan en el **Anexo H**.
 
 ## 3.8. Despliegue
 
@@ -246,7 +246,7 @@ El código se mantiene en el repositorio de GitHub **Ikonzoom/LegadoSeguro**. El
 
 La calidad se controló con tres tipos de pruebas:
 
-- **Pruebas automatizadas:** 28 pruebas con JUnit 5, Mockito y MockMvc, que se ejecutan con `mvnw.cmd test` y pasan en su totalidad (Anexo G).
+- **Pruebas automatizadas:** 30 pruebas con JUnit 5, Mockito y MockMvc, que se ejecutan con `mvnw.cmd test` y pasan en su totalidad (Anexo G).
 - **Pruebas de la API:** colección de Postman con el inicio de sesión, el uso del token y los casos 401 y 403 (Anexo F).
 - **Pruebas funcionales:** recorrido completo de cada rol en el navegador sobre PostgreSQL, desde el registro hasta la entrega del legado (Anexo H).
 
@@ -332,7 +332,7 @@ Tabla: Resumen del plan de mantenimiento
 | Monitoreo de negocio | Tarea programada interna, cada hora | Automático |
 | Actualizaciones | Revisión de dependencias con Maven y ejecución de las pruebas | Mensual; avisos de seguridad en 72 horas |
 
-**Actualizaciones.** Antes de actualizar Java, Spring Boot, PostgreSQL u otras dependencias se genera un respaldo, se cambia la versión en una rama, se ejecutan las 28 pruebas y se recorre la aplicación; solo entonces se integra a `main`.
+**Actualizaciones.** Antes de actualizar Java, Spring Boot, PostgreSQL u otras dependencias se genera un respaldo, se cambia la versión en una rama, se ejecutan las 30 pruebas y se recorre la aplicación; solo entonces se integra a `main`.
 
 **Claves.** La clave del JWT se rota cada seis meses o ante una filtración (los usuarios vuelven a iniciar sesión); la clave de cifrado no se cambia sin volver a cifrar los datos, porque los datos cifrados quedarían ilegibles.
 
@@ -651,7 +651,7 @@ Tabla: Peticiones de la colección de Postman
 
 ## Anexo G. Pruebas automatizadas
 
-Las pruebas se ejecutan con `mvnw.cmd test` sobre H2 en memoria. Las 28 pruebas pasan.
+Las pruebas se ejecutan con `mvnw.cmd test` sobre H2 en memoria. Las 30 pruebas pasan.
 
 Tabla: Pruebas automatizadas
 | Clase | Pruebas | Qué verifica |

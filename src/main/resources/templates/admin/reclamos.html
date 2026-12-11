@@ -21,7 +21,7 @@
                 <td data-label="Tipo" th:text="${r.tipo == 'RECLAMO'} ? 'Reclamo' : (${r.tipo == 'QUEJA'} ? 'Queja' : ${r.tipo})"></td>
                 <td data-label="Consumidor"><span th:text="${r.nombres} + ' ' + ${r.apellidos}"></span>
                   <span class="correo-chico" th:text="${r.correo}"></span></td>
-                <td class="fecha" data-label="Registrado" th:text="${#temporals.format(r.fechaRegistro, 'dd/MM/yyyy HH:mm')}"></td>
+                <td class="fecha" data-label="Registrado"><span th:text="${#temporals.format(r.fechaRegistro, 'dd/MM/yyyy')}"></span><span class="hora" th:text="${#temporals.format(r.fechaRegistro, 'HH:mm')}"></span></td>
                 <td class="fecha" data-label="Responder hasta" th:text="${r.estado == 'RESUELTO'} ? '—' : ${#temporals.format(limite, 'dd/MM/yyyy')}"></td>
                 <td data-label="Estado"><span class="estado-pago" th:classappend="${r.estado == 'RESUELTO'} ? 'ok' : ''"
                       th:text="${r.estado == 'EN_PROCESO'} ? 'EN PROCESO' : ${r.estado}"></span></td>

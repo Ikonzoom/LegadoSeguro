@@ -32,9 +32,9 @@
           <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead>
           <tbody>
             <tr th:each="a : ${recientes}">
-              <td class="fecha" data-label="Fecha" th:text="${#temporals.format(a.fecha, 'dd/MM HH:mm')}"></td>
-              <td class="nombre" data-label="Usuario" th:text="${a.usuario?.correo} ?: 'Sistema'"></td>
-              <td data-label="Acción" th:text="${a.accion}"></td>
+              <td class="fecha" data-label="Fecha"><span th:text="${#temporals.format(a.fecha, 'dd/MM')}"></span><span class="hora" th:text="${#temporals.format(a.fecha, 'HH:mm')}"></span></td>
+              <td data-label="Usuario"><span class="correo" th:text="${a.usuario?.correo} ?: 'Sistema'"></span></td>
+              <td data-label="Acción"><span class="nombre" th:text="${#strings.replace(a.accion, '_', ' ')}"></span></td>
               <td data-label="Detalle" th:text="${a.descripcion}"></td>
             </tr>
             <tr th:if="${#lists.isEmpty(recientes)}"><td colspan="4" class="vacio">Todavía no hay registros.</td></tr>

@@ -100,7 +100,7 @@
   <div class="alert alert-success" th:if="${exito}" th:text="${exito}"></div>
   <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
   <div class="alert alert-warning" th:if="${codigoDemo}">
-    <strong>Modo demostración:</strong> este es el código que enviamos al correo: <strong class="fs-5" th:text="${codigoDemo}">123456</strong>
+    <strong>Modo demostración:</strong> este correo no tiene buzón o no hay servidor de correo, así que el código se muestra aquí: <strong class="fs-5" th:text="${codigoDemo}">123456</strong>
   </div>
 </div>
 

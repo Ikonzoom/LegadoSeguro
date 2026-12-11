@@ -18,9 +18,9 @@
           <tbody>
             <th:block th:each="o : ${objeciones}" th:with="p=${o.proceso}, acceso=${admin.ultimoAcceso(o.proceso.propietario.id)}">
               <tr th:classappend="${o.estado == 'ABIERTA' and p.fechaFin == null} ? 'con-extra'">
-                <td class="fecha" data-label="Presentada" th:text="${#temporals.format(o.fecha, 'dd/MM/yyyy HH:mm')}"></td>
+                <td class="fecha" data-label="Presentada"><span th:text="${#temporals.format(o.fecha, 'dd/MM/yyyy')}"></span><span class="hora" th:text="${#temporals.format(o.fecha, 'HH:mm')}"></span></td>
                 <td class="nombre" data-label="Titular"><span th:text="${p.propietario.nombreCompleto}"></span>
-                  <span class="correo-chico" th:text="'Proceso N.° ' + ${p.id} + ' · ' + ${p.estado}"></span>
+                  <span class="correo-chico" th:text="'Proceso N.° ' + ${p.id} + ' · ' + ${#strings.replace(p.estado, '_', ' ')}"></span>
                   <span class="correo-chico" th:text="'Último acceso: ' + (${acceso} != null ? ${#temporals.format(acceso, 'dd/MM/yyyy')} : 'nunca')"></span></td>
                 <td data-label="Heredero"><span th:text="${o.beneficiario?.nombreCompleto} ?: 'El propietario'"></span>
                   <span class="correo-chico" th:if="${o.beneficiario?.parentesco}" th:text="${o.beneficiario.parentesco}"></span></td>

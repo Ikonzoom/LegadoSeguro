@@ -98,7 +98,12 @@ public class BeneficiarioService {
         b.setDni(f.getDni());
         aplicar(b, f);
         b.setCorreoVerificado(verificado);
-        beneficiarios.save(b);
+        try {
+            beneficiarios.saveAndFlush(b);
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // índice único ux_beneficiario_dni_propietario: dos envíos casi simultáneos con el mismo DNI
+            throw new ReglaNegocioException("Ya registraste un heredero con ese DNI");
+        }
         asignarActivos(u, b, lista);
         auditoria.registrar(u, "NUEVO_HEREDERO", "beneficiario", b.getId(), "Heredero designado: " + b.getNombreCompleto()
                 + (verificado ? " (correo verificado)" : " (pendiente de validar)"));

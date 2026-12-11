@@ -11,5 +11,5 @@ public record RegistroRequest(
         @NotBlank @Pattern(regexp = "\\d{8}", message = "El DNI debe tener 8 dígitos") String dni,
         @NotBlank @Email @Size(max = 150) String correo,
         @NotBlank @Size(min = 8, max = 72, message = "La contraseña debe tener entre 8 y 72 caracteres") String password,
-        @Size(max = 20) String telefono) {
+        @NotBlank(message = "Ingresa tu celular") @Pattern(regexp = "\\d{9}", message = "El celular debe tener 9 dígitos") String telefono) {
 }

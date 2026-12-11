@@ -58,7 +58,7 @@ public class PortalController {
     @PostMapping("/ingreso/codigo")
     public String codigo(@RequestParam String correo, RedirectAttributes flash) {
         limite.verificar("portal-codigo", 5);
-        demo.codigo(flash, portal.enviarCodigo(correo));
+        demo.codigo(flash, portal.enviarCodigo(correo), correo);
         flash.addFlashAttribute("exito", "Si tu correo está registrado como heredero, te enviamos un código");
         flash.addAttribute("correo", correo.trim().toLowerCase());
         return "redirect:/portal/ingreso";

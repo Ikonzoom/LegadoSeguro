@@ -18,7 +18,7 @@
           <tbody>
             <th:block th:each="r : ${reportes}" th:with="t=${r.reportante.propietario}, acceso=${admin.ultimoAcceso(r.reportante.propietario.id)}">
               <tr th:classappend="${r.estado == 'PENDIENTE'} ? 'con-extra'">
-                <td class="fecha" data-label="Reportado" th:text="${#temporals.format(r.fechaReporte, 'dd/MM/yyyy HH:mm')}"></td>
+                <td class="fecha" data-label="Reportado"><span th:text="${#temporals.format(r.fechaReporte, 'dd/MM/yyyy')}"></span><span class="hora" th:text="${#temporals.format(r.fechaReporte, 'HH:mm')}"></span></td>
                 <td class="nombre" data-label="Titular"><span th:text="${t.nombreCompleto}"></span>
                   <span class="correo-chico" th:text="'DNI ' + ${t.dni}"></span>
                   <span class="correo-chico" th:classappend="${acceso != null and acceso.isAfter(r.fechaReporte)} ? 'inactivo'"

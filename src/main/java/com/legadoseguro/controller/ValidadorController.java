@@ -44,7 +44,7 @@ public class ValidadorController {
     @PostMapping("/ingreso/codigo")
     public String codigo(@RequestParam String correo, RedirectAttributes flash) {
         limite.verificar("validador-codigo", 5);
-        demo.codigo(flash, validador.enviarCodigo(correo));
+        demo.codigo(flash, validador.enviarCodigo(correo), correo);
         flash.addFlashAttribute("exito", "Si tu correo es de un validador externo, te enviamos un código");
         flash.addAttribute("correo", correo.trim().toLowerCase());
         return "redirect:/validador/ingreso";

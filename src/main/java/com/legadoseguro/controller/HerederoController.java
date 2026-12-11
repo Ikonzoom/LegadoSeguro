@@ -51,10 +51,16 @@ public class HerederoController {
     }
 
     @GetMapping("/nuevo")
-    public String nuevo(@RequestParam(required = false) String correo, Principal p, Model model) {
+    public String nuevo(@RequestParam(required = false) String correo, Principal p, Model model, RedirectAttributes flash) {
+        Usuario u = actual.de(p);
+        // Si ya usó todos los herederos de su plan, en vez del formulario se le ofrece mejorar el plan (igual que en JS)
+        if (planes.limiteAlcanzado(u.getId())) {
+            flash.addFlashAttribute("avisoPlan", true);
+            return "redirect:/herederos";
+        }
         BeneficiarioForm f = new BeneficiarioForm();
         f.setCorreo(correo);
-        return formulario(actual.de(p), f, null, model);
+        return formulario(u, f, null, model);
     }
 
     @GetMapping("/{id}/editar")
@@ -67,7 +73,7 @@ public class HerederoController {
     @PostMapping("/codigo")
     public String codigo(@RequestParam String correo, @RequestParam(required = false) Integer id, Principal p,
             RedirectAttributes flash) {
-        demo.codigo(flash, herederos.enviarCodigo(actual.de(p), correo));
+        demo.codigo(flash, herederos.enviarCodigo(actual.de(p), correo), correo);
         flash.addFlashAttribute("exito", "Enviamos el código al correo del heredero. Pídele que te lo dicte.");
         if (id != null) {
             return "redirect:/herederos/" + id + "/editar";
@@ -95,7 +101,11 @@ public class HerederoController {
                 flash.addFlashAttribute("exito", "Heredero actualizado");
             }
         } catch (ReglaNegocioException ex) {
-            errores.reject("regla", ex.getMessage());
+            if (id == null && ex.getMessage().contains("DNI")) {
+                errores.rejectValue("dni", "duplicado", ex.getMessage()); // el mensaje se ve junto al campo DNI
+            } else {
+                errores.reject("regla", ex.getMessage());
+            }
             return formulario(u, form, id, model);
         }
         return "redirect:/herederos";
@@ -135,6 +145,16 @@ public class HerederoController {
         model.addAttribute("idHeredero", id);
         model.addAttribute("parentescos", BeneficiarioForm.PARENTESCOS);
         model.addAttribute("activos", activos.findByUsuarioIdAndEstadoOrderByIdAsc(u.getId(), "ACTIVO"));
+        // Cupos del plan (el mismo dato que aplica el backend al guardar)
+        model.addAttribute("limite", planes.limiteDeHerederos(u.getId()));
+        model.addAttribute("usados", herederos.listar(u).size());
+        model.addAttribute("plan", planes.planActual(u.getId()).getNombre());
+        if (id != null) {
+            // Para avisar en pantalla si se cambia el correo de un heredero ya verificado
+            Beneficiario b = herederos.propio(u, id);
+            model.addAttribute("correoOriginal", b.getCorreo());
+            model.addAttribute("verificado", b.isCorreoVerificado());
+        }
         return "herederos/form";
     }
 }

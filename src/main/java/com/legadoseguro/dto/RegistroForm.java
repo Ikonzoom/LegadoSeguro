@@ -30,7 +30,8 @@ public class RegistroForm {
     @Size(max = 150)
     private String correo;
 
-    @Pattern(regexp = "^$|\\d{9}", message = "El celular debe tener 9 dígitos")
+    @NotBlank(message = "Ingresa tu celular")
+    @Pattern(regexp = "\\d{9}", message = "El celular debe tener 9 dígitos")
     private String telefono;
 
     @NotBlank(message = "Ingresa una contraseña")

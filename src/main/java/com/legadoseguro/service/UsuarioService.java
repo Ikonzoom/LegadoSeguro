@@ -68,10 +68,19 @@ public class UsuarioService {
         if (existente.isPresent() && !"PENDIENTE".equals(existente.get().getEstado())) {
             throw new ReglaNegocioException("El correo ya está registrado");
         }
-        existente.ifPresent(u -> {
-            usuarioRepository.delete(u);
-            usuarioRepository.flush();
-        });
+        // Un DNI = una sola cuenta (igual que en JS). Un registro PENDIENTE (nunca confirmado) con ese DNI se descarta.
+        String dni = request.dni().trim();
+        for (Usuario otro : usuarioRepository.findByDni(dni)) {
+            if (existente.isPresent() && otro.getId().equals(existente.get().getId())) {
+                continue;
+            }
+            if (!"PENDIENTE".equals(otro.getEstado())) {
+                throw new ReglaNegocioException("Ese DNI ya está asociado a una cuenta. Inicia sesión o recupera tu contraseña.");
+            }
+            usuarioRepository.delete(otro);
+        }
+        existente.ifPresent(usuarioRepository::delete);
+        usuarioRepository.flush();
         // RENIEC (apiperu.dev): si está configurado, el DNI debe existir y se usan los nombres oficiales
         String nombres = request.nombres().trim();
         String apellidos = request.apellidos().trim();
@@ -93,13 +102,19 @@ public class UsuarioService {
         usuario.setRol(rol);
         usuario.setNombres(nombres);
         usuario.setApellidos(apellidos);
-        usuario.setDni(request.dni());
+        usuario.setDni(dni);
         usuario.setCorreo(correo);
         usuario.setPasswordHash(passwordEncoder.encode(request.password()));
         usuario.setTelefono(request.telefono());
         usuario.setEstado("PENDIENTE");
         usuario.setIpRegistro(Web.ip());
-        Usuario guardado = usuarioRepository.save(usuario);
+        Usuario guardado;
+        try {
+            guardado = usuarioRepository.saveAndFlush(usuario);
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // índice único ux_usuario_dni: dos registros casi simultáneos con el mismo DNI
+            throw new ReglaNegocioException("Ese DNI ya está asociado a una cuenta. Inicia sesión o recupera tu contraseña.");
+        }
         String codigo = codigos == null ? null
                 : codigos.enviar("REGISTRO", correo, guardado, "Confirma tu correo para activar tu cuenta de LegadoSeguro.");
         return new Alta(guardado, codigo);
@@ -181,8 +196,8 @@ public class UsuarioService {
             throw new ReglaNegocioException("El correo no es válido");
         }
         String t = StringUtils.trimToNull(telefono);
-        if (t != null && !t.matches("\\d{9}")) {
-            throw new ReglaNegocioException("El teléfono debe tener 9 dígitos");
+        if (t == null || !t.matches("\\d{9}")) {
+            throw new ReglaNegocioException("Ingresa tu celular de 9 dígitos");
         }
         usuarioRepository.findByCorreoIgnoreCase(c).filter(x -> !x.getId().equals(u.getId())).ifPresent(x -> {
             throw new ReglaNegocioException("Ese correo ya está en uso");

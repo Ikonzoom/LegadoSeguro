@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.legadoseguro.dao.*;
@@ -48,11 +51,29 @@ class FlujoCompletoTest {
     @WithUserDetails(PROPIETARIO)
     void todasLasPantallasDelPropietarioCargan() throws Exception {
         for (String url : List.of("/dashboard", "/activos", "/activos/nuevo", "/activos/1/editar", "/activos/3/historial",
-                "/herederos", "/herederos/nuevo", "/herederos/1/editar", "/herederos/1/documentos", "/reglas", "/procesos",
+                "/herederos", "/herederos/1/editar", "/herederos/1/documentos", "/reglas", "/procesos",
                 "/mensajes", "/suscripcion", "/reportes", "/historial", "/notificaciones", "/perfil")) {
             mvc.perform(get(url)).andExpect(status().isOk());
         }
         mvc.perform(get("/reportes/excel")).andExpect(status().isOk());
+    }
+
+    @Test
+    @WithUserDetails(PROPIETARIO)
+    void conElPlanLlenoDesignarHerederoOfreceMejorarElPlan() throws Exception {
+        // El propietario de prueba está en el plan Básico (1 heredero) y ya tiene herederos designados
+        var redireccion = mvc.perform(get("/herederos/nuevo"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/herederos"))
+                .andExpect(flash().attribute("avisoPlan", true))
+                .andReturn();
+        // Los mensajes flash viajan en una cookie (FlashEnCookieConfig): se envía como lo haría el navegador
+        mvc.perform(get("/herederos").cookie(redireccion.getResponse().getCookies()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"aviso-plan\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Ver planes")));
+        // El límite es de herederos: registrar activos sigue permitido con el plan lleno
+        mvc.perform(get("/activos/nuevo")).andExpect(status().isOk());
     }
 
     @Test

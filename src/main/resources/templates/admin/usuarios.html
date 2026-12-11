@@ -10,36 +10,44 @@
     </header>
     <section class="pagina">
       <div th:replace="~{fragments/layout :: mensajes}"></div>
-      <div class="tarjeta">
-        <p class="nota-tipos">Para la demostración, en cada propietario: <strong>Simular inactividad</strong> envía ya la alerta «¿Sigues ahí?» como si llevara los días de su regla sin entrar, y <strong>Adelantar membresía</strong> adelanta una etapa del vencimiento de su plan de pago. Después usa «Ejecutar monitoreo ahora» en Monitoreo y procesos.</p>
+      <div class="tarjeta sin-recorte">
+        <p class="nota-tabla"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><line x1="12" y1="8" x2="12" y2="8"/></svg>
+          <span>Para la demostración, cada propietario tiene el menú <strong>Pruebas</strong>: <strong>Simular inactividad</strong> envía ya la alerta «¿Sigues ahí?» y <strong>Adelantar membresía</strong> adelanta una etapa del vencimiento de su plan. Luego usa «Ejecutar monitoreo ahora» en Monitoreo y procesos.</span></p>
         <table class="tabla">
           <thead>
             <tr>
-              <th>Nombre</th><th>Correo y rol</th><th>Activos</th>
-              <th>Registro</th><th>Último acceso</th><th>Estado</th><th></th>
+              <th>Usuario</th><th>Correo y rol</th><th>Activos</th>
+              <th>Registro</th><th>Último acceso</th><th>Estado</th><th><span class="visually-hidden">Acciones</span></th>
             </tr>
           </thead>
           <tbody>
             <tr th:each="u : ${usuarios}">
-              <td data-label="Nombre"><span class="nombre" th:text="${u.nombreCompleto}"></span>
-                <small class="d-block text-secondary" th:text="'DNI ' + ${u.dni}"></small></td>
-              <td data-label="Correo y rol"><span th:text="${u.correo}"></span><small class="d-block text-secondary" th:text="${u.rol.nombre}"></small></td>
-              <td data-label="Activos" th:text="${nActivos[u.id]}"></td>
-              <td data-label="Registro"><span class="fecha" th:text="${#temporals.format(u.fechaRegistro, 'dd/MM/yyyy HH:mm')}"></span>
-                <small class="d-block text-secondary" th:text="'IP ' + ${u.ipRegistro ?: '—'}"></small></td>
-              <td data-label="Último acceso" th:text="${accesos[u.id] != null} ? ${#temporals.format(accesos[u.id], 'dd/MM/yyyy HH:mm')} : '—'"></td>
-              <td data-label="Estado" th:classappend="${u.estado != 'ACTIVO'} ? 'inactivo'" th:text="${u.estado}"></td>
+              <td data-label="Usuario"><span class="nombre" th:text="${u.nombreCompleto}"></span>
+                <small th:text="'DNI ' + ${u.dni}"></small></td>
+              <td data-label="Correo y rol"><span class="correo" th:text="${u.correo}"></span>
+                <small th:text="${u.rol.nombre == 'PROPIETARIO'} ? 'Propietario' : (${u.rol.nombre == 'ADMINISTRADOR'} ? 'Administrador' : ${u.rol.nombre})"></small></td>
+              <td class="num" data-label="Activos" th:text="${nActivos[u.id]}"></td>
+              <td class="fecha" data-label="Registro"><span th:text="${#temporals.format(u.fechaRegistro, 'dd/MM/yyyy')}"></span>
+                <span class="hora" th:text="${#temporals.format(u.fechaRegistro, 'HH:mm')} + (${u.ipRegistro} != null ? ' · IP ' + ${u.ipRegistro} : '')"></span></td>
+              <td class="fecha" data-label="Último acceso">
+                <th:block th:if="${accesos[u.id] != null}"><span th:text="${#temporals.format(accesos[u.id], 'dd/MM/yyyy')}"></span>
+                  <span class="hora" th:text="${#temporals.format(accesos[u.id], 'HH:mm')}"></span></th:block>
+                <span class="muted" th:if="${accesos[u.id] == null}">Nunca</span></td>
+              <td data-label="Estado"><span class="etiqueta" th:classappend="${u.estado == 'ACTIVO'} ? 'ok' : 'mal'" th:text="${u.estado == 'ACTIVO'} ? 'Activo' : 'Inactivo'"></span></td>
               <td class="botones-fila" data-label="">
-                <th:block th:if="${u.rol.nombre == 'PROPIETARIO'}">
-                  <form th:action="@{/admin/usuarios/{id}/simular-inactividad(id=${u.id})}" method="post">
-                    <button type="submit" class="btn btn-sm btn-outline-primary" title="Prueba: envía ya la alerta de inactividad">Simular inactividad</button></form>
-                  <form th:action="@{/admin/usuarios/{id}/adelantar-membresia(id=${u.id})}" method="post">
-                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Prueba: adelanta el vencimiento del plan">Adelantar membresía</button></form>
-                </th:block>
+                <details class="menu-pruebas" th:if="${u.rol.nombre == 'PROPIETARIO'}">
+                  <summary>Pruebas</summary>
+                  <div class="opciones">
+                    <form th:action="@{/admin/usuarios/{id}/simular-inactividad(id=${u.id})}" method="post">
+                      <button type="submit">Simular inactividad<small>Envía ya la alerta «¿Sigues ahí?»</small></button></form>
+                    <form th:action="@{/admin/usuarios/{id}/adelantar-membresia(id=${u.id})}" method="post">
+                      <button type="submit">Adelantar membresía<small>Adelanta una etapa del vencimiento del plan</small></button></form>
+                  </div>
+                </details>
                 <form th:if="${u.correo != usuarioActual.correo}" th:action="@{/admin/usuarios/{id}/estado(id=${u.id})}" method="post">
                   <button type="submit" class="accion" th:classappend="${u.estado == 'ACTIVO'} ? 'peligro'"
-                          th:title="${u.estado == 'ACTIVO'} ? 'Desactivar' : 'Activar'"
-                          th:aria-label="${u.estado == 'ACTIVO'} ? 'Desactivar' : 'Activar'">
+                          th:title="${u.estado == 'ACTIVO'} ? 'Desactivar cuenta' : 'Activar cuenta'"
+                          th:aria-label="${u.estado == 'ACTIVO'} ? 'Desactivar cuenta' : 'Activar cuenta'">
                     <svg th:if="${u.estado == 'ACTIVO'}" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
                     <svg th:unless="${u.estado == 'ACTIVO'}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="8 12 11 15 16 9"/></svg>
                   </button>

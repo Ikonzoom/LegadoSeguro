@@ -27,12 +27,12 @@
           <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Entidad</th><th>Detalle</th><th>IP</th></tr></thead>
           <tbody>
             <tr th:each="a : ${filas}">
-              <td class="fecha" data-label="Fecha" th:text="${#temporals.format(a.fecha, 'dd/MM/yyyy HH:mm')}"></td>
-              <td class="nombre" data-label="Usuario" th:text="${a.usuario?.correo} ?: 'Sistema'"></td>
-              <td data-label="Acción" th:text="${#strings.replace(a.accion, '_', ' ')}"></td>
+              <td class="fecha" data-label="Fecha"><span th:text="${#temporals.format(a.fecha, 'dd/MM/yyyy')}"></span><span class="hora" th:text="${#temporals.format(a.fecha, 'HH:mm')}"></span></td>
+              <td data-label="Usuario"><span class="correo" th:text="${a.usuario?.correo} ?: 'Sistema'"></span></td>
+              <td data-label="Acción"><span class="nombre" th:text="${#strings.replace(a.accion, '_', ' ')}"></span></td>
               <td data-label="Entidad" th:text="${a.entidad} != null ? ${a.entidad} + (${a.idEntidad} != null ? ' #' + ${a.idEntidad} : '') : '—'"></td>
               <td data-label="Detalle" th:text="${a.descripcion}"></td>
-              <td data-label="IP" th:text="${a.ipOrigen} ?: '—'"></td>
+              <td class="ip" data-label="IP" th:text="${a.ipOrigen} ?: '—'"></td>
             </tr>
             <tr th:if="${#lists.isEmpty(filas)}"><td colspan="6" class="vacio">Sin resultados.</td></tr>
           </tbody>
