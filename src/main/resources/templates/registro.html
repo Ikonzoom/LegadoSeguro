@@ -6,7 +6,7 @@
   <section th:replace="~{fragments/layout :: panelAzul('LegadoSeguro', 'Crea tu cuenta y empieza a proteger tu legado digital: tus activos, tus herederos y tus reglas de entrega.')}"></section>
 
   <section class="panel-form">
-    <form th:action="@{/registro}" th:object="${form}" method="post" novalidate>
+    <form th:action="@{/registro}" th:object="${form}" method="post" novalidate data-validar>
       <h2>Crea tu cuenta</h2>
       <p class="subtitulo">Completa tus datos para registrarte</p>
 
@@ -17,7 +17,8 @@
       <div class="campo">
         <label for="dni">DNI</label>
         <div class="fila-dni">
-          <input id="dni" th:field="*{dni}" class="form-control" th:errorclass="is-invalid" inputmode="numeric" maxlength="8">
+          <input id="dni" th:field="*{dni}" class="form-control" th:errorclass="is-invalid" inputmode="numeric" maxlength="8"
+                 data-requerido="Ingresa tu DNI" data-patron="\d{8}" data-patron-msg="El DNI debe tener 8 dígitos">
           <button type="button" data-buscar-dni="#dni">Buscar</button>
         </div>
         <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('dni')}" th:errors="*{dni}"></div>
@@ -25,34 +26,38 @@
       </div>
       <div class="campo">
         <label for="nombres">Nombres</label>
-        <input id="nombres" th:field="*{nombres}" class="form-control" th:errorclass="is-invalid" autocomplete="given-name">
+        <input id="nombres" th:field="*{nombres}" class="form-control" th:errorclass="is-invalid" autocomplete="given-name" data-requerido="Ingresa tus nombres">
         <div class="invalid-feedback" th:errors="*{nombres}"></div>
       </div>
       <div class="campo">
         <label for="apellidos">Apellidos</label>
-        <input id="apellidos" th:field="*{apellidos}" class="form-control" th:errorclass="is-invalid" autocomplete="family-name">
+        <input id="apellidos" th:field="*{apellidos}" class="form-control" th:errorclass="is-invalid" autocomplete="family-name" data-requerido="Ingresa tus apellidos">
         <div class="invalid-feedback" th:errors="*{apellidos}"></div>
       </div>
       <div class="campo">
         <label for="correo">Correo electrónico</label>
-        <input id="correo" th:field="*{correo}" type="email" class="form-control" th:errorclass="is-invalid" autocomplete="email">
+        <input id="correo" th:field="*{correo}" type="email" class="form-control" th:errorclass="is-invalid" autocomplete="email"
+               data-requerido="Ingresa tu correo" data-correo-msg="El correo no es válido">
         <div class="invalid-feedback" th:errors="*{correo}"></div>
       </div>
       <div class="campo">
-        <label for="telefono">Teléfono <span class="ayuda">(opcional)</span></label>
-        <input id="telefono" th:field="*{telefono}" class="form-control" th:errorclass="is-invalid" inputmode="numeric" maxlength="9">
+        <label for="telefono">Celular</label>
+        <input id="telefono" th:field="*{telefono}" class="form-control" th:errorclass="is-invalid" inputmode="numeric" maxlength="9"
+               data-requerido="Ingresa tu celular" data-patron="\d{9}" data-patron-msg="El celular debe tener 9 dígitos">
         <div class="invalid-feedback" th:errors="*{telefono}"></div>
       </div>
       <div class="campo">
         <label for="password">Contraseña</label>
-        <input id="password" th:field="*{password}" type="password" class="form-control" th:errorclass="is-invalid" autocomplete="new-password">
+        <input id="password" th:field="*{password}" type="password" class="form-control" th:errorclass="is-invalid" autocomplete="new-password"
+               data-requerido="Ingresa una contraseña" data-min="8" data-min-msg="La contraseña debe tener al menos 8 caracteres">
         <div class="invalid-feedback" th:errors="*{password}"></div>
         <p class="form-text">Mínimo 8 caracteres.</p>
       </div>
       <div class="campo">
         <label for="confirmarPassword">Confirmar contraseña</label>
         <input id="confirmarPassword" th:field="*{confirmarPassword}" type="password" class="form-control"
-               th:classappend="${#fields.hasErrors('confirmarPassword') or #fields.hasErrors('passwordConfirmada')} ? 'is-invalid'" autocomplete="new-password">
+               th:classappend="${#fields.hasErrors('confirmarPassword') or #fields.hasErrors('passwordConfirmada')} ? 'is-invalid'" autocomplete="new-password"
+               data-requerido="Repite la contraseña" data-igual="#password" data-igual-msg="Las contraseñas no coinciden">
         <div class="invalid-feedback" th:errors="*{confirmarPassword}"></div>
         <div class="invalid-feedback" th:errors="*{passwordConfirmada}"></div>
       </div>
@@ -66,5 +71,6 @@
   </section>
 </div>
 <script th:src="@{/js/consulta.js}"></script>
+<script th:src="@{/js/validacion.js}"></script>
 </body>
 </html>

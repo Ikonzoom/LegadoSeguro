@@ -26,8 +26,8 @@
           <thead><tr><th>Fecha</th><th>Monto</th><th>Registrado por</th></tr></thead>
           <tbody>
             <tr th:each="m : ${movimientos}">
-              <td data-label="Fecha" th:text="${#temporals.format(m.fecha, 'dd/MM/yyyy HH:mm')}"></td>
-              <td data-label="Monto" th:text="${m.moneda == 'USD' ? 'US$ ' : 'S/ '} + ${#numbers.formatDecimal(m.monto, 1, 'COMMA', 2, 'POINT')}"></td>
+              <td class="fecha" data-label="Fecha"><span th:text="${#temporals.format(m.fecha, 'dd/MM/yyyy')}"></span><span class="hora" th:text="${#temporals.format(m.fecha, 'HH:mm')}"></span></td>
+              <td class="num" data-label="Monto" th:text="${m.moneda == 'USD' ? 'US$ ' : 'S/ '} + ${#numbers.formatDecimal(m.monto, 1, 'COMMA', 2, 'POINT')}"></td>
               <td data-label="Registrado por" th:text="${m.usuario}"></td>
             </tr>
             <tr th:if="${#lists.isEmpty(movimientos)}"><td colspan="3" class="vacio">Sin cambios registrados.</td></tr>

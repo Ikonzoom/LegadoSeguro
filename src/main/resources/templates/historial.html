@@ -17,7 +17,7 @@
           <thead><tr><th>Fecha</th><th>Acción</th><th>Detalle</th><th>IP</th></tr></thead>
           <tbody>
             <tr th:each="f : ${filas}">
-              <td data-label="Fecha" class="fecha" th:text="${#temporals.format(f.fecha, 'dd/MM/yyyy HH:mm')}"></td>
+              <td data-label="Fecha" class="fecha"><span th:text="${#temporals.format(f.fecha, 'dd/MM/yyyy')}"></span><span class="hora" th:text="${#temporals.format(f.fecha, 'HH:mm')}"></span></td>
               <td data-label="Acción" class="nombre" th:text="${f.accion}"></td>
               <td data-label="Detalle" th:text="${f.detalle} ?: '—'"></td>
               <td data-label="IP" class="ip" th:text="${f.ip} ?: '—'"></td>

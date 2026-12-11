@@ -48,9 +48,9 @@
 
 .pg-suscripcion .subtitulo-seccion { font-size: var(--fs-lg); font-weight: 700; margin: 0 0 12px; }
 .pg-suscripcion .enlace-btn { color: var(--azul-tx); font-weight: 600; font-size: var(--fs-sm); text-decoration: underline; }
-.pg-suscripcion .estado-pago { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 700; background: var(--bg-aviso); color: var(--tx-aviso); white-space: nowrap; }
+.pg-suscripcion .estado-pago { background: var(--bg-aviso); color: var(--tx-aviso); }
 .pg-suscripcion .estado-pago[data-estado="COMPLETADO"] { background: var(--bg-exito); color: var(--lg-exito); }
-.pg-suscripcion .estado-pago[data-estado="DENEGADO"] { background: #fbe4e4; color: #9b2c2c; }
+.pg-suscripcion .estado-pago[data-estado="DENEGADO"] { background: var(--bg-error); color: var(--tx-error); }
 
 @media (max-width: 576px) {
   .pg-suscripcion .uso { gap: 24px; }

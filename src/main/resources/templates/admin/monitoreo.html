@@ -30,12 +30,17 @@
               <td class="nombre" data-label="Propietario"><span th:text="${a.usuario.nombreCompleto}"></span>
                 <span class="correo-chico" th:text="'Alerta N.° ' + ${a.id} + ' · ' + ${a.usuario.correo}"></span></td>
               <td data-label="Días de la regla" th:text="${a.regla?.diasInactividad} ?: '—'"></td>
-              <td class="fecha" data-label="Alerta enviada" th:text="${#temporals.format(a.fechaAlerta, 'dd/MM/yyyy HH:mm')}"></td>
-              <td class="fecha" data-label="Plazo hasta" th:text="${#temporals.format(a.fechaLimite, 'dd/MM/yyyy HH:mm')}"></td>
-              <td data-label="Estado"><span class="estado-pago" th:classappend="${a.estado == 'ENVIADA'} ? 'alerta' : (${a.estado == 'VENCIDA'} ? 'mal' : 'ok')" th:text="${a.estado}"></span></td>
+              <td class="fecha" data-label="Alerta enviada"><span th:text="${#temporals.format(a.fechaAlerta, 'dd/MM/yyyy')}"></span><span class="hora" th:text="${#temporals.format(a.fechaAlerta, 'HH:mm')}"></span></td>
+              <td class="fecha" data-label="Plazo hasta"><span th:text="${#temporals.format(a.fechaLimite, 'dd/MM/yyyy')}"></span><span class="hora" th:text="${#temporals.format(a.fechaLimite, 'HH:mm')}"></span></td>
+              <td data-label="Estado"><span class="estado-pago" th:classappend="${a.estado == 'ENVIADA'} ? 'alerta' : (${a.estado == 'VENCIDA'} ? 'mal' : 'ok')" th:text="${#strings.replace(a.estado, '_', ' ')}"></span></td>
               <td class="botones-fila" data-label="">
-                <form th:if="${a.estado == 'ENVIADA'}" th:action="@{/admin/alertas/{id}/adelantar(id=${a.id})}" method="post">
-                  <button type="submit" class="btn btn-sm btn-outline-secondary" title="Solo para pruebas: vence el plazo ahora">Vencer plazo (prueba)</button></form>
+                <details class="menu-pruebas" th:if="${a.estado == 'ENVIADA'}">
+                  <summary>Pruebas</summary>
+                  <div class="opciones">
+                    <form th:action="@{/admin/alertas/{id}/adelantar(id=${a.id})}" method="post">
+                      <button type="submit">Vencer plazo<small>El plazo de respuesta termina ahora</small></button></form>
+                  </div>
+                </details>
               </td>
             </tr>
             <tr th:if="${#lists.isEmpty(alertas)}"><td colspan="6" class="vacio">Sin alertas. Usa «Simular inactividad» en Usuarios.</td></tr>
@@ -53,12 +58,17 @@
               <td class="nombre" data-label="Titular"><span th:text="${p.propietario.nombreCompleto}"></span>
                 <span class="correo-chico" th:text="'Proceso N.° ' + ${p.id} + ' · ' + ${p.propietario.correo}"></span></td>
               <td data-label="Motivo" th:text="${p.motivo}"></td>
-              <td class="fecha" data-label="Inicio" th:text="${#temporals.format(p.fechaInicio, 'dd/MM/yyyy HH:mm')}"></td>
+              <td class="fecha" data-label="Inicio"><span th:text="${#temporals.format(p.fechaInicio, 'dd/MM/yyyy')}"></span><span class="hora" th:text="${#temporals.format(p.fechaInicio, 'HH:mm')}"></span></td>
               <td class="fecha" data-label="Espera desde" th:text="${p.fechaEspera} != null ? ${#temporals.format(p.fechaEspera, 'dd/MM/yyyy HH:mm')} : '—'"></td>
-              <td data-label="Estado"><span class="estado-pago" th:classappend="${p.estado == 'LIBERADO'} ? 'ok' : (${p.estado == 'CANCELADO'} ? '' : 'alerta')" th:text="${p.estado}"></span></td>
+              <td data-label="Estado"><span class="estado-pago" th:classappend="${p.estado == 'LIBERADO'} ? 'ok' : (${p.estado == 'CANCELADO'} ? '' : 'alerta')" th:text="${#strings.replace(p.estado, '_', ' ')}"></span></td>
               <td class="botones-fila" data-label="">
-                <form th:if="${p.estado == 'EN_ESPERA'}" th:action="@{/admin/procesos/{id}/adelantar-espera(id=${p.id})}" method="post">
-                  <button type="submit" class="btn btn-sm btn-outline-secondary" title="Solo para pruebas: termina la espera final ahora">Terminar espera (prueba)</button></form>
+                <details class="menu-pruebas" th:if="${p.estado == 'EN_ESPERA'}">
+                  <summary>Pruebas</summary>
+                  <div class="opciones">
+                    <form th:action="@{/admin/procesos/{id}/adelantar-espera(id=${p.id})}" method="post">
+                      <button type="submit">Terminar espera<small>La espera final termina ahora</small></button></form>
+                  </div>
+                </details>
               </td>
             </tr>
             <tr th:if="${#lists.isEmpty(procesos)}"><td colspan="6" class="vacio">Sin procesos.</td></tr>

@@ -135,7 +135,7 @@ Tabla: Requerimientos no funcionales principales y cómo se cumplen
 | RNF-14 / RNF-19 | Credenciales de servicios protegidas | Archivo `.env` fuera de Git (`.gitignore`) |
 | RNF-18 | No guardar datos de tarjetas | El pago se hace en el formulario de Niubiz |
 | RNF-22 | Separación interfaz, negocio y datos | Patrón MVC por paquetes (sección 2.1) |
-| RNF-23 | Principios SOLID y pruebas unitarias | 28 pruebas JUnit 5, Mockito y MockMvc |
+| RNF-23 | Principios SOLID y pruebas unitarias | 30 pruebas JUnit 5, Mockito y MockMvc |
 | RNF-24 | Construcción con Maven | Maven Wrapper (`mvnw.cmd`) y `pom.xml` |
 | RNF-25 | Registros para diagnóstico | Logback en `logs/legadoseguro.log`, rotación diaria y 30 días |
 
@@ -1003,7 +1003,7 @@ spring-boot-starter-parent legadoseguro spring-boot-h2console spring-boot-starte
 Resultado esperado: Tras recargar Maven, **External Libraries** muestra las librerías y no hay dependencias en rojo.
 Error frecuente: Escribir `spring-boot-starter-web` (nombre de Spring Boot 3) y que Maven no encuentre la versión.
 Solución: Usar los nombres de Spring Boot 4: `spring-boot-starter-webmvc` y los starters de prueba por módulo.
-Verificación: `.\mvnw.cmd test` termina con todas las pruebas en verde (28 pruebas al final del proyecto).
+Verificación: `.\mvnw.cmd test` termina con todas las pruebas en verde (30 pruebas al final del proyecto).
 :::
 
 ### 4.3 Clase principal y paquetes
@@ -2327,7 +2327,7 @@ public String enviar(String proposito, String destino, Usuario usuario, String m
     ...
 }
 ```
-Explicación: El código de 6 dígitos se genera con `SecureRandom` y en la tabla `codigo_verificacion` solo se guarda su hash BCrypt. Vence en 10 minutos, admite 5 intentos y es de un solo uso; al pedir uno nuevo, los anteriores quedan anulados. El mismo `CodigoService` se usa para cinco propósitos: REGISTRO, RECUPERACION, HEREDERO, PORTAL y VALIDADOR. Sin servidor de correo configurado y con `legadoseguro.demo.mostrar-codigos=true`, el código se muestra en pantalla para la demostración. Mientras la cuenta esté `PENDIENTE`, el login responde «Aún no confirmas tu correo».
+Explicación: El código de 6 dígitos se genera con `SecureRandom` y en la tabla `codigo_verificacion` solo se guarda su hash BCrypt. Vence en 10 minutos, admite 5 intentos y es de un solo uso; al pedir uno nuevo, los anteriores quedan anulados. El mismo `CodigoService` se usa para cinco propósitos: REGISTRO, RECUPERACION, HEREDERO, PORTAL y VALIDADOR. El código se envía solo por correo: nunca se muestra en pantalla (`legadoseguro.demo.mostrar-codigos=false`, flujo real), así que se necesita el servidor de correo configurado. Mientras la cuenta esté `PENDIENTE`, el login responde «Aún no confirmas tu correo».
 Evidencia:
 ![Pantalla de verificación del registro con el campo para el código de 6 dígitos](docs/capturas/07-registro-verificar-codigo.png)
 Resultado esperado: Tras escribir el código correcto, la página redirige a `/login?registrado` y la cuenta queda `ACTIVO`.
@@ -2457,7 +2457,7 @@ Evidencia:
 ![Pantalla para restablecer la contraseña con el código y la nueva contraseña](docs/capturas/07-recuperar-contrasena.png)
 Resultado esperado: Con el código correcto, la página redirige a `/login?restablecida` y la nueva contraseña permite entrar.
 Error frecuente: No llega el código al correo.
-Solución: Sin las variables `SMTP_HOST`, `SMTP_USER` y `SMTP_PASS` en el `.env` no se envían correos; en modo demostración el código se muestra en pantalla. Revisar también la carpeta de spam.
+Solución: Sin las variables `SMTP_HOST`, `SMTP_USER` y `SMTP_PASS` en el `.env` no se envían correos; el código solo llega por correo, así que sin SMTP no es posible confirmar la cuenta. Revisar también la carpeta de spam.
 Verificación: Iniciar sesión con la contraseña anterior falla y con la nueva funciona.
 :::
 
@@ -2501,6 +2501,58 @@ Resultado esperado: Con el código correcto, el heredero llega a `/portal` y el 
 Error frecuente: «Demasiadas consultas, espera un minuto».
 Solución: Se superó el límite de intentos por minuto desde la misma IP. Esperar un minuto y volver a intentarlo.
 Verificación: Con la sesión del heredero, abrir `http://localhost:8080/activos` y comprobar que se muestra la página 403.
+:::
+
+:::paso 7.3.6 Validar los formularios al instante y no repetir el DNI
+Objetivo: Que el usuario vea cada error junto al campo antes de enviar y que un mismo DNI no se registre dos veces (observaciones 2.3 a 2.7, igual que la versión web).
+Acción:
+1. Crear `static/js/validacion.js`: cada campo se revisa al salir de él y, al pulsar Guardar, todos a la vez; el mensaje aparece debajo del campo y lo escrito se conserva.
+2. Marcar las reglas en el HTML con atributos: `data-requerido`, `data-patron` (DNI de 8 dígitos, celular de 9), `type="email"`, `data-min` y `data-igual="#password"`. Agregar `data-validar` al `<form>` en el registro y en el formulario de heredero.
+3. Hacer obligatorio el celular de 9 dígitos con `@NotBlank` + `@Pattern("\\d{9}")` en `RegistroForm`, `RegistroRequest`, `BeneficiarioForm` y al editar el perfil; el DNI del heredero también lleva `@NotBlank`.
+4. Crear `config/IndicesUnicos.java`, que al arrancar crea en PostgreSQL los índices únicos `ux_usuario_dni` y `ux_beneficiario_dni_propietario` (parcial: solo herederos activos).
+5. En `UsuarioService.crearPendiente` rechazar un DNI que ya tiene otra cuenta y traducir `DataIntegrityViolationException` a un mensaje claro junto al campo DNI.
+Comando:
+```
+// config/IndicesUnicos.java (fragmento)
+@EventListener(ApplicationReadyEvent.class)
+public void crear() {
+    ... // solo en PostgreSQL (las pruebas JUnit usan H2)
+    crear(jdbc, "ux_beneficiario_dni_propietario",
+            "CREATE UNIQUE INDEX IF NOT EXISTS ux_beneficiario_dni_propietario "
+                    + "ON beneficiario (id_usuario_propietario, dni) WHERE estado = 'ACTIVO'");
+    crear(jdbc, "ux_usuario_dni", "CREATE UNIQUE INDEX IF NOT EXISTS ux_usuario_dni ON usuario (dni)");
+}
+```
+```
+// static/js/validacion.js (fragmento)
+function error(c) {
+  const v = c.value.trim();
+  if (c.dataset.requerido !== undefined && !v) return c.dataset.requerido || 'Este campo es obligatorio';
+  if (!v) return '';
+  if (c.dataset.patron && !new RegExp('^(?:' + c.dataset.patron + ')$').test(v)) return c.dataset.patronMsg || 'El formato no es válido';
+  if (c.type === 'email' && !CORREO.test(v)) return c.dataset.correoMsg || 'Ingresa un correo válido';
+  ...
+  if (c.dataset.igual) { ... return c.dataset.igualMsg || 'Los valores no coinciden'; }
+  return '';
+}
+```
+Explicación: La validación del navegador solo ayuda a corregir antes de enviar; el servidor vuelve a validar todo con las anotaciones de los DTO, así que desactivar JavaScript no permite saltarse las reglas. Los índices únicos hacen que la base rechace el duplicado aunque dos solicitudes lleguen casi al mismo tiempo; el índice de herederos es parcial para que un heredero eliminado pueda volver a designarse. Si ya hubiera duplicados en la base, el índice no se crea, se avisa en el log y la aplicación sigue con la validación de los servicios.
+Evidencia:
+![Registro con errores junto a cada campo: correo no válido, celular de 9 dígitos y contraseñas que no coinciden](docs/capturas/7-3-registro-validacion.png)
+![Registro con un DNI que ya tiene cuenta: «Ese DNI ya está asociado a una cuenta. Inicia sesión o recupera tu contraseña.»](docs/capturas/7-3-registro-dni-repetido.png)
+resultado: Índices únicos creados al arrancar
+```resultado
+> SELECT indexname FROM pg_indexes WHERE indexname LIKE 'ux_%' ORDER BY 1;
+            indexname            
+---------------------------------
+ ux_beneficiario_dni_propietario
+ ux_usuario_dni
+(2 filas)
+```
+Resultado esperado: Los errores aparecen al salir de cada campo, el formulario no se envía mientras haya alguno y un DNI repetido se rechaza con el mensaje junto al campo DNI.
+Error frecuente: En el log aparece «No se creó el índice único ux_usuario_dni (¿hay datos duplicados?)».
+Solución: Ya existían dos cuentas con el mismo DNI. Buscarlas con `SELECT dni, count(*) FROM usuario GROUP BY dni HAVING count(*) > 1;`, dejar una sola y reiniciar la aplicación.
+Verificación: La prueba `registrar_rechazaUnDniQueYaTieneOtraCuenta` de `UsuarioServiceTest` pasa y la consulta de `pg_indexes` devuelve los dos índices.
 :::
 
 ### 7.4 M2 Activos digitales y M3 Herederos y validador externo
@@ -2614,6 +2666,8 @@ Acción:
 1. En el formulario de heredero, escribir el correo y pulsar **Enviar código**: el heredero recibe un código con propósito `HEREDERO` y se lo dicta al propietario.
 2. Completar nombres, DNI, parentesco, activos asignados y el código, y guardar.
 3. Comprobar el límite de herederos del plan (Básico: 1; Premium: 2; Familiar: sin límite) y que no se repita el DNI.
+4. Si el plan ya está lleno, **+ Designar heredero** no abre el formulario: `GET /herederos/nuevo` consulta `PlanService.limiteAlcanzado` y devuelve a la lista con el aviso «Llegaste al límite de tu plan» y el botón **Ver planes** (igual que la versión web).
+5. Mostrar los cupos del plan en la lista y en el formulario, y avisar que al cambiar el correo de un heredero verificado la verificación se pierde.
 Comando:
 ```
 /** Envía al correo del heredero el código que él le dictará al propietario. Devuelve el código (modo demo). */
@@ -2643,10 +2697,26 @@ public synchronized Integer crear(Usuario u, BeneficiarioForm f) {
 ```
 Explicación: El código prueba que el correo pertenece al heredero y que acepta la designación; sin código, el heredero queda «pendiente de validar» y no ve la designación en su portal. `synchronized` evita que un doble clic cree dos herederos iguales. Los activos asignados se guardan en `activo_beneficiario`. Si se cambia el correo de un heredero, vuelve a quedar sin verificar. Eliminar un heredero es una baja lógica y no se permite mientras participa en un proceso de liberación abierto.
 Evidencia:
+```
+// controller/HerederoController.java: con el plan lleno, ofrecer mejorar el plan
+@GetMapping("/nuevo")
+public String nuevo(@RequestParam(required = false) String correo, Principal p, Model model, RedirectAttributes flash) {
+    Usuario u = actual.de(p);
+    if (planes.limiteAlcanzado(u.getId())) {
+        flash.addFlashAttribute("avisoPlan", true);
+        return "redirect:/herederos";
+    }
+    ...
+}
+```
 ![Formulario de heredero con el botón Enviar código y el campo para el código](docs/capturas/07-heredero-formulario-codigo.png)
+![Formulario de un heredero nuevo con los cupos del plan: «Plan Básico: 0 de 1 heredero usados · te queda 1 cupo»](docs/capturas/7-4-formulario-cupos.png)
+![Lista de herederos con el medidor «1 de 1 heredero de tu plan · sin cupos: mejora tu plan para designar más»](docs/capturas/7-4-cupos-herederos.png)
+![Con el plan lleno, «+ Designar heredero» muestra el aviso «Llegaste al límite de tu plan» con el botón Ver planes](docs/capturas/7-4-aviso-limite-plan.png)
+![Al cambiar el correo de un heredero verificado aparece el aviso «El nuevo correo debe verificarse nuevamente»](docs/capturas/7-4-aviso-cambio-correo.png)
 Resultado esperado: El heredero aparece en **Herederos** marcado como verificado y con sus activos asignados.
-Error frecuente: «Tu plan permite hasta 1 heredero...» al pedir el código.
-Solución: El plan Básico admite 1 heredero y el Premium, hasta 2. Eliminar uno que ya no corresponda o cambiar al plan Premium (2 herederos) o al Familiar (herederos ilimitados).
+Error frecuente: Al pulsar **+ Designar heredero** aparece «Llegaste al límite de tu plan» en lugar del formulario.
+Solución: El plan Básico admite 1 heredero y el Premium, hasta 2. Pulsar **Ver planes** y cambiar al Premium (2 herederos) o al Familiar (ilimitados), o eliminar un heredero que ya no corresponda.
 Verificación: Ingresar al portal del heredero con su correo (paso 7.3.5) y comprobar que ve la designación del propietario.
 :::
 
@@ -3567,10 +3637,10 @@ resultado: Planes sembrados en PostgreSQL
  Familiar |  19.90 |                  | ACTIVO
 (3 filas)
 ```
-Resultado esperado: La pantalla **Suscripción** muestra los tres planes y el propietario Básico no puede designar un segundo heredero.
+Resultado esperado: La pantalla **Suscripción** muestra los tres planes y el propietario Básico no puede designar un segundo heredero: **+ Designar heredero** muestra el aviso «Llegaste al límite de tu plan» con el botón **Ver planes**, que lleva a `/suscripcion`.
 Error frecuente: Un plan desactivado por el administrador sigue apareciendo para la compra.
 Solución: Filtrar por `estado = 'ACTIVO'` al listar (`planesActivos()`) y al iniciar el pago.
-Verificación: Con el plan Básico, intentar agregar un segundo heredero muestra el mensaje del límite.
+Verificación: Con el plan Básico y un heredero activo, pulsar **+ Designar heredero** muestra el aviso del límite (captura del paso 7.4.4) y la prueba `conElPlanLlenoDesignarHerederoOfreceMejorarElPlan` pasa.
 :::
 
 :::paso 7.10.2 Iniciar el pago con términos aceptados y tipo de comprobante
@@ -4053,10 +4123,12 @@ resultado: Puntos de quiebre del diseño adaptable (búsqueda de solo lectura)
 281:@media print { .asistente, .accesibilidad { display: none !important; } }
 ```
 ![Dashboard en un celular con el menú hamburguesa](docs/capturas/7-13-dashboard-celular.png)
+![Celular de 390 px: el menú lateral se oculta y solo queda el botón hamburguesa](docs/capturas/7-13-movil-menu-cerrado.png)
+![Al tocar el botón hamburguesa se despliega el menú completo con los datos del usuario](docs/capturas/7-13-movil-menu-abierto.png)
 Resultado esperado: Un visitante ve la portada; un propietario con sesión entra directo a su dashboard; en el celular no hay desplazamiento horizontal.
 Error frecuente: Los botones flotantes tapan el final del contenido en el celular.
 Solución: Mantener el `padding-bottom: 150px` de `.contenido` en pantallas de hasta 768 px.
-Verificación: En DevTools, modo dispositivo de 375 px, recorrer dashboard, activos y portal sin barras horizontales.
+Verificación: En DevTools, modo dispositivo de 375 o 390 px, recorrer dashboard, activos y portal sin barras horizontales; el menú lateral queda oculto y se abre y cierra con el botón hamburguesa (`.sidebar.abierto`).
 :::
 
 :::paso 7.13.4 Agregar el ojo para mostrar u ocultar la contraseña
@@ -4080,6 +4152,57 @@ Resultado esperado: Al pulsar el ojo la contraseña se ve; al pulsar otra vez o 
 Error frecuente: Aparecen dos ojos en el mismo campo.
 Solución: Marcar el campo con `data-con-ojo` la primera vez y salir si ya lo tiene, como hace `agregar`.
 Verificación: En el login, escribir una contraseña, pulsar el ojo y comprobar el cambio de ícono.
+:::
+
+:::paso 7.13.5 Unificar el diseño de las tablas en todos los roles
+Objetivo: Que las 14 tablas del sistema (administrador, propietario, heredero y validador) se lean igual y con orden: cada dato en su lugar, estados reconocibles de un vistazo y acciones en una sola fila.
+Acción:
+1. En `static/css/app.css`, reemplazar el estilo de `.tabla` por el diseño común: cabecera en una banda gris suave con esquinas redondeadas, celdas con margen interno, fila resaltada al pasar el mouse y números con cifras alineadas (`.num`).
+2. Poner el dato principal arriba y el secundario debajo en gris (`<small>`, `.correo-chico`, `.tipo`, `.banco`): nombre y DNI, correo y rol, plan y tipo.
+3. Separar fecha y hora: la fecha en la celda `.fecha` y la hora debajo en `<span class="hora">`.
+4. Mostrar los estados como etiqueta de color con punto (`.etiqueta` con `ok`, `mal`, `alerta` o `info`; también `.estado-pago` e `.insignia`) en vez de texto plano, y quitar los guiones bajos (`EN_ESPERA` → `EN ESPERA`).
+5. Agrupar las acciones de demostración en el menú desplegable **Pruebas** (`<details class="menu-pruebas">`) para que no se apilen botones en la fila, y poner la nota de ayuda de la tabla en una caja informativa (`.nota-tabla`).
+6. Quitar de `admin.css` y `cuenta.css` los estilos antiguos de estado y las reglas que partían los correos a media palabra (`overflow-wrap: anywhere`).
+Comando:
+```
+/* static/css/app.css (fragmento) */
+.tabla th {
+  text-align: left; font-size: var(--fs-kicker); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700;
+  color: var(--tx-suave); background: var(--bg-suave); padding: 10px 12px; border-bottom: 0; vertical-align: bottom;
+}
+.tabla td { padding: 14px 12px; border-bottom: 1px solid var(--borde); vertical-align: middle; color: var(--tx); }
+.tabla .hora { display: block; margin-top: 2px; font-size: var(--fs-help); color: var(--tx-suave); }
+.etiqueta, .estado-pago, .insignia, .estado {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px;
+  font-size: var(--fs-kicker); font-weight: 700; ...
+}
+.etiqueta::before, .estado-pago::before, .tabla .insignia::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+}
+```
+```
+<!-- templates/admin/usuarios.html (fragmento) -->
+<td class="fecha" data-label="Registro"><span th:text="${#temporals.format(u.fechaRegistro, 'dd/MM/yyyy')}"></span>
+  <span class="hora" th:text="${#temporals.format(u.fechaRegistro, 'HH:mm')} + (${u.ipRegistro} != null ? ' · IP ' + ${u.ipRegistro} : '')"></span></td>
+<td data-label="Estado"><span class="etiqueta" th:classappend="${u.estado == 'ACTIVO'} ? 'ok' : 'mal'"
+    th:text="${u.estado == 'ACTIVO'} ? 'Activo' : 'Inactivo'"></span></td>
+<td class="botones-fila" data-label="">
+  <details class="menu-pruebas" th:if="${u.rol.nombre == 'PROPIETARIO'}">
+    <summary>Pruebas</summary>
+    <div class="opciones"> ... Simular inactividad · Adelantar membresía ... </div>
+  </details>
+  ...
+</td>
+```
+Explicación: Antes cada tabla tenía su propio estilo: celdas sin margen, estados en texto plano, el correo partido a media palabra, «IP —» cuando no había IP y los botones de prueba apilados, lo que hacía la lectura desordenada. Ahora todas comparten las mismas reglas de `app.css`, así un cambio de diseño se hace en un solo lugar. En el celular (hasta 640 px) cada fila sigue convirtiéndose en una tarjeta con el nombre del dato encima (`data-label`), el correo ocupa todo el ancho y la fila de acciones vacía se oculta. Los colores salen de las variables, así que el tema oscuro funciona sin reglas extra.
+Evidencia:
+![Usuarios del administrador con el diseño común: nombre y DNI, correo y rol, fecha con la hora debajo y estado como etiqueta](docs/informe/capturas/09-admin-usuarios.png)
+![Menú «Pruebas» con Simular inactividad y Adelantar membresía, sin apilar botones en la fila](docs/capturas/7-13-tabla-menu-pruebas.png)
+![Mis activos con la sensibilidad y el estado como etiquetas de color](docs/informe/capturas/03-activos.png)
+Resultado esperado: Las tablas de administrador (panel, usuarios, monitoreo, fallecimientos, objeciones, planes y pagos, documentos, reclamos y auditoría), propietario (activos, historial de montos, suscripción e historial) y validador se ven con el mismo orden, y ninguna se sale de su tarjeta a 1280 px de ancho.
+Error frecuente: El menú **Pruebas** se corta dentro de la tarjeta.
+Solución: La tarjeta tiene `overflow-x: auto` para las tablas anchas; en la tabla de usuarios se le agrega la clase `sin-recorte` (`overflow: visible`) porque cabe completa.
+Verificación: Recorrer las pantallas de cada rol en 1280 px, en 390 px (celular) y con el tema oscuro; ejecutar `.\mvnw.cmd test` (las 30 pruebas pasan, incluida la que abre todas las pantallas).
 :::
 
 ### 7.14 Accesibilidad y asistente virtual
@@ -4783,7 +4906,7 @@ Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.166 s -- in co
 Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 32.99 s -- in com.legadoseguro.config.SeguridadTest
 Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.916 s -- in com.legadoseguro.service.UsuarioServiceTest
 ```
-Resultado esperado: 28 pruebas, sin fallos ni errores.
+Resultado esperado: 30 pruebas, sin fallos ni errores.
 Error frecuente: `/reportes/excel` responde 500 en la prueba.
 Solución: Revisar el `try-with-resources` de `excelPropietario` (procedimiento 7.9.3): el libro debe escribirse completo antes de devolver los bytes.
 Verificación: Descargar `LegadoSeguro_mi_legado.xlsx` desde **Reportes** con la cuenta de demostración y comparar sus cifras con las del dashboard.
@@ -4806,7 +4929,7 @@ Tabla: Resumen de las pruebas automáticas
 ### 10.1 Pruebas automáticas (JUnit 5, Mockito y MockMvc)
 
 :::paso 10.1.1 Ejecutar todas las pruebas con el Maven Wrapper
-Objetivo: Comprobar en un solo paso que las 28 pruebas del proyecto pasan.
+Objetivo: Comprobar en un solo paso que las 30 pruebas del proyecto pasan.
 Acción: Abrir PowerShell en la raíz del repositorio y ejecutar el Maven Wrapper con la fase `test`.
 Comando:
 ```powershell
@@ -4834,7 +4957,15 @@ resultado: Resultado real de las pruebas y del empaquetado
 [INFO] BUILD SUCCESS
 [INFO] Total time:  03:04 min
 ```
-Resultado esperado: 28 pruebas ejecutadas (6 + 1 + 17 + 4), sin fallos, errores ni pruebas omitidas, y el mensaje `BUILD SUCCESS`.
+resultado: Resultado real después de las observaciones de la revisión (11/12/2026)
+```resultado
+> .\mvnw.cmd test
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 37.01 s -- in com.legadoseguro.FlujoCompletoTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.248 s -- in com.legadoseguro.LegadoSeguroApplicationTests
+Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 52.71 s -- in com.legadoseguro.config.SeguridadTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.254 s -- in com.legadoseguro.service.UsuarioServiceTest
+```
+Resultado esperado: 30 pruebas ejecutadas (7 + 1 + 17 + 5), sin fallos, errores ni pruebas omitidas, y el mensaje `BUILD SUCCESS`. Las dos nuevas comprueban el aviso «Mejora tu plan» con el plan lleno y el rechazo de un DNI que ya tiene otra cuenta.
 Error frecuente: `JAVA_HOME not found` o `'mvnw.cmd' no se reconoce`.
 Solución: Definir `JAVA_HOME` con la ruta del JDK 21 (por ejemplo `C:\Program Files\Java\jdk-21`) y ejecutar el comando desde la raíz del repositorio, anteponiendo `.\`.
 Verificación: Abrir `target/surefire-reports/` y comprobar que hay un archivo `.txt` por clase con `Failures: 0, Errors: 0`.
@@ -5160,7 +5291,7 @@ Tabla: Guion de la prueba funcional del flujo completo
 |---|---|---|---|
 | 1 | Administrador | Usuarios → «Simular inactividad» en el propietario | Se envía la alerta «¿sigues ahí?» |
 | 2 | Administrador | Monitoreo → «Vencer plazo» de la alerta → «Ejecutar monitoreo ahora» | Se abre el proceso de liberación |
-| 3 | Heredero | Portal del heredero con `rosa@legadoseguro.pe` (código en pantalla), DNI `07889900`, selfie y confirmar | El proceso pasa a la espera final |
+| 3 | Heredero | Portal del heredero con el correo real que el propietario le puso a Rosa (el código llega a ese correo), DNI `07889900`, selfie y confirmar | El proceso pasa a la espera final |
 | 4 | Administrador | Monitoreo → «Terminar espera» → «Ejecutar monitoreo ahora» | El legado se libera |
 | 5 | Validador | Entrar con `validador@legadoseguro.pe` y aprobar la cuenta bancaria | La entrega queda autorizada |
 | 6 | Heredero | Volver al portal de Rosa | Ve la cuenta, sus indicaciones descifradas y el paquete de orientación legal |
@@ -5246,6 +5377,14 @@ Tabla: Errores encontrados y cómo se solucionaron
 | 13 | El panel de accesibilidad no abría (`ReferenceError` en la consola) | En `accesibilidad.js` una variable se usaba antes de declararse | Declarar la variable antes de usarla | El panel abre y aplica los ajustes |
 | 14 | Los mensajes del asistente se dibujaban fuera de lugar | La burbuja del asistente usaba la misma clase que el contenedor fijo | Clase propia `.burbuja.bot` en `app.css` | Los mensajes se ven dentro del chat |
 | 15 | La tabla de usuarios del administrador se salía del ancho de la pantalla | Demasiadas columnas | Se combinaron columnas (datos de contacto y estado en una misma celda) | La tabla entra en el ancho de la pantalla |
+| 16 | El código de 6 dígitos se mostraba en pantalla | `legadoseguro.demo.mostrar-codigos=true` (modo demostración) | `legadoseguro.demo.mostrar-codigos=false`: flujo real, el código llega solo al correo | Nunca aparece en pantalla; requiere SMTP configurado |
+| 17 | «+ Designar heredero» abría el formulario con el plan lleno y el rechazo llegaba al guardar (observación 2.1) | `GET /herederos/nuevo` no revisaba el límite | `PlanService.limiteAlcanzado` y aviso «Mejora tu plan» con «Ver planes» (igual que en JS); se mantiene la validación del servicio | El aviso aparece antes de escribir datos |
+| 18 | El DNI del heredero no era obligatorio en el servidor (observación 2.3) | Solo tenía `@Pattern`, que acepta un valor vacío | `@NotBlank` en `BeneficiarioForm` | El servidor rechaza el formulario sin DNI |
+| 19 | Se podía registrar dos veces el mismo DNI (observaciones 2.4 y 2.5) | La unicidad solo se validaba en el servicio y no existía para el titular | `IndicesUnicos` crea `ux_beneficiario_dni_propietario` (parcial, activos) y `ux_usuario_dni`; `UsuarioService` rechaza un DNI de otra cuenta | Mensaje claro junto al campo DNI, aun con envíos simultáneos |
+| 20 | El celular era opcional para el titular y obligatorio sin aviso para el heredero (observación 2.6) | Reglas distintas a las de JS | `@NotBlank` + `@Pattern(\d{9})` en registro, API, perfil y heredero | Misma regla en todas las pantallas |
+| 21 | Los errores del formulario se veían recién al enviarlo (observación 2.7) | Solo había validación del servidor | `static/js/validacion.js` revisa cada campo al salir de él; el servidor sigue validando | Mensaje junto al campo sin perder lo escrito |
+| 22 | Al cambiar el correo de un heredero no se avisaba que perdía la verificación (observación 2.8) | La regla existía solo en el servicio | Estado del correo y aviso «El nuevo correo debe verificarse nuevamente» al editar | El propietario sabe que el heredero vuelve a «Pendiente de validar» |
+| 23 | Las tablas se leían desordenadas (correo partido a media palabra, estados en texto plano, «IP —», botones de prueba apilados) | Cada pantalla tenía su propio estilo de tabla | Diseño común de `.tabla` en `app.css`: cabecera en banda, fecha y hora separadas, estados como etiqueta y menú **Pruebas** (paso 7.13.5) | Las 14 tablas de los cuatro roles se leen igual, también en el celular y en tema oscuro |
 
 ### 11.1 Errores del backend
 
@@ -5340,7 +5479,7 @@ Comando:
 JavaMailSender javaMailSender(@Value("${SMTP_HOST}") String host, @Value("${SMTP_PORT:587}") int puerto,
         @Value("${SMTP_USER:}") String usuario, @Value("${SMTP_PASS:}") String clave) { ... }
 ```
-Explicación: Con `spring.mail.host` vacío, Spring Boot igual intentaba configurar el envío. Ahora el bean existe solo cuando `SMTP_HOST` tiene valor; si no, los códigos y avisos se muestran en pantalla (modo demostración) y quedan en la bandeja de notificaciones.
+Explicación: Con `spring.mail.host` vacío, Spring Boot igual intentaba configurar el envío. Ahora el bean existe solo cuando `SMTP_HOST` tiene valor; si no, la aplicación arranca igual, pero no envía correos: los avisos quedan en la bandeja de notificaciones y los códigos de verificación no llegan (nunca se muestran en pantalla), así que para registrar cuentas hay que configurar SMTP.
 Evidencia:
 No aplica.
 Resultado esperado: La aplicación arranca y funciona sin variables `SMTP_*`.
@@ -5481,7 +5620,7 @@ Comando:
 ```powershell
 .\mvnw.cmd clean package
 ```
-Explicación: `clean` borra la carpeta `target`, compila, ejecuta las 28 pruebas y, si todas pasan, genera `target\legadoseguro-0.0.1-SNAPSHOT.jar` con el plugin `spring-boot-maven-plugin` (incluye todas las dependencias y Tomcat).
+Explicación: `clean` borra la carpeta `target`, compila, ejecuta las 30 pruebas y, si todas pasan, genera `target\legadoseguro-0.0.1-SNAPSHOT.jar` con el plugin `spring-boot-maven-plugin` (incluye todas las dependencias y Tomcat).
 Evidencia:
 resultado: Versión de Maven y Java usadas
 ```resultado
@@ -5586,13 +5725,18 @@ ENV TZ=America/Lima \
 EXPOSE 8080
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]
 ```
-Explicación: La **etapa 1** compila con el JDK 21 y el wrapper del proyecto (corrige los fines de línea CRLF de `mvnw`); las pruebas ya se corrieron en la laptop. La **etapa 2** usa solo el JRE 21, ejecuta con un usuario sin privilegios y fija la zona horaria de Lima. Las claves (`JWT_SECRET`, `ENCRYPTION_KEY`, `DB_*`...) se configuran en el servicio, nunca dentro de la imagen. La aplicación lee el puerto que asigna el servicio con `server.port=${PORT:8080}`. ==Docker no se ejecutó localmente: el servicio en la nube construye la imagen a partir de este archivo.==
+Explicación: La **etapa 1** compila con el JDK 21 y el wrapper del proyecto (corrige los fines de línea CRLF de `mvnw`); las pruebas ya se corrieron en la laptop. La **etapa 2** usa solo el JRE 21, ejecuta con un usuario sin privilegios y fija la zona horaria de Lima. Las claves (`JWT_SECRET`, `ENCRYPTION_KEY`, `DB_*`...) se configuran en el servicio, nunca dentro de la imagen. La aplicación lee el puerto que asigna el servicio con `server.port=${PORT:8080}`. Docker no se instala en la laptop: Render construye la imagen a partir de este archivo.
 Evidencia:
-No aplica.
+resultado: Construcción real de la imagen en Render (08/12/2026)
+```resultado
+Render > Deploys: Merge pull request #2 ... · Blueprint · 6m 55s · Live
+> curl https://legadoseguro.onrender.com/actuator/health
+{"groups":["liveness","readiness"],"status":"UP"}
+```
 Resultado esperado: El servicio construye la imagen y la aplicación responde en `/actuator/health`.
 Error frecuente: `./mvnw: not found` o `/bin/sh^M: bad interpreter` al construir.
 Solución: La línea `sed -i 's/\r$//' mvnw` ya corrige los fines de línea de Windows.
-Verificación: ==Pendiente: no se publicó una versión en la nube durante el ciclo.==
+Verificación: El despliegue en Render terminó en estado **Live** con esta imagen (procedimiento 12.6).
 :::
 
 :::paso 12.6 Desplegar en Render con el blueprint render.yaml
@@ -5717,20 +5861,19 @@ Objetivo: Verificar que cada rol entra a su pantalla.
 Acción: Iniciar sesión con cada cuenta de la tabla.
 Comando:
 No aplica.
-Explicación: La contraseña de las cuentas de administrador y propietario es el valor de la propiedad `legadoseguro.demo.password` de `src/main/resources/application.properties` (no se reproduce en este manual). Las herederas y el validador no tienen contraseña: entran con un código de 6 dígitos que, con `legadoseguro.demo.mostrar-codigos=true`, se muestra en pantalla porque las cuentas de prueba no tienen buzón. En una instalación real esa propiedad se pone en `false`.
+Explicación: La contraseña de las cuentas de administrador y propietario es el valor de la propiedad `legadoseguro.demo.password` de `src/main/resources/application.properties` (no se reproduce en este manual). Las herederas y el validador no tienen contraseña: entran con un código de 6 dígitos que llega **solo por correo**. Las cuentas `@legadoseguro.pe` no tienen buzón: para la demostración, el propietario cambia el correo de la heredera y del validador por correos reales (Mis herederos → Editar; Reglas → validador externo).
 
 Tabla: Cuentas de demostración
 | Rol | Correo | Cómo entra | Pantalla de llegada |
 |---|---|---|---|
 | Administrador | `admin@legadoseguro.pe` | `/login` con la contraseña de `legadoseguro.demo.password` | Panel de administración |
 | Propietario | `propietario@legadoseguro.pe` | `/login` con la contraseña de `legadoseguro.demo.password` | Dashboard con 3 activos y 2 herederos |
-| Heredera | `lucia@legadoseguro.pe` | `/portal/ingreso` con código en pantalla | Portal del heredero |
-| Heredera | `rosa@legadoseguro.pe` (DNI `07889900`) | `/portal/ingreso` con código en pantalla | Portal del heredero |
-| Validador externo | `validador@legadoseguro.pe` | `/validador/ingreso` con código en pantalla | Portal del validador |
+| Heredera | `lucia@legadoseguro.pe` | `/portal/ingreso` con el código que llega al correo (poner antes un correo real) | Portal del heredero |
+| Heredera | `rosa@legadoseguro.pe` (DNI `07889900`) | `/portal/ingreso` con el código que llega al correo (poner antes un correo real) | Portal del heredero |
+| Validador externo | `validador@legadoseguro.pe` | `/validador/ingreso` con el código que llega al correo (poner antes un correo real) | Portal del validador |
 
 Evidencia:
 ![Pantalla de inicio de sesión](docs/informe/capturas/01-login.png)
-![Código de 6 dígitos mostrado en pantalla en modo demostración](docs/capturas/13-codigo-en-pantalla.png)
 
 Tabla: Comprobaciones de la puesta en marcha
 | Qué se comprueba | Cómo | Estado |
@@ -5766,7 +5909,7 @@ Esta sección explica, con pasos sencillos, cómo usar LegadoSeguro según el ro
 1. En el login pulsa **Regístrate**.
 2. Escribe tu DNI: si la consulta de RENIEC está configurada, tus nombres aparecen solos.
 3. Completa correo y contraseña, acepta los términos y pulsa **Crear cuenta**.
-4. Escribe el código de 6 dígitos que llegó a tu correo (en la demostración aparece en pantalla).
+4. Escribe el código de 6 dígitos que llegó a tu correo (revisa también «Correo no deseado»).
 5. La próxima vez entra con tu correo y contraseña. Si la olvidaste, pulsa **¿Olvidaste tu contraseña?**. El ojo del campo de contraseña muestra u oculta lo escrito.
 
 ![Inicio de sesión](docs/informe/capturas/01-login.png)
@@ -5980,7 +6123,7 @@ Verificación: `http://localhost:8080/actuator/health` responde `UP` y la cuenta
 
 ## 16. Cierre del proyecto
 
-**Resultados obtenidos.** LegadoSeguro quedó implementado como una aplicación web Spring Boot MVC (Thymeleaf, Spring Security con JWT sin sesiones, Spring Data JPA y PostgreSQL 17) con los diez módulos planificados y cuatro roles (propietario, heredero, validador externo y administrador). La base de datos tiene **39 tablas** creadas desde las entidades JPA; el código está organizado en los paquetes `config`, `controller`, `dao`, `dto`, `model`, `security`, `service`, `util` y `view`. Se aprobaron las **28 pruebas automáticas** y las pruebas funcionales por rol, y se documentaron la instalación (`docs/INSTALACION.md`), la colección de Postman y el plan de mantenimiento (`docs/PLAN_MANTENIMIENTO.md`).
+**Resultados obtenidos.** LegadoSeguro quedó implementado como una aplicación web Spring Boot MVC (Thymeleaf, Spring Security con JWT sin sesiones, Spring Data JPA y PostgreSQL 17) con los diez módulos planificados y cuatro roles (propietario, heredero, validador externo y administrador). La base de datos tiene **39 tablas** creadas desde las entidades JPA; el código está organizado en los paquetes `config`, `controller`, `dao`, `dto`, `model`, `security`, `service`, `util` y `view`. Se aprobaron las **30 pruebas automáticas** y las pruebas funcionales por rol, y se documentaron la instalación (`docs/INSTALACION.md`), la colección de Postman y el plan de mantenimiento (`docs/PLAN_MANTENIMIENTO.md`).
 
 Tabla: Entregables del proyecto
 | Entregable | Ubicación |
@@ -6157,7 +6300,7 @@ Tabla: Lista de verificación final
 |---|---|---|
 | [x] | El manual inicia en el análisis y llega hasta la puesta en marcha | Sí |
 | [x] | El sistema funciona fuera del IDE (`.jar` + PostgreSQL) | Sí (sección 12) |
-| [x] | Las 28 pruebas automáticas pasan | Sí (procedimiento 10.1.1) |
+| [x] | Las 30 pruebas automáticas pasan | Sí (procedimiento 10.1.1) |
 | [x] | La colección de Postman prueba login, token, 401 y 403 | Sí (sección 10.2) |
 | [x] | Las pruebas funcionales cubren los cuatro roles | Sí (sección 10.3) |
 | [x] | El modelo de datos coincide con la base (39 tablas) | Sí |

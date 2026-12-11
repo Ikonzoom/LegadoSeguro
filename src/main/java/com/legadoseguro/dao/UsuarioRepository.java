@@ -11,5 +11,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Integer> {
 
     Optional<Usuario> findByCorreoIgnoreCase(String correo);
 
+    List<Usuario> findByDni(String dni);
+
     List<Usuario> findAllByOrderByFechaRegistroDesc();
 }

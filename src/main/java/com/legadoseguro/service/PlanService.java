@@ -60,9 +60,15 @@ public class PlanService {
         return planActual(idUsuario).getLimiteHerederos();
     }
 
+    /** true si el plan tiene límite y ya se designaron todos los herederos que permite. */
+    public boolean limiteAlcanzado(Integer idUsuario) {
+        Integer limite = limiteDeHerederos(idUsuario);
+        return limite != null && beneficiarios.countByPropietarioIdAndEstado(idUsuario, "ACTIVO") >= limite;
+    }
+
     public void verificarLimiteHerederos(Integer idUsuario) {
         Integer limite = limiteDeHerederos(idUsuario);
-        if (limite != null && beneficiarios.countByPropietarioIdAndEstado(idUsuario, "ACTIVO") >= limite) {
+        if (limiteAlcanzado(idUsuario)) {
             throw new ReglaNegocioException("Tu plan permite hasta " + limite + (limite == 1 ? " heredero" : " herederos")
                     + ". Mejora tu plan en Suscripción para designar más.");
         }

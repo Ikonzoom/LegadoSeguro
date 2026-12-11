@@ -49,19 +49,19 @@ class UsuarioServiceTest {
     }
 
     private RegistroRequest solicitud() {
-        return new RegistroRequest("Ana", "Pérez", "12345678", "ana@correo.com", "ClaveSegura1", null);
+        return new RegistroRequest("Ana", "Pérez", "12345678", "ana@correo.com", "ClaveSegura1", "987654321");
     }
 
     @Test
     void registrar_guardaLaCuentaPendienteConLaContrasenaCifradaYEnviaElCodigo() {
         when(usuarioRepository.findByCorreoIgnoreCase("ana@correo.com")).thenReturn(Optional.empty());
         when(rolRepository.findByNombre("PROPIETARIO")).thenReturn(Optional.of(new Rol("PROPIETARIO", "x")));
-        when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(usuarioRepository.saveAndFlush(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
 
         UsuarioResponse respuesta = service.registrar(solicitud());
 
         ArgumentCaptor<Usuario> captor = ArgumentCaptor.forClass(Usuario.class);
-        verify(usuarioRepository).save(captor.capture());
+        verify(usuarioRepository).saveAndFlush(captor.capture());
         Usuario guardado = captor.getValue();
         assertNotEquals("ClaveSegura1", guardado.getPasswordHash());
         assertTrue(passwordEncoder.matches("ClaveSegura1", guardado.getPasswordHash()));
@@ -77,7 +77,20 @@ class UsuarioServiceTest {
         when(usuarioRepository.findByCorreoIgnoreCase("ana@correo.com")).thenReturn(Optional.of(existente));
 
         assertThrows(ReglaNegocioException.class, () -> service.registrar(solicitud()));
-        verify(usuarioRepository, never()).save(any());
+        verify(usuarioRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void registrar_rechazaUnDniQueYaTieneOtraCuenta() {
+        Usuario otraCuenta = new Usuario();
+        otraCuenta.setId(7);
+        otraCuenta.setEstado("ACTIVO");
+        when(usuarioRepository.findByCorreoIgnoreCase("ana@correo.com")).thenReturn(Optional.empty());
+        when(usuarioRepository.findByDni("12345678")).thenReturn(java.util.List.of(otraCuenta));
+
+        ReglaNegocioException ex = assertThrows(ReglaNegocioException.class, () -> service.registrar(solicitud()));
+        assertTrue(ex.getMessage().contains("DNI"));
+        verify(usuarioRepository, never()).saveAndFlush(any());
     }
 
     @Test

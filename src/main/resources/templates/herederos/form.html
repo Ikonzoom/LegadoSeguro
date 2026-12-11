@@ -27,29 +27,48 @@
           <a th:href="@{/herederos}" class="x" aria-label="Cerrar" title="Cerrar">&times;</a>
         </header>
 
-        <form th:action="${idHeredero == null} ? @{/herederos} : @{/herederos/{id}(id=${idHeredero})}" th:object="${form}" method="post" class="campos" novalidate>
+        <form th:action="${idHeredero == null} ? @{/herederos} : @{/herederos/{id}(id=${idHeredero})}" th:object="${form}" method="post" class="campos" novalidate data-validar>
           <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
             <p class="mb-0" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
           </div>
 
+          <!-- Cupos del plan: el mismo límite que aplica el servidor al guardar -->
+          <p class="cupos" th:if="${idHeredero == null and limite != null}"
+             th:text="'Plan ' + ${plan} + ': ' + ${usados} + ' de ' + ${limite} + ' ' + (${limite == 1} ? 'heredero' : 'herederos')
+                      + ' usados · ' + (${limite - usados == 1} ? 'te queda 1 cupo' : 'te quedan ' + ${limite - usados} + ' cupos')">Plan</p>
+          <p class="cupos" th:if="${idHeredero == null and limite == null}" th:text="'Plan ' + ${plan} + ': herederos ilimitados'">Plan</p>
+
+          <!-- Estado de verificación del correo (al editar) y aviso si se cambia el correo -->
+          <p class="estado-correo" th:if="${idHeredero != null}">Correo:
+            <span class="insignia" th:classappend="${verificado} ? 'ok' : 'mal'" th:text="${verificado} ? 'Verificado' : 'Pendiente de validar'"></span></p>
+          <div id="aviso-correo" class="alert alert-warning" role="status" hidden th:if="${idHeredero != null}"
+               th:attr="data-original=${correoOriginal},data-verificado=${verificado}">
+            <strong>El nuevo correo debe verificarse nuevamente.</strong>
+            <span th:if="${verificado}">La verificación anterior deja de valer: al guardar, el heredero quedará como
+              «Pendiente de validar»</span><span th:unless="${verificado}">El heredero sigue «Pendiente de validar»</span>
+            hasta que le envíes el código al nuevo correo y escribas aquí el código que te dicte.
+          </div>
+
           <label for="dni">DNI</label>
           <div class="input-group has-validation">
-            <input id="dni" th:field="*{dni}" class="form-control" th:errorclass="is-invalid" maxlength="8" inputmode="numeric" th:readonly="${idHeredero != null}">
+            <input id="dni" th:field="*{dni}" class="form-control" th:errorclass="is-invalid" maxlength="8" inputmode="numeric" th:readonly="${idHeredero != null}"
+                   data-requerido="Ingresa el DNI del heredero" data-patron="\d{8}" data-patron-msg="El DNI debe tener 8 dígitos">
             <button th:if="${idHeredero == null}" type="button" class="btn btn-outline-primary buscar-dni" data-buscar-dni="#dni">Buscar</button>
             <div class="invalid-feedback" th:errors="*{dni}"></div>
           </div>
           <span class="form-text aviso-consulta"></span>
 
           <label for="nombres">Nombres</label>
-          <input id="nombres" th:field="*{nombres}" class="form-control" th:errorclass="is-invalid">
+          <input id="nombres" th:field="*{nombres}" class="form-control" th:errorclass="is-invalid" data-requerido="Los nombres son obligatorios">
           <div class="invalid-feedback" th:errors="*{nombres}"></div>
 
           <label for="apellidos">Apellidos</label>
-          <input id="apellidos" th:field="*{apellidos}" class="form-control" th:errorclass="is-invalid">
+          <input id="apellidos" th:field="*{apellidos}" class="form-control" th:errorclass="is-invalid" data-requerido="Los apellidos son obligatorios">
           <div class="invalid-feedback" th:errors="*{apellidos}"></div>
 
           <label for="correo">Correo electrónico</label>
-          <input id="correo" th:field="*{correo}" type="email" class="form-control" th:errorclass="is-invalid" autocomplete="off">
+          <input id="correo" th:field="*{correo}" type="email" class="form-control" th:errorclass="is-invalid" autocomplete="off"
+                 data-requerido="Ingresa un correo válido" data-correo-msg="Ingresa un correo válido">
           <div class="invalid-feedback" th:errors="*{correo}"></div>
 
           <div class="caja-codigo">
@@ -61,16 +80,18 @@
             <button type="submit" form="formCodigo" class="btn btn-outline-primary">Enviar código al correo del heredero</button>
 
             <label for="codigo">Código de verificación <span class="ayuda">(opcional)</span></label>
-            <input id="codigo" th:field="*{codigo}" class="form-control" th:errorclass="is-invalid" maxlength="6" inputmode="numeric" autocomplete="off">
+            <input id="codigo" th:field="*{codigo}" class="form-control" th:errorclass="is-invalid" maxlength="6" inputmode="numeric" autocomplete="off"
+                   data-patron="\d{6}" data-patron-msg="El código debe tener 6 dígitos">
             <div class="invalid-feedback" th:errors="*{codigo}"></div>
           </div>
 
-          <label for="telefono">Teléfono</label>
-          <input id="telefono" th:field="*{telefono}" class="form-control" th:errorclass="is-invalid" maxlength="9" inputmode="numeric" autocomplete="off">
+          <label for="telefono">Celular</label>
+          <input id="telefono" th:field="*{telefono}" class="form-control" th:errorclass="is-invalid" maxlength="9" inputmode="numeric" autocomplete="off"
+                 data-requerido="Ingresa el celular del heredero" data-patron="\d{9}" data-patron-msg="El celular debe tener 9 dígitos">
           <div class="invalid-feedback" th:errors="*{telefono}"></div>
 
           <label for="parentesco">Parentesco</label>
-          <select id="parentesco" th:field="*{parentesco}" class="form-select" th:errorclass="is-invalid">
+          <select id="parentesco" th:field="*{parentesco}" class="form-select" th:errorclass="is-invalid" data-requerido="Elige el parentesco">
             <option value="">Elige…</option>
             <option th:each="p : ${parentescos}" th:value="${p}" th:text="${p}"></option>
           </select>
@@ -95,5 +116,18 @@
   </main>
 </div>
 <script th:src="@{/js/consulta.js}"></script>
+<script th:src="@{/js/validacion.js}"></script>
+<script>
+  // Aviso al editar: si se cambia el correo, la verificación anterior deja de valer (igual que en JS)
+  (() => {
+    const aviso = document.getElementById('aviso-correo');
+    const correo = document.getElementById('correo');
+    if (!aviso || !correo) return;
+    const original = (aviso.dataset.original || '').trim().toLowerCase();
+    const revisar = () => { aviso.hidden = correo.value.trim().toLowerCase() === original; };
+    correo.addEventListener('input', revisar);
+    revisar();
+  })();
+</script>
 </body>
 </html>

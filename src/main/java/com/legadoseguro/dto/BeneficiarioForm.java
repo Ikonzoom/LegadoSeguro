@@ -24,6 +24,7 @@ public class BeneficiarioForm {
     @Size(max = 100)
     private String apellidos;
 
+    @NotBlank(message = "Ingresa el DNI del heredero")
     @Pattern(regexp = "\\d{8}", message = "El DNI debe tener 8 dígitos")
     private String dni;
 
@@ -32,7 +33,8 @@ public class BeneficiarioForm {
     @Size(max = 150)
     private String correo;
 
-    @Pattern(regexp = "\\d{9}", message = "El teléfono debe tener 9 dígitos")
+    @NotBlank(message = "Ingresa el celular del heredero")
+    @Pattern(regexp = "\\d{9}", message = "El celular debe tener 9 dígitos")
     private String telefono;
 
     @NotBlank(message = "Elige el parentesco")

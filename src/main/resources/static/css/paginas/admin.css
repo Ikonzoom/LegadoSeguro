@@ -11,6 +11,9 @@
 .pg-admin .titulo-con-boton .subtitulo { margin: 0; }
 
 .pg-admin .nota-tipos { margin: 0 0 8px; color: var(--tx-suave); font-size: var(--fs-help); line-height: 1.45; }
+/* Nota de ayuda arriba de una tabla: misma caja informativa en todas las pantallas */
+.pg-admin .tarjeta > .nota-tipos:first-child { margin: 0 0 16px; padding: 10px 14px; border-radius: 10px; background: var(--bg-info); color: var(--tx); }
+.pg-admin .correo-chico + .correo-chico { margin-top: 0; }
 
 .pg-admin .correo-chico { display: block; font-size: var(--fs-sm); font-weight: 400; color: var(--tx-suave); }
 .pg-admin .correo-chico.inactivo { color: var(--lg-error); font-weight: 600; }
@@ -19,15 +22,6 @@
 .pg-admin .total-pagos { color: var(--tx-suave); }
 .pg-admin .texto-largo { white-space: pre-line; }
 .pg-admin .fecha { white-space: nowrap; }
-
-/* Insignia de estado (como en la versión web) */
-.pg-admin .estado-pago {
-  display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: var(--fs-xs); font-weight: 700;
-  background: var(--bg-suave); color: var(--tx-suave); white-space: nowrap;
-}
-.pg-admin .estado-pago.ok { background: var(--bg-exito); color: var(--lg-exito); }
-.pg-admin .estado-pago.mal { background: var(--bg-error); color: var(--tx-error); }
-.pg-admin .estado-pago.alerta { background: var(--bg-aviso); color: var(--tx-aviso); }
 
 /* Botones de prueba con texto dentro de la tabla */
 .pg-admin td.botones-fila .btn { white-space: nowrap; }
@@ -114,19 +108,7 @@
   .pg-admin .botones-form .btn { flex: 1 1 auto; }
 }
 
-/* Usuarios: los botones de prueba van uno debajo del otro para que la tabla quepa en pantalla */
-.pg-admin-usuarios td.botones-fila { white-space: normal; }
-.pg-admin-usuarios td.botones-fila form { display: block; margin: 0 0 6px; }
-.pg-admin-usuarios td.botones-fila form:last-child { margin-bottom: 0; }
-.pg-admin-usuarios td.botones-fila form + form { margin-left: 0; }
-.pg-admin-usuarios td.botones-fila .btn { width: 100%; }
+/* Auditoría: detalle y entidad con ancho cómodo */
+.pg-admin-auditoria .tabla td:nth-child(5) { min-width: 220px; }
+.pg-admin-auditoria .tabla .ip { white-space: nowrap; color: var(--tx-suave); }
 
-/* Auditoría: correos e IP largos se parten para que la tabla quepa */
-.pg-admin-auditoria .tabla td:nth-child(2) { min-width: 150px; max-width: 190px; overflow-wrap: anywhere; }
-.pg-admin-auditoria .tabla td:nth-child(3) { min-width: 150px; font-size: var(--fs-sm); }
-.pg-admin-auditoria .tabla td:nth-child(4) { font-size: var(--fs-sm); overflow-wrap: anywhere; max-width: 140px; }
-.pg-admin-auditoria .tabla td:nth-child(6) { font-size: var(--fs-sm); min-width: 90px; max-width: 120px; overflow-wrap: anywhere; }
-
-/* Usuarios: el correo largo se parte y los botones de prueba son más compactos */
-.pg-admin-usuarios .tabla td:nth-child(2) { max-width: 200px; overflow-wrap: anywhere; }
-.pg-admin-usuarios td.botones-fila .btn { font-size: var(--fs-xs); padding: 4px 8px; }

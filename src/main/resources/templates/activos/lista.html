@@ -37,8 +37,8 @@
                 <span class="banco" th:if="${a.tarjeta}" th:text="${a.tarjeta}"></span>
               </td>
               <td data-label="Tipo" th:text="${a.tipo}"></td>
-              <td data-label="Sensibilidad"><span class="sens" th:classappend="${a.financiero()} ? 'financiera'" th:text="${a.sensibilidad}"></span></td>
-              <td data-label="Monto">
+              <td data-label="Sensibilidad"><span class="etiqueta" th:classappend="${a.financiero()} ? 'mal' : 'info'" th:text="${#strings.capitalize(#strings.toLowerCase(a.sensibilidad))}"></span></td>
+              <td class="num" data-label="Monto">
                 <span th:if="${a.registrarMonto and a.monto != null}"
                       th:text="${a.moneda == 'USD' ? 'US$ ' : 'S/ '} + ${#numbers.formatDecimal(a.monto, 1, 'COMMA', 2, 'POINT')}"></span>
                 <span class="sin-dato" th:unless="${a.registrarMonto and a.monto != null}">—</span>
@@ -47,8 +47,8 @@
                 <span th:unless="${#lists.isEmpty(a.herederos)}" th:text="${#strings.listJoin(a.herederos, ', ')}"></span>
                 <span class="sin-asignar" th:if="${#lists.isEmpty(a.herederos)}">Sin asignar</span>
               </td>
-              <td data-label="Estado" class="estado-fila" th:classappend="${#lists.isEmpty(a.herederos)} ? 'pendiente'"
-                  th:text="${#lists.isEmpty(a.herederos)} ? 'Pendiente' : 'Activo'">Activo</td>
+              <td data-label="Estado"><span class="etiqueta" th:classappend="${#lists.isEmpty(a.herederos)} ? 'alerta' : 'ok'"
+                  th:text="${#lists.isEmpty(a.herederos)} ? 'Pendiente' : 'Activo'">Activo</span></td>
               <td data-label="" class="botones-fila">
                 <a th:if="${a.registrarMonto}" th:href="@{/activos/{id}/historial(id=${a.id})}" class="accion" title="Historial de montos" aria-label="Historial de montos"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></a>
                 <a th:href="@{/activos/{id}/editar(id=${a.id})}" class="accion" title="Editar" aria-label="Editar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>

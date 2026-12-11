@@ -127,9 +127,10 @@ public class LoginController {
             return "registro";
         }
         try {
-            demo.codigo(flash, usuarioService.registrarConCodigo(form.aSolicitud()));
+            demo.codigo(flash, usuarioService.registrarConCodigo(form.aSolicitud()), form.getCorreo());
         } catch (ReglaNegocioException ex) {
-            errores.rejectValue("correo", "duplicado", ex.getMessage());
+            // El mensaje se muestra junto al campo al que se refiere (DNI o correo)
+            errores.rejectValue(ex.getMessage().contains("DNI") ? "dni" : "correo", "duplicado", ex.getMessage());
             return "registro";
         }
         flash.addAttribute("correo", form.getCorreo().trim().toLowerCase());
@@ -156,7 +157,7 @@ public class LoginController {
 
     @PostMapping("/registro/reenviar")
     public String reenviar(@RequestParam String correo, RedirectAttributes flash) {
-        demo.codigo(flash, usuarioService.reenviarCodigoRegistro(correo));
+        demo.codigo(flash, usuarioService.reenviarCodigoRegistro(correo), correo);
         flash.addFlashAttribute("exito", "Te enviamos un código nuevo");
         flash.addAttribute("correo", correo);
         return "redirect:/registro/verificar";
@@ -171,7 +172,7 @@ public class LoginController {
 
     @PostMapping("/recuperar")
     public String solicitar(@RequestParam String correo, RedirectAttributes flash) {
-        demo.codigo(flash, usuarioService.solicitarRecuperacion(correo));
+        demo.codigo(flash, usuarioService.solicitarRecuperacion(correo), correo);
         flash.addFlashAttribute("exito", "Si el correo está registrado, te enviamos un código");
         flash.addAttribute("correo", correo.trim().toLowerCase());
         return "redirect:/recuperar/restablecer";
