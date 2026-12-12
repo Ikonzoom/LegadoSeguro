@@ -135,7 +135,7 @@ Tabla: Requerimientos no funcionales principales y cómo se cumplen
 | RNF-14 / RNF-19 | Credenciales de servicios protegidas | Archivo `.env` fuera de Git (`.gitignore`) |
 | RNF-18 | No guardar datos de tarjetas | El pago se hace en el formulario de Niubiz |
 | RNF-22 | Separación interfaz, negocio y datos | Patrón MVC por paquetes (sección 2.1) |
-| RNF-23 | Principios SOLID y pruebas unitarias | 34 pruebas JUnit 5, Mockito y MockMvc |
+| RNF-23 | Principios SOLID y pruebas unitarias | 36 pruebas JUnit 5, Mockito y MockMvc |
 | RNF-24 | Construcción con Maven | Maven Wrapper (`mvnw.cmd`) y `pom.xml` |
 | RNF-25 | Registros para diagnóstico | Logback en `logs/legadoseguro.log`, rotación diaria y 30 días |
 
@@ -1003,7 +1003,7 @@ spring-boot-starter-parent legadoseguro spring-boot-h2console spring-boot-starte
 Resultado esperado: Tras recargar Maven, **External Libraries** muestra las librerías y no hay dependencias en rojo.
 Error frecuente: Escribir `spring-boot-starter-web` (nombre de Spring Boot 3) y que Maven no encuentre la versión.
 Solución: Usar los nombres de Spring Boot 4: `spring-boot-starter-webmvc` y los starters de prueba por módulo.
-Verificación: `.\mvnw.cmd test` termina con todas las pruebas en verde (34 pruebas al final del proyecto).
+Verificación: `.\mvnw.cmd test` termina con todas las pruebas en verde (36 pruebas al final del proyecto).
 :::
 
 ### 4.3 Clase principal y paquetes
@@ -2303,7 +2303,7 @@ Objetivo: Que solo se activen las cuentas cuyo correo pertenece a quien se regis
 Acción:
 1. En `UsuarioService.crearPendiente`, guardar la cuenta con estado `PENDIENTE`, el rol PROPIETARIO y la contraseña cifrada con BCrypt.
 2. Generar y enviar el código con `CodigoService.enviar("REGISTRO", ...)`.
-3. En `/registro/verificar`, validar el código y pasar la cuenta a `ACTIVO`.
+3. En `/registro/verificar`, validar el código, pasar la cuenta a `ACTIVO` e iniciar la sesión en ese momento (cookie `LS_TOKEN`), como en la versión JS: el usuario no vuelve a escribir su correo y contraseña.
 Comando:
 ```
 usuario.setPasswordHash(passwordEncoder.encode(request.password()));
@@ -2328,10 +2328,22 @@ public String enviar(String proposito, String destino, Usuario usuario, String m
     ...
 }
 ```
+```
+@PostMapping("/registro/verificar")
+public String confirmar(@RequestParam String correo, @RequestParam String codigo, RedirectAttributes flash,
+        HttpServletRequest request, HttpServletResponse response) {
+    String registrado = usuarioService.verificarRegistro(correo, codigo);   // código incorrecto: vuelve con el error
+    usuarioService.registrarIngreso(registrado);
+    sesion.iniciar(registrado, UsuarioService.ROL_POR_DEFECTO, JwtService.DURACION_CUENTA, request, response);
+    flash.addFlashAttribute("exito", "¡Bienvenido a LegadoSeguro! Tu cuenta quedó activa.");
+    return "redirect:/dashboard";
+}
+```
 Explicación: El código de 6 dígitos se genera con `SecureRandom` y en la tabla `codigo_verificacion` solo se guarda su hash BCrypt. Vence en 10 minutos, admite 5 intentos y es de un solo uso; al pedir uno nuevo, los anteriores quedan anulados. El mismo `CodigoService` se usa para cinco propósitos: REGISTRO, RECUPERACION, HEREDERO, PORTAL y VALIDADOR. El código se envía solo por correo: nunca se muestra en pantalla (`legadoseguro.demo.mostrar-codigos=false`, flujo real), así que se necesita el servidor de correo configurado. Mientras la cuenta esté `PENDIENTE`, el login responde «Aún no confirmas tu correo».
 Evidencia:
 ![Pantalla de verificación del registro con el campo para el código de 6 dígitos](docs/capturas/07-registro-verificar-codigo.png)
-Resultado esperado: Tras escribir el código correcto, la página redirige a `/login?registrado` y la cuenta queda `ACTIVO`.
+![Al confirmar el código, la cuenta entra directo al dashboard con el mensaje «¡Bienvenido a LegadoSeguro! Tu cuenta quedó activa.»](docs/capturas/7-3-registro-entra-dashboard.png)
+Resultado esperado: Tras escribir el código correcto, la cuenta queda `ACTIVO` y la página entra directo al dashboard con el mensaje «¡Bienvenido a LegadoSeguro! Tu cuenta quedó activa.». La prueba `alConfirmarElCodigoLaCuentaSeActivaYEntraDirectoAlDashboard` lo comprueba.
 Error frecuente: «El código es incorrecto o ya venció».
 Solución: Pasaron más de 10 minutos, se superaron los 5 intentos o se pidió un código nuevo (el anterior queda anulado). Pulsar **Reenviar código** y usar el último recibido.
 Verificación: `SELECT correo, estado FROM usuario;` muestra la nueva cuenta con estado `ACTIVO`.
@@ -2664,11 +2676,13 @@ Verificación: En la aplicación, la misma descripción se lee normalmente en la
 :::paso 7.4.4 Designar herederos con su consentimiento por código
 Objetivo: Registrar a los herederos del propietario y confirmar que cada uno está de acuerdo, respetando el límite del plan.
 Acción:
-1. En el formulario de heredero, escribir el correo y pulsar **Enviar código**: el heredero recibe un código con propósito `HEREDERO` y se lo dicta al propietario.
-2. Completar nombres, DNI, parentesco, activos asignados y el código, y guardar.
-3. Comprobar el límite de herederos del plan (Básico: 1; Premium: 2; Familiar: sin límite) y que no se repita el DNI.
-4. Si el plan ya está lleno, **+ Designar heredero** no abre el formulario: `GET /herederos/nuevo` consulta `PlanService.limiteAlcanzado` y devuelve a la lista con el aviso «Llegaste al límite de tu plan» y el botón **Ver planes** (igual que la versión web).
-5. Mostrar los cupos del plan en la lista y en el formulario, y avisar que al cambiar el correo de un heredero verificado la verificación se pierde.
+1. En el formulario de heredero, escribir el correo. La casilla **«Avisar ahora al heredero y verificar su correo»** decide si se pide el código, igual que en la versión JS: sin marcar, el heredero queda «Pendiente de validar» y no recibe aviso; marcada, aparece el botón **Enviar código al correo del heredero** y el campo del código.
+2. El botón envía el código con `fetch` (cabecera `X-Requested-With: fetch`) a `POST /herederos/codigo`, que responde JSON sin recargar la página: lo ya escrito en el formulario no se pierde. El heredero recibe un código con propósito `HEREDERO` y se lo dicta al propietario.
+3. Completar nombres, DNI, parentesco, activos asignados y, si se marcó la casilla, el código; y guardar. Sin la casilla, el campo del código queda desactivado y no se envía.
+4. Al editar un heredero ya verificado, la casilla solo aparece si se cambia el correo; el envío del código al editar no revisa el cupo del plan (no se agrega un heredero nuevo).
+5. Comprobar el límite de herederos del plan (Básico: 1; Premium: 2; Familiar: sin límite) y que no se repita el DNI.
+6. Si el plan ya está lleno, **+ Designar heredero** no abre el formulario: `GET /herederos/nuevo` consulta `PlanService.limiteAlcanzado` y devuelve a la lista con el aviso «Llegaste al límite de tu plan» y el botón **Ver planes** (igual que la versión web).
+7. Mostrar los cupos del plan en la lista y en el formulario, y avisar que al cambiar el correo de un heredero verificado la verificación se pierde.
 Comando:
 ```
 /** Envía al correo del heredero el código que él le dictará al propietario. Devuelve el código (modo demo). */
@@ -2710,11 +2724,14 @@ public String nuevo(@RequestParam(required = false) String correo, Principal p, 
     ...
 }
 ```
-![Formulario de heredero con el botón Enviar código y el campo para el código](docs/capturas/07-heredero-formulario-codigo.png)
+![Formulario de heredero nuevo con la casilla «Avisar ahora al heredero y verificar su correo» sin marcar: el heredero quedará «Pendiente de validar»](docs/capturas/7-4-heredero-sin-casilla.png)
+![Con la casilla marcada, el código se envía sin recargar la página: «Enviamos el código a kiara@correo.com. Pídele al heredero que te lo dicte.»](docs/capturas/07-heredero-formulario-codigo.png)
+![Si se pulsa Enviar código sin correo, el aviso «Escribe primero un correo válido para el heredero» aparece junto al botón](docs/capturas/7-4-codigo-sin-correo.png)
 ![Formulario de un heredero nuevo con los cupos del plan: «Plan Básico: 0 de 1 heredero usados · te queda 1 cupo»](docs/capturas/7-4-formulario-cupos.png)
 ![Lista de herederos con el medidor «1 de 1 heredero de tu plan · sin cupos: mejora tu plan para designar más»](docs/capturas/7-4-cupos-herederos.png)
 ![Con el plan lleno, «+ Designar heredero» muestra el aviso «Llegaste al límite de tu plan» con el botón Ver planes](docs/capturas/7-4-aviso-limite-plan.png)
-![Al cambiar el correo de un heredero verificado aparece el aviso «El nuevo correo debe verificarse nuevamente»](docs/capturas/7-4-aviso-cambio-correo.png)
+![Al cambiar el correo de un heredero verificado aparece el aviso «El nuevo correo debe verificarse nuevamente» y vuelve la casilla para enviarle el código](docs/capturas/7-4-aviso-cambio-correo.png)
+![Al editar un heredero verificado sin cambiar su correo no se pide código: la casilla no aparece](docs/capturas/7-4-editar-verificado.png)
 Resultado esperado: El heredero aparece en **Herederos** marcado como verificado y con sus activos asignados.
 Error frecuente: Al pulsar **+ Designar heredero** aparece «Llegaste al límite de tu plan» en lugar del formulario.
 Solución: El plan Básico admite 1 heredero y el Premium, hasta 2. Pulsar **Ver planes** y cambiar al Premium (2 herederos) o al Familiar (ilimitados), o eliminar un heredero que ya no corresponda.
@@ -4238,7 +4255,7 @@ Evidencia:
 Resultado esperado: Las tablas de administrador (panel, usuarios, monitoreo, fallecimientos, objeciones, planes y pagos, documentos, reclamos y auditoría), propietario (activos, historial de montos, suscripción e historial) y validador se ven con el mismo orden, y ninguna se sale de su tarjeta a 1280 px de ancho.
 Error frecuente: El menú **Pruebas** se corta dentro de la tarjeta.
 Solución: La tarjeta tiene `overflow-x: auto` para las tablas anchas; en la tabla de usuarios se le agrega la clase `sin-recorte` (`overflow: visible`) porque cabe completa.
-Verificación: Recorrer las pantallas de cada rol en 1280 px, en 390 px (celular) y con el tema oscuro; ejecutar `.\mvnw.cmd test` (las 34 pruebas pasan, incluida la que abre todas las pantallas).
+Verificación: Recorrer las pantallas de cada rol en 1280 px, en 390 px (celular) y con el tema oscuro; ejecutar `.\mvnw.cmd test` (las 36 pruebas pasan, incluida la que abre todas las pantallas).
 :::
 
 ### 7.14 Accesibilidad y asistente virtual
@@ -4943,7 +4960,7 @@ Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.166 s -- in co
 Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 32.99 s -- in com.legadoseguro.config.SeguridadTest
 Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.916 s -- in com.legadoseguro.service.UsuarioServiceTest
 ```
-Resultado esperado: 34 pruebas, sin fallos ni errores.
+Resultado esperado: 36 pruebas, sin fallos ni errores.
 Error frecuente: `/reportes/excel` responde 500 en la prueba.
 Solución: Revisar el `try-with-resources` de `excelPropietario` (procedimiento 7.9.3): el libro debe escribirse completo antes de devolver los bytes.
 Verificación: Descargar `LegadoSeguro_mi_legado.xlsx` desde **Reportes** con la cuenta de demostración y comparar sus cifras con las del dashboard.
@@ -4966,7 +4983,7 @@ Tabla: Resumen de las pruebas automáticas
 ### 10.1 Pruebas automáticas (JUnit 5, Mockito y MockMvc)
 
 :::paso 10.1.1 Ejecutar todas las pruebas con el Maven Wrapper
-Objetivo: Comprobar en un solo paso que las 34 pruebas del proyecto pasan.
+Objetivo: Comprobar en un solo paso que las 36 pruebas del proyecto pasan.
 Acción: Abrir PowerShell en la raíz del repositorio y ejecutar el Maven Wrapper con la fase `test`.
 Comando:
 ```powershell
@@ -4997,13 +5014,13 @@ resultado: Resultado real de las pruebas y del empaquetado
 resultado: Resultado real después de las observaciones de la revisión (11/12/2026)
 ```resultado
 > .\mvnw.cmd test
-Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 91.60 s -- in com.legadoseguro.FlujoCompletoTest
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 48.99 s -- in com.legadoseguro.FlujoCompletoTest
 Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.248 s -- in com.legadoseguro.LegadoSeguroApplicationTests
-Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 71.96 s -- in com.legadoseguro.config.SeguridadTest
+Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 33.21 s -- in com.legadoseguro.config.SeguridadTest
 Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.909 s -- in com.legadoseguro.service.CorreoServiceTest
 Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.254 s -- in com.legadoseguro.service.UsuarioServiceTest
 ```
-Resultado esperado: 34 pruebas ejecutadas (8 + 1 + 17 + 3 + 5), sin fallos, errores ni pruebas omitidas, y el mensaje `BUILD SUCCESS`. Las dos nuevas comprueban el aviso «Mejora tu plan» con el plan lleno y el rechazo de un DNI que ya tiene otra cuenta.
+Resultado esperado: 36 pruebas ejecutadas (10 + 1 + 17 + 3 + 5), sin fallos, errores ni pruebas omitidas, y el mensaje `BUILD SUCCESS`. Las dos nuevas comprueban el aviso «Mejora tu plan» con el plan lleno y el rechazo de un DNI que ya tiene otra cuenta.
 Error frecuente: `JAVA_HOME not found` o `'mvnw.cmd' no se reconoce`.
 Solución: Definir `JAVA_HOME` con la ruta del JDK 21 (por ejemplo `C:\Program Files\Java\jdk-21`) y ejecutar el comando desde la raíz del repositorio, anteponiendo `.\`.
 Verificación: Abrir `target/surefire-reports/` y comprobar que hay un archivo `.txt` por clase con `Failures: 0, Errors: 0`.
@@ -5425,6 +5442,8 @@ Tabla: Errores encontrados y cómo se solucionaron
 | 23 | Las tablas se leían desordenadas (correo partido a media palabra, estados en texto plano, «IP —», botones de prueba apilados) | Cada pantalla tenía su propio estilo de tabla | Diseño común de `.tabla` en `app.css`: cabecera en banda, fecha y hora separadas, estados como etiqueta y menú **Pruebas** (paso 7.13.5) | Las 14 tablas de los cuatro roles se leen igual, también en el celular y en tema oscuro |
 | 24 | Al registrarse por segunda vez con el mismo correo o DNI (sin haber confirmado el código) salía «Whitelabel Error Page» 500 en Render | El registro pendiente se borraba, pero su fila de `codigo_verificacion` seguía apuntando a él (llave foránea) | `CodigoService.borrarDe(usuario)` borra primero los códigos del registro pendiente y luego la cuenta; prueba `registrarseOtraVezSinHaberConfirmadoElCodigoNoFalla` | El segundo intento reemplaza al primero y llega un código nuevo |
 | 25 | Con las variables `SMTP_*` correctas en Render, el código de registro no llegaba | El plan gratuito de Render bloquea la salida a los puertos SMTP 25, 465 y 587 | Envío por la API web de Brevo (HTTPS) con `BREVO_API_KEY` (paso 7.8.6); SMTP queda para la laptop | Los códigos y avisos llegan también desde Render |
+| 26 | Después de confirmar el código había que volver a escribir el correo y la contraseña | `/registro/verificar` redirigía a `/login?registrado` | Al confirmar el código se inicia la sesión con `SesionJwt.iniciar` y se entra directo al dashboard, como en JS (paso 7.3.1) | Registro más corto: datos → código → dashboard |
+| 27 | En el formulario del heredero había dos campos de correo y «Enviar código» recargaba la página, perdiendo lo ya escrito | El código se enviaba con un formulario aparte (`formCodigo`) que necesitaba su propio campo de correo | Casilla «Avisar ahora al heredero y verificar su correo» como en JS; el código se envía con `fetch` a `POST /herederos/codigo` (respuesta JSON) y al editar no se revisa el cupo del plan (paso 7.4.4) | Un solo correo, sin recargas, y el heredero queda «Pendiente de validar» si no se marca la casilla |
 
 ### 11.1 Errores del backend
 
@@ -5660,7 +5679,7 @@ Comando:
 ```powershell
 .\mvnw.cmd clean package
 ```
-Explicación: `clean` borra la carpeta `target`, compila, ejecuta las 34 pruebas y, si todas pasan, genera `target\legadoseguro-0.0.1-SNAPSHOT.jar` con el plugin `spring-boot-maven-plugin` (incluye todas las dependencias y Tomcat).
+Explicación: `clean` borra la carpeta `target`, compila, ejecuta las 36 pruebas y, si todas pasan, genera `target\legadoseguro-0.0.1-SNAPSHOT.jar` con el plugin `spring-boot-maven-plugin` (incluye todas las dependencias y Tomcat).
 Evidencia:
 resultado: Versión de Maven y Java usadas
 ```resultado
@@ -6164,7 +6183,7 @@ Verificación: `http://localhost:8080/actuator/health` responde `UP` y la cuenta
 
 ## 16. Cierre del proyecto
 
-**Resultados obtenidos.** LegadoSeguro quedó implementado como una aplicación web Spring Boot MVC (Thymeleaf, Spring Security con JWT sin sesiones, Spring Data JPA y PostgreSQL 17) con los diez módulos planificados y cuatro roles (propietario, heredero, validador externo y administrador). La base de datos tiene **39 tablas** creadas desde las entidades JPA; el código está organizado en los paquetes `config`, `controller`, `dao`, `dto`, `model`, `security`, `service`, `util` y `view`. Se aprobaron las **34 pruebas automáticas** y las pruebas funcionales por rol, y se documentaron la instalación (`docs/INSTALACION.md`), la colección de Postman y el plan de mantenimiento (`docs/PLAN_MANTENIMIENTO.md`).
+**Resultados obtenidos.** LegadoSeguro quedó implementado como una aplicación web Spring Boot MVC (Thymeleaf, Spring Security con JWT sin sesiones, Spring Data JPA y PostgreSQL 17) con los diez módulos planificados y cuatro roles (propietario, heredero, validador externo y administrador). La base de datos tiene **39 tablas** creadas desde las entidades JPA; el código está organizado en los paquetes `config`, `controller`, `dao`, `dto`, `model`, `security`, `service`, `util` y `view`. Se aprobaron las **36 pruebas automáticas** y las pruebas funcionales por rol, y se documentaron la instalación (`docs/INSTALACION.md`), la colección de Postman y el plan de mantenimiento (`docs/PLAN_MANTENIMIENTO.md`).
 
 Tabla: Entregables del proyecto
 | Entregable | Ubicación |
@@ -6341,7 +6360,7 @@ Tabla: Lista de verificación final
 |---|---|---|
 | [x] | El manual inicia en el análisis y llega hasta la puesta en marcha | Sí |
 | [x] | El sistema funciona fuera del IDE (`.jar` + PostgreSQL) | Sí (sección 12) |
-| [x] | Las 34 pruebas automáticas pasan | Sí (procedimiento 10.1.1) |
+| [x] | Las 36 pruebas automáticas pasan | Sí (procedimiento 10.1.1) |
 | [x] | La colección de Postman prueba login, token, 401 y 403 | Sí (sección 10.2) |
 | [x] | Las pruebas funcionales cubren los cuatro roles | Sí (sección 10.3) |
 | [x] | El modelo de datos coincide con la base (39 tablas) | Sí |

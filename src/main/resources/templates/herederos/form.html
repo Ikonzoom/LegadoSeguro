@@ -16,10 +16,6 @@
     <section class="pagina">
       <div th:replace="~{fragments/layout :: mensajes}"></div>
 
-      <!-- Formulario aparte para enviar el código: sus campos están dentro de la ventana (atributo form) -->
-      <form id="formCodigo" th:action="@{/herederos/codigo}" method="post">
-        <input type="hidden" name="id" th:value="${idHeredero}">
-      </form>
 
       <div class="tarjeta ventana">
         <header class="cabecera">
@@ -71,18 +67,26 @@
                  data-requerido="Ingresa un correo válido" data-correo-msg="Ingresa un correo válido">
           <div class="invalid-feedback" th:errors="*{correo}"></div>
 
-          <div class="caja-codigo">
-            <label for="correoCodigo">Paso opcional: enviar un código al correo del heredero</label>
-            <input id="correoCodigo" name="correo" form="formCodigo" type="email" class="form-control" th:value="${form.correo}" required>
-            <p class="aviso-dni">Le enviamos un código al correo del heredero y tú lo escribes aquí. Así nadie puede registrar un correo ajeno.
-              Si no lo verificas, la designación queda reservada y figura como pendiente de validar.</p>
-            <p class="nota-spam">¿No llega? Revisa la carpeta <strong>Spam</strong> o <strong>Correo no deseado</strong> y márcalo como "No es spam".</p>
-            <button type="submit" form="formCodigo" class="btn btn-outline-primary">Enviar código al correo del heredero</button>
+          <!-- Verificar el correo es opcional (igual que en JS): una casilla decide si se pide el código -->
+          <div id="verificacion" th:attr="data-verificado=${verificado == true},data-original=${correoOriginal},data-codigo-url=@{/herederos/codigo},data-id=${idHeredero}">
+            <div class="form-check casilla-verificar">
+              <input class="form-check-input" type="checkbox" id="verificarAhora" th:checked="${!#strings.isEmpty(form.codigo)}">
+              <label class="form-check-label" for="verificarAhora">Avisar ahora al heredero y verificar su correo</label>
+            </div>
+            <p class="aviso-dni" id="aviso-reservado">Si no lo marcas, la designación queda reservada: el heredero no recibe ningún aviso
+              y figura como «Pendiente de validar» hasta que se abra un proceso.</p>
 
-            <label for="codigo">Código de verificación <span class="ayuda">(opcional)</span></label>
-            <input id="codigo" th:field="*{codigo}" class="form-control" th:errorclass="is-invalid" maxlength="6" inputmode="numeric" autocomplete="off"
-                   data-patron="\d{6}" data-patron-msg="El código debe tener 6 dígitos">
-            <div class="invalid-feedback" th:errors="*{codigo}"></div>
+            <div class="caja-codigo" id="caja-codigo" hidden>
+              <p class="aviso-dni">Le enviamos un código al correo del heredero y tú lo escribes aquí. Así nadie puede registrar un correo ajeno.</p>
+              <p class="nota-spam">¿No llega? Revisa la carpeta <strong>Spam</strong> o <strong>Correo no deseado</strong> y márcalo como "No es spam".</p>
+              <button type="button" id="enviar-codigo" class="btn btn-outline-primary">Enviar código al correo del heredero</button>
+              <p class="respuesta-codigo" id="respuesta-codigo" role="status" aria-live="polite" hidden></p>
+
+              <label for="codigo">Código de verificación</label>
+              <input id="codigo" th:field="*{codigo}" class="form-control" th:errorclass="is-invalid" maxlength="6" inputmode="numeric" autocomplete="off"
+                     data-patron="\d{6}" data-patron-msg="El código debe tener 6 dígitos">
+              <div class="invalid-feedback" th:errors="*{codigo}"></div>
+            </div>
           </div>
 
           <label for="telefono">Celular</label>
@@ -127,6 +131,82 @@
     const revisar = () => { aviso.hidden = correo.value.trim().toLowerCase() === original; };
     correo.addEventListener('input', revisar);
     revisar();
+  })();
+
+  // Casilla «Avisar ahora al heredero y verificar su correo» (igual que en JS):
+  // sin marcar, no se pide código y el heredero queda «Pendiente de validar»; marcada, se envía y se escribe el código.
+  (() => {
+    const caja = document.getElementById('verificacion');
+    if (!caja) return;
+    const casilla = document.getElementById('verificarAhora');
+    const panel = document.getElementById('caja-codigo');
+    const avisoReservado = document.getElementById('aviso-reservado');
+    const codigo = document.getElementById('codigo');
+    const correo = document.getElementById('correo');
+    const boton = document.getElementById('enviar-codigo');
+    const respuesta = document.getElementById('respuesta-codigo');
+    const original = (caja.dataset.original || '').trim().toLowerCase();
+    const verificado = caja.dataset.verificado === 'true';
+
+    const actualizar = () => {
+      // Al editar un heredero ya verificado, solo se vuelve a pedir el código si se cambia el correo
+      const puedeVerificar = !verificado || correo.value.trim().toLowerCase() !== original;
+      caja.hidden = !puedeVerificar;
+      const pedir = puedeVerificar && casilla.checked;
+      panel.hidden = !pedir;
+      avisoReservado.hidden = pedir;
+      codigo.disabled = !pedir; // un campo desactivado no se envía: sin casilla, no hay código
+      if (pedir) {
+        codigo.dataset.requerido = 'Escribe el código que te dictó el heredero';
+      } else {
+        delete codigo.dataset.requerido;
+        codigo.classList.remove('is-invalid');
+      }
+    };
+    casilla.addEventListener('change', actualizar);
+    correo.addEventListener('input', actualizar);
+    actualizar();
+
+    const mostrar = (texto, error) => {
+      respuesta.textContent = texto;
+      respuesta.classList.toggle('error', error);
+      respuesta.hidden = false;
+    };
+
+    // Envía el código sin recargar la página: lo ya escrito en el formulario no se pierde
+    boton.addEventListener('click', async () => {
+      const valor = correo.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor)) {
+        mostrar('Escribe primero un correo válido para el heredero (nombre@dominio.com).', true);
+        correo.focus();
+        return;
+      }
+      const csrf = boton.form.querySelector('input[name="_csrf"]');
+      const datos = new URLSearchParams({ correo: valor });
+      if (csrf) datos.append('_csrf', csrf.value);
+      if (caja.dataset.id) datos.append('id', caja.dataset.id);
+      boton.disabled = true;
+      boton.textContent = 'Enviando…';
+      try {
+        const r = await fetch(caja.dataset.codigoUrl, {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'fetch', 'Accept': 'application/json' },
+          body: datos
+        });
+        const json = await r.json().catch(() => ({}));
+        if (r.ok) {
+          mostrar(json.mensaje || 'Enviamos el código al correo del heredero.', false);
+          codigo.focus();
+        } else {
+          mostrar(json.error || 'No se pudo enviar el código. Inténtalo de nuevo.', true);
+        }
+      } catch (e) {
+        mostrar('No se pudo enviar el código. Revisa tu conexión e inténtalo de nuevo.', true);
+      } finally {
+        boton.disabled = false;
+        boton.textContent = 'Reenviar código al correo del heredero';
+      }
+    });
   })();
 </script>
 </body>

@@ -69,11 +69,28 @@ public class HerederoController {
         return formulario(u, herederos.formulario(u, id), id, model);
     }
 
-    /** Paso opcional: enviar al heredero el código que confirmará su correo. */
+    /**
+     * Envía el código al heredero sin recargar la página (botón del formulario, con fetch): así no se pierde
+     * lo que el propietario ya escribió. Responde {"mensaje": ...} o, si algo falla, 400 con {"error": ...}.
+     */
+    @PostMapping(value = "/codigo", headers = "X-Requested-With=fetch")
+    @ResponseBody
+    public org.springframework.http.ResponseEntity<Map<String, String>> codigoSinRecargar(@RequestParam String correo,
+            @RequestParam(required = false) Integer id, Principal p) {
+        try {
+            herederos.enviarCodigo(actual.de(p), correo, id);
+        } catch (ReglaNegocioException ex) {
+            return org.springframework.http.ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+        }
+        return org.springframework.http.ResponseEntity.ok(Map.of("mensaje",
+                "Enviamos el código a " + correo.trim().toLowerCase() + ". Pídele al heredero que te lo dicte."));
+    }
+
+    /** Paso opcional: enviar al heredero el código que confirmará su correo (sin JavaScript: recarga la página). */
     @PostMapping("/codigo")
     public String codigo(@RequestParam String correo, @RequestParam(required = false) Integer id, Principal p,
             RedirectAttributes flash) {
-        demo.codigo(flash, herederos.enviarCodigo(actual.de(p), correo), correo);
+        demo.codigo(flash, herederos.enviarCodigo(actual.de(p), correo, id), correo);
         flash.addFlashAttribute("exito", "Enviamos el código al correo del heredero. Pídele que te lo dicte.");
         if (id != null) {
             return "redirect:/herederos/" + id + "/editar";

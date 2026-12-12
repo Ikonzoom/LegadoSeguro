@@ -77,10 +77,19 @@ public class BeneficiarioService {
 
     /** Envía al correo del heredero el código que él le dictará al propietario. Devuelve el código (modo demo). */
     public String enviarCodigo(Usuario u, String correo) {
+        return enviarCodigo(u, correo, null);
+    }
+
+    /** Con {@code idHeredero} (al editar uno propio) no se revisa el cupo del plan: no se agrega un heredero nuevo. */
+    public String enviarCodigo(Usuario u, String correo, Integer idHeredero) {
         if (StringUtils.isBlank(correo) || !correo.trim().matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
             throw new ReglaNegocioException("Escribe un correo válido para el heredero");
         }
-        planes.verificarLimiteHerederos(u.getId());
+        if (idHeredero == null) {
+            planes.verificarLimiteHerederos(u.getId());
+        } else {
+            propio(u, idHeredero); // solo sus propios herederos
+        }
         return codigos.enviar("HEREDERO", correo, u, u.getNombreCompleto()
                 + " quiere registrarte como heredero en LegadoSeguro. Si estás de acuerdo, entrégale este código.");
     }

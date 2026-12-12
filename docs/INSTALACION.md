@@ -143,7 +143,7 @@ clase es más seguro el `.jar` en la laptop.
 Abre la carpeta del proyecto en IntelliJ y ejecuta `LegadoSeguroApplication` con ▶ (o `.\mvnw.cmd spring-boot:run`
 en la consola). Usa la misma base PostgreSQL del `.env`, así que lo registrado se conserva al reiniciar.
 
-Las pruebas automáticas (`.\mvnw.cmd test`, 34 pruebas JUnit) usan su propia base H2 en memoria: no necesitan
+Las pruebas automáticas (`.\mvnw.cmd test`, 36 pruebas JUnit) usan su propia base H2 en memoria: no necesitan
 PostgreSQL ni tocan los datos reales.
 
 ## 8. Probar el flujo completo en la demostración

@@ -362,6 +362,21 @@
 .pg-heredero-form .caja-codigo > label:first-child { margin-top: 0; }
 .pg-heredero-form .caja-codigo .btn { margin-top: 10px; }
 .pg-heredero-form .buscar-dni { white-space: nowrap; }
+.pg-heredero-form .casilla-verificar { margin-top: 14px; }
+.pg-heredero-form .casilla-verificar .form-check-label { font-weight: 600; }
+.pg-heredero-form #verificacion > .aviso-dni { margin: 4px 0 0; }
+.pg-heredero-form .respuesta-codigo {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: var(--fs-sm);
+  background: color-mix(in srgb, var(--exito) 12%, transparent);
+  color: var(--exito);
+}
+.pg-heredero-form .respuesta-codigo.error {
+  background: color-mix(in srgb, var(--error) 12%, transparent);
+  color: var(--error);
+}
 
 /* =====================================================================
    Heredero: documentos

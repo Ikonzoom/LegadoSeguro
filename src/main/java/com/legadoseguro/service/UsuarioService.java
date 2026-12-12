@@ -136,7 +136,8 @@ public class UsuarioService {
         return codigos.enviar("REGISTRO", u.getCorreo(), u, "Confirma tu correo para activar tu cuenta de LegadoSeguro.");
     }
 
-    public void verificarRegistro(String correo, String codigo) {
+    /** Activa la cuenta con el código del correo. Devuelve el correo registrado (para iniciar la sesión). */
+    public String verificarRegistro(String correo, String codigo) {
         Usuario u = usuarioRepository.findByCorreoIgnoreCase(StringUtils.trimToEmpty(correo))
                 .filter(x -> "PENDIENTE".equals(x.getEstado()))
                 .orElseThrow(() -> new ReglaNegocioException("No hay un registro pendiente con ese correo"));
@@ -146,6 +147,7 @@ public class UsuarioService {
         u.setEstado("ACTIVO");
         registrarActividad(u, "REGISTRO");
         auditoria.registrar(u, "REGISTRAR_USUARIO", "usuario", u.getId(), "Cuenta creada y correo confirmado con código");
+        return u.getCorreo();
     }
 
     // ---------- Ingreso ----------
