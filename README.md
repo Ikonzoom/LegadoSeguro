@@ -133,7 +133,7 @@ LegadoSeguro/
     │   ├── templates/    → Vistas Thymeleaf (la V del MVC)
     │   ├── static/       → CSS (app.css + paginas/), JavaScript, iconos y PWA
     │   └── application*.properties → PostgreSQL (por defecto), Supabase y SQL Server
-    └── test/java/        → 30 pruebas JUnit 5 + Mockito + MockMvc
+    └── test/java/        → 31 pruebas JUnit 5 + Mockito + MockMvc
 ```
 
 Para más detalle de la documentación, ver [docs/README.md](docs/README.md).

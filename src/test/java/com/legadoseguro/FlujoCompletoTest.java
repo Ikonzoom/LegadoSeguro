@@ -47,6 +47,18 @@ class FlujoCompletoTest {
     @Autowired ValidacionExternaRepository validaciones;
     @Autowired BeneficiarioRepository beneficiarios;
 
+    @Autowired UsuarioService usuarioService;
+
+    @Test
+    void registrarseOtraVezSinHaberConfirmadoElCodigoNoFalla() {
+        var solicitud = new com.legadoseguro.dto.RegistroRequest("Joel", "Ramos", "70932346", "joel@correo.com",
+                "Clave2026!", "987654321");
+        usuarioService.registrarConCodigo(solicitud);
+        // segundo intento (no le llegó el código, o volvió atrás): reemplaza el registro pendiente
+        usuarioService.registrarConCodigo(solicitud);
+        assertEquals(1, usuarios.findByDni("70932346").size());
+    }
+
     @Test
     @WithUserDetails(PROPIETARIO)
     void todasLasPantallasDelPropietarioCargan() throws Exception {

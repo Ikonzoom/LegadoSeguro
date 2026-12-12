@@ -135,7 +135,7 @@ Tabla: Requerimientos no funcionales principales y cómo se cumplen
 | RNF-14 / RNF-19 | Credenciales de servicios protegidas | Archivo `.env` fuera de Git (`.gitignore`) |
 | RNF-18 | No guardar datos de tarjetas | El pago se hace en el formulario de Niubiz |
 | RNF-22 | Separación interfaz, negocio y datos | Patrón MVC por paquetes (sección 2.1) |
-| RNF-23 | Principios SOLID y pruebas unitarias | 30 pruebas JUnit 5, Mockito y MockMvc |
+| RNF-23 | Principios SOLID y pruebas unitarias | 31 pruebas JUnit 5, Mockito y MockMvc |
 | RNF-24 | Construcción con Maven | Maven Wrapper (`mvnw.cmd`) y `pom.xml` |
 | RNF-25 | Registros para diagnóstico | Logback en `logs/legadoseguro.log`, rotación diaria y 30 días |
 
@@ -1003,7 +1003,7 @@ spring-boot-starter-parent legadoseguro spring-boot-h2console spring-boot-starte
 Resultado esperado: Tras recargar Maven, **External Libraries** muestra las librerías y no hay dependencias en rojo.
 Error frecuente: Escribir `spring-boot-starter-web` (nombre de Spring Boot 3) y que Maven no encuentre la versión.
 Solución: Usar los nombres de Spring Boot 4: `spring-boot-starter-webmvc` y los starters de prueba por módulo.
-Verificación: `.\mvnw.cmd test` termina con todas las pruebas en verde (30 pruebas al final del proyecto).
+Verificación: `.\mvnw.cmd test` termina con todas las pruebas en verde (31 pruebas al final del proyecto).
 :::
 
 ### 4.3 Clase principal y paquetes
@@ -4202,7 +4202,7 @@ Evidencia:
 Resultado esperado: Las tablas de administrador (panel, usuarios, monitoreo, fallecimientos, objeciones, planes y pagos, documentos, reclamos y auditoría), propietario (activos, historial de montos, suscripción e historial) y validador se ven con el mismo orden, y ninguna se sale de su tarjeta a 1280 px de ancho.
 Error frecuente: El menú **Pruebas** se corta dentro de la tarjeta.
 Solución: La tarjeta tiene `overflow-x: auto` para las tablas anchas; en la tabla de usuarios se le agrega la clase `sin-recorte` (`overflow: visible`) porque cabe completa.
-Verificación: Recorrer las pantallas de cada rol en 1280 px, en 390 px (celular) y con el tema oscuro; ejecutar `.\mvnw.cmd test` (las 30 pruebas pasan, incluida la que abre todas las pantallas).
+Verificación: Recorrer las pantallas de cada rol en 1280 px, en 390 px (celular) y con el tema oscuro; ejecutar `.\mvnw.cmd test` (las 31 pruebas pasan, incluida la que abre todas las pantallas).
 :::
 
 ### 7.14 Accesibilidad y asistente virtual
@@ -4906,7 +4906,7 @@ Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.166 s -- in co
 Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 32.99 s -- in com.legadoseguro.config.SeguridadTest
 Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.916 s -- in com.legadoseguro.service.UsuarioServiceTest
 ```
-Resultado esperado: 30 pruebas, sin fallos ni errores.
+Resultado esperado: 31 pruebas, sin fallos ni errores.
 Error frecuente: `/reportes/excel` responde 500 en la prueba.
 Solución: Revisar el `try-with-resources` de `excelPropietario` (procedimiento 7.9.3): el libro debe escribirse completo antes de devolver los bytes.
 Verificación: Descargar `LegadoSeguro_mi_legado.xlsx` desde **Reportes** con la cuenta de demostración y comparar sus cifras con las del dashboard.
@@ -4929,7 +4929,7 @@ Tabla: Resumen de las pruebas automáticas
 ### 10.1 Pruebas automáticas (JUnit 5, Mockito y MockMvc)
 
 :::paso 10.1.1 Ejecutar todas las pruebas con el Maven Wrapper
-Objetivo: Comprobar en un solo paso que las 30 pruebas del proyecto pasan.
+Objetivo: Comprobar en un solo paso que las 31 pruebas del proyecto pasan.
 Acción: Abrir PowerShell en la raíz del repositorio y ejecutar el Maven Wrapper con la fase `test`.
 Comando:
 ```powershell
@@ -4960,12 +4960,12 @@ resultado: Resultado real de las pruebas y del empaquetado
 resultado: Resultado real después de las observaciones de la revisión (11/12/2026)
 ```resultado
 > .\mvnw.cmd test
-Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 37.01 s -- in com.legadoseguro.FlujoCompletoTest
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 58.19 s -- in com.legadoseguro.FlujoCompletoTest
 Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.248 s -- in com.legadoseguro.LegadoSeguroApplicationTests
 Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 52.71 s -- in com.legadoseguro.config.SeguridadTest
 Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.254 s -- in com.legadoseguro.service.UsuarioServiceTest
 ```
-Resultado esperado: 30 pruebas ejecutadas (7 + 1 + 17 + 5), sin fallos, errores ni pruebas omitidas, y el mensaje `BUILD SUCCESS`. Las dos nuevas comprueban el aviso «Mejora tu plan» con el plan lleno y el rechazo de un DNI que ya tiene otra cuenta.
+Resultado esperado: 31 pruebas ejecutadas (8 + 1 + 17 + 5), sin fallos, errores ni pruebas omitidas, y el mensaje `BUILD SUCCESS`. Las dos nuevas comprueban el aviso «Mejora tu plan» con el plan lleno y el rechazo de un DNI que ya tiene otra cuenta.
 Error frecuente: `JAVA_HOME not found` o `'mvnw.cmd' no se reconoce`.
 Solución: Definir `JAVA_HOME` con la ruta del JDK 21 (por ejemplo `C:\Program Files\Java\jdk-21`) y ejecutar el comando desde la raíz del repositorio, anteponiendo `.\`.
 Verificación: Abrir `target/surefire-reports/` y comprobar que hay un archivo `.txt` por clase con `Failures: 0, Errors: 0`.
@@ -5385,6 +5385,7 @@ Tabla: Errores encontrados y cómo se solucionaron
 | 21 | Los errores del formulario se veían recién al enviarlo (observación 2.7) | Solo había validación del servidor | `static/js/validacion.js` revisa cada campo al salir de él; el servidor sigue validando | Mensaje junto al campo sin perder lo escrito |
 | 22 | Al cambiar el correo de un heredero no se avisaba que perdía la verificación (observación 2.8) | La regla existía solo en el servicio | Estado del correo y aviso «El nuevo correo debe verificarse nuevamente» al editar | El propietario sabe que el heredero vuelve a «Pendiente de validar» |
 | 23 | Las tablas se leían desordenadas (correo partido a media palabra, estados en texto plano, «IP —», botones de prueba apilados) | Cada pantalla tenía su propio estilo de tabla | Diseño común de `.tabla` en `app.css`: cabecera en banda, fecha y hora separadas, estados como etiqueta y menú **Pruebas** (paso 7.13.5) | Las 14 tablas de los cuatro roles se leen igual, también en el celular y en tema oscuro |
+| 24 | Al registrarse por segunda vez con el mismo correo o DNI (sin haber confirmado el código) salía «Whitelabel Error Page» 500 en Render | El registro pendiente se borraba, pero su fila de `codigo_verificacion` seguía apuntando a él (llave foránea) | `CodigoService.borrarDe(usuario)` borra primero los códigos del registro pendiente y luego la cuenta; prueba `registrarseOtraVezSinHaberConfirmadoElCodigoNoFalla` | El segundo intento reemplaza al primero y llega un código nuevo |
 
 ### 11.1 Errores del backend
 
@@ -5620,7 +5621,7 @@ Comando:
 ```powershell
 .\mvnw.cmd clean package
 ```
-Explicación: `clean` borra la carpeta `target`, compila, ejecuta las 30 pruebas y, si todas pasan, genera `target\legadoseguro-0.0.1-SNAPSHOT.jar` con el plugin `spring-boot-maven-plugin` (incluye todas las dependencias y Tomcat).
+Explicación: `clean` borra la carpeta `target`, compila, ejecuta las 31 pruebas y, si todas pasan, genera `target\legadoseguro-0.0.1-SNAPSHOT.jar` con el plugin `spring-boot-maven-plugin` (incluye todas las dependencias y Tomcat).
 Evidencia:
 resultado: Versión de Maven y Java usadas
 ```resultado
@@ -6123,7 +6124,7 @@ Verificación: `http://localhost:8080/actuator/health` responde `UP` y la cuenta
 
 ## 16. Cierre del proyecto
 
-**Resultados obtenidos.** LegadoSeguro quedó implementado como una aplicación web Spring Boot MVC (Thymeleaf, Spring Security con JWT sin sesiones, Spring Data JPA y PostgreSQL 17) con los diez módulos planificados y cuatro roles (propietario, heredero, validador externo y administrador). La base de datos tiene **39 tablas** creadas desde las entidades JPA; el código está organizado en los paquetes `config`, `controller`, `dao`, `dto`, `model`, `security`, `service`, `util` y `view`. Se aprobaron las **30 pruebas automáticas** y las pruebas funcionales por rol, y se documentaron la instalación (`docs/INSTALACION.md`), la colección de Postman y el plan de mantenimiento (`docs/PLAN_MANTENIMIENTO.md`).
+**Resultados obtenidos.** LegadoSeguro quedó implementado como una aplicación web Spring Boot MVC (Thymeleaf, Spring Security con JWT sin sesiones, Spring Data JPA y PostgreSQL 17) con los diez módulos planificados y cuatro roles (propietario, heredero, validador externo y administrador). La base de datos tiene **39 tablas** creadas desde las entidades JPA; el código está organizado en los paquetes `config`, `controller`, `dao`, `dto`, `model`, `security`, `service`, `util` y `view`. Se aprobaron las **31 pruebas automáticas** y las pruebas funcionales por rol, y se documentaron la instalación (`docs/INSTALACION.md`), la colección de Postman y el plan de mantenimiento (`docs/PLAN_MANTENIMIENTO.md`).
 
 Tabla: Entregables del proyecto
 | Entregable | Ubicación |
@@ -6300,7 +6301,7 @@ Tabla: Lista de verificación final
 |---|---|---|
 | [x] | El manual inicia en el análisis y llega hasta la puesta en marcha | Sí |
 | [x] | El sistema funciona fuera del IDE (`.jar` + PostgreSQL) | Sí (sección 12) |
-| [x] | Las 30 pruebas automáticas pasan | Sí (procedimiento 10.1.1) |
+| [x] | Las 31 pruebas automáticas pasan | Sí (procedimiento 10.1.1) |
 | [x] | La colección de Postman prueba login, token, 401 y 403 | Sí (sección 10.2) |
 | [x] | Las pruebas funcionales cubren los cuatro roles | Sí (sección 10.3) |
 | [x] | El modelo de datos coincide con la base (39 tablas) | Sí |

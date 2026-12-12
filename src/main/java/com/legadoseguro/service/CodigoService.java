@@ -30,6 +30,12 @@ public class CodigoService {
         this.correo = correo;
     }
 
+    /** Borra los códigos de un registro pendiente antes de eliminarlo (si no, la base de datos no deja borrarlo). */
+    @Transactional
+    public void borrarDe(Usuario usuario) {
+        repo.borrarDeUsuario(usuario);
+    }
+
     /** Genera, guarda y envía un código. Devuelve el código para el modo demostración (sin SMTP). */
     @Transactional
     public String enviar(String proposito, String destino, Usuario usuario, String motivo) {

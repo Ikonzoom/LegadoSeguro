@@ -77,9 +77,9 @@ public class UsuarioService {
             if (!"PENDIENTE".equals(otro.getEstado())) {
                 throw new ReglaNegocioException("Ese DNI ya está asociado a una cuenta. Inicia sesión o recupera tu contraseña.");
             }
-            usuarioRepository.delete(otro);
+            borrarPendiente(otro);
         }
-        existente.ifPresent(usuarioRepository::delete);
+        existente.ifPresent(this::borrarPendiente);
         usuarioRepository.flush();
         // RENIEC (apiperu.dev): si está configurado, el DNI debe existir y se usan los nombres oficiales
         String nombres = request.nombres().trim();
@@ -118,6 +118,14 @@ public class UsuarioService {
         String codigo = codigos == null ? null
                 : codigos.enviar("REGISTRO", correo, guardado, "Confirma tu correo para activar tu cuenta de LegadoSeguro.");
         return new Alta(guardado, codigo);
+    }
+
+    /** Un registro que nunca se confirmó se reemplaza: primero sus códigos y luego la cuenta. */
+    private void borrarPendiente(Usuario pendiente) {
+        if (codigos != null) {
+            codigos.borrarDe(pendiente);
+        }
+        usuarioRepository.delete(pendiente);
     }
 
     /** Reenvía el código de registro; devuelve el código (modo demostración). */
