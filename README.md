@@ -53,7 +53,7 @@ LegadoSeguro es una aplicación web que permite a una persona registrar sus acti
 | Controlador (C) | Spring MVC (`@Controller`) — Java 21, Spring Boot 4 |
 | Base de datos | PostgreSQL 17 (persistente, siempre por defecto); H2 en memoria solo para las pruebas JUnit |
 | Seguridad | Spring Security con **JWT y sin sesiones** (`STATELESS`): token HS256 con el rol, en cookie HttpOnly (páginas) o `Authorization: Bearer` (API); BCrypt, 4 roles, CSRF con cookie, CORS (`config/CorsConfig`), logout que revoca el token; datos sensibles cifrados con AES-256-GCM |
-| Integraciones | RENIEC y SUNAT (apiperu.dev), Niubiz (pasarela de pago, sandbox), correo SMTP, notificaciones push (VAPID) y app instalable (PWA) |
+| Integraciones | RENIEC y SUNAT (apiperu.dev), Niubiz (pasarela de pago, sandbox), correo (SMTP o la API de Brevo en Render), notificaciones push (VAPID) y app instalable (PWA) |
 | En el navegador | Detector de rostros de la selfie (MediaPipe); caja con llave compartida (AES-GCM + Shamir); mensajes póstumos en carta o audio (grabación con el micrófono); asistente virtual; accesibilidad (tema claro u oscuro, tamaño de letra, alto contraste y lectura en voz alta); tarjeta «Notificaciones y app» (activar, enviar prueba, instalar); botón para mostrar u ocultar contraseñas; tarjeta de emergencia con código QR |
 | Librerías del sílabo | Apache POI (Excel), Google Guava (límite de intentos por minuto), Apache Commons Lang, Logback (logs), OpenPDF (comprobante en PDF) |
 | Documentación de la API | Swagger (springdoc-openapi), solo administrador |
@@ -95,7 +95,7 @@ lo que se registra se conserva al reiniciar.
 Cuentas de demostración: `admin@legadoseguro.pe` y `propietario@legadoseguro.pe` (contraseña en `legadoseguro.demo.password`
 de `application.properties`). Herederos de prueba: `lucia@legadoseguro.pe` y `rosa@legadoseguro.pe`; validador:
 `validador@legadoseguro.pe`. Los códigos de 6 dígitos llegan solo por correo: para entrar a esos portales, poner antes
-un correo real (y configurar SMTP en el `.env`).
+un correo real (y configurar SMTP en el `.env`; en Render, `BREVO_API_KEY`).
 
 Más detalle: [docs/INSTALACION.md](docs/INSTALACION.md) (`.jar` fuera del IDE, variables, demo) ·
 Postman: [docs/postman/LegadoSeguro.postman_collection.json](docs/postman/LegadoSeguro.postman_collection.json) ·
@@ -133,7 +133,7 @@ LegadoSeguro/
     │   ├── templates/    → Vistas Thymeleaf (la V del MVC)
     │   ├── static/       → CSS (app.css + paginas/), JavaScript, iconos y PWA
     │   └── application*.properties → PostgreSQL (por defecto), Supabase y SQL Server
-    └── test/java/        → 31 pruebas JUnit 5 + Mockito + MockMvc
+    └── test/java/        → 34 pruebas JUnit 5 + Mockito + MockMvc
 ```
 
 Para más detalle de la documentación, ver [docs/README.md](docs/README.md).
