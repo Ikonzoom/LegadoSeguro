@@ -246,7 +246,7 @@ El código se mantiene en el repositorio de GitHub **Ikonzoom/LegadoSeguro**. El
 
 La calidad se controló con tres tipos de pruebas:
 
-- **Pruebas automatizadas:** 30 pruebas con JUnit 5, Mockito y MockMvc, que se ejecutan con `mvnw.cmd test` y pasan en su totalidad (Anexo G).
+- **Pruebas automatizadas:** 31 pruebas con JUnit 5, Mockito y MockMvc, que se ejecutan con `mvnw.cmd test` y pasan en su totalidad (Anexo G).
 - **Pruebas de la API:** colección de Postman con el inicio de sesión, el uso del token y los casos 401 y 403 (Anexo F).
 - **Pruebas funcionales:** recorrido completo de cada rol en el navegador sobre PostgreSQL, desde el registro hasta la entrega del legado (Anexo H).
 
@@ -332,7 +332,7 @@ Tabla: Resumen del plan de mantenimiento
 | Monitoreo de negocio | Tarea programada interna, cada hora | Automático |
 | Actualizaciones | Revisión de dependencias con Maven y ejecución de las pruebas | Mensual; avisos de seguridad en 72 horas |
 
-**Actualizaciones.** Antes de actualizar Java, Spring Boot, PostgreSQL u otras dependencias se genera un respaldo, se cambia la versión en una rama, se ejecutan las 30 pruebas y se recorre la aplicación; solo entonces se integra a `main`.
+**Actualizaciones.** Antes de actualizar Java, Spring Boot, PostgreSQL u otras dependencias se genera un respaldo, se cambia la versión en una rama, se ejecutan las 31 pruebas y se recorre la aplicación; solo entonces se integra a `main`.
 
 **Claves.** La clave del JWT se rota cada seis meses o ante una filtración (los usuarios vuelven a iniciar sesión); la clave de cifrado no se cambia sin volver a cifrar los datos, porque los datos cifrados quedarían ilegibles.
 
@@ -651,7 +651,7 @@ Tabla: Peticiones de la colección de Postman
 
 ## Anexo G. Pruebas automatizadas
 
-Las pruebas se ejecutan con `mvnw.cmd test` sobre H2 en memoria. Las 30 pruebas pasan.
+Las pruebas se ejecutan con `mvnw.cmd test` sobre H2 en memoria. Las 31 pruebas pasan.
 
 Tabla: Pruebas automatizadas
 | Clase | Pruebas | Qué verifica |
