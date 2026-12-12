@@ -135,7 +135,7 @@ Tabla: Requerimientos no funcionales principales y cómo se cumplen
 | RNF-14 / RNF-19 | Credenciales de servicios protegidas | Archivo `.env` fuera de Git (`.gitignore`) |
 | RNF-18 | No guardar datos de tarjetas | El pago se hace en el formulario de Niubiz |
 | RNF-22 | Separación interfaz, negocio y datos | Patrón MVC por paquetes (sección 2.1) |
-| RNF-23 | Principios SOLID y pruebas unitarias | 31 pruebas JUnit 5, Mockito y MockMvc |
+| RNF-23 | Principios SOLID y pruebas unitarias | 34 pruebas JUnit 5, Mockito y MockMvc |
 | RNF-24 | Construcción con Maven | Maven Wrapper (`mvnw.cmd`) y `pom.xml` |
 | RNF-25 | Registros para diagnóstico | Logback en `logs/legadoseguro.log`, rotación diaria y 30 días |
 
@@ -1003,7 +1003,7 @@ spring-boot-starter-parent legadoseguro spring-boot-h2console spring-boot-starte
 Resultado esperado: Tras recargar Maven, **External Libraries** muestra las librerías y no hay dependencias en rojo.
 Error frecuente: Escribir `spring-boot-starter-web` (nombre de Spring Boot 3) y que Maven no encuentre la versión.
 Solución: Usar los nombres de Spring Boot 4: `spring-boot-starter-webmvc` y los starters de prueba por módulo.
-Verificación: `.\mvnw.cmd test` termina con todas las pruebas en verde (31 pruebas al final del proyecto).
+Verificación: `.\mvnw.cmd test` termina con todas las pruebas en verde (34 pruebas al final del proyecto).
 :::
 
 ### 4.3 Clase principal y paquetes
@@ -1182,6 +1182,7 @@ Tabla: Variables del archivo .env
 | `ENCRYPTION_KEY` | Recomendada | Clave del cifrado AES-256-GCM (no cambiarla después de guardar datos) |
 | `DNI_PROVIDER`, `DNI_API_TOKEN` | No | Consulta de DNI y RUC |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | No | Correo de códigos y avisos |
+| `BREVO_API_KEY` | Sí en Render | Correo por la API web de Brevo (Render gratuito bloquea SMTP) |
 | `NIUBIZ_MERCHANT_ID`, `NIUBIZ_USER`, `NIUBIZ_PASSWORD`, `NIUBIZ_ENV` | No | Pasarela de pago en ambiente de pruebas |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | No | Notificaciones push |
 | `CORS_ORIGENES`, `URL_BASE`, `COMERCIO_RUC` | No | Orígenes de la API, dirección pública y RUC del comprobante |
@@ -3511,6 +3512,41 @@ Solución: El navegador guarda el service worker anterior; en DevTools → **App
 Verificación: En DevTools → **Application → Manifest** no aparecen advertencias y el service worker figura como activo.
 :::
 
+:::paso 7.8.6 Enviar el correo por la API de Brevo cuando el servidor bloquea SMTP
+Objetivo: Que los códigos y avisos lleguen también desde Render, cuyo plan gratuito bloquea los puertos SMTP 25, 465 y 587.
+Acción:
+1. Agregar a `CorreoService` la variable `BREVO_API_KEY` (y `BREVO_URL`, que por defecto es `https://api.brevo.com`).
+2. Si `BREVO_API_KEY` tiene valor, enviar con `enviarPorBrevo`: un `POST /v3/smtp/email` por HTTPS con la misma plantilla HTML; si no, seguir con SMTP (procedimiento 7.8.2).
+3. Agregar `BREVO_API_KEY` a `render.yaml` (`sync: false`) y a `.env.example`.
+4. Crear la cuenta gratuita en brevo.com, verificar como remitente el correo de `SMTP_FROM`, crear la clave en *SMTP & API → API keys* y ponerla en Render como `BREVO_API_KEY`.
+Código:
+```java
+boolean enviarPorBrevo(String destino, String asunto, String cuerpo, String nombreAdjunto, byte[] adjunto) {
+    InternetAddress de = new InternetAddress(remitente);          // SMTP_FROM: "LegadoSeguro <correo>"
+    ObjectNode datos = json.createObjectNode();
+    datos.putObject("sender").put("email", de.getAddress()).put("name", de.getPersonal());
+    datos.putArray("to").addObject().put("email", destino);
+    datos.put("subject", asunto);
+    datos.put("htmlContent", plantillaHtml(asunto, cuerpo));
+    HttpRequest req = HttpRequest.newBuilder(URI.create(brevoUrl + "/v3/smtp/email"))
+            .header("api-key", brevoClave).header("content-type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(datos))).build();
+    HttpResponse<String> r = http.send(req, HttpResponse.BodyHandlers.ofString());
+    return r.statusCode() / 100 == 2;                            // 201 = Brevo aceptó el correo
+}
+```
+Explicación: Render dejó de permitir en sus servicios gratuitos la salida a los puertos SMTP (anuncio del 16/09/2025): la conexión a `smtp.gmail.com:587` termina en *timeout* y el código no llega, aunque las variables `SMTP_*` estén bien. Brevo recibe el correo por HTTPS (puerto 443, que no está bloqueado) y lo entrega. El envío sigue en un hilo virtual y los errores quedan en el log, igual que con SMTP. En la laptop `BREVO_API_KEY` puede quedar vacía y se usa SMTP.
+Evidencia:
+```resultado
+> .\mvnw.cmd test -Dtest=CorreoServiceTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 -- in com.legadoseguro.service.CorreoServiceTest
+```
+Resultado esperado: La prueba levanta un servidor local que hace de Brevo y comprueba la clave `api-key`, el remitente, el destino, el asunto y que el código va en el HTML; si Brevo responde 401, el envío devuelve `false` sin romper la pantalla.
+Error frecuente: En el log de Render aparece «No se pudo enviar el correo … (Brevo 401)» o «(Brevo 400) … sender is not valid».
+Solución: 401: la clave está mal copiada en `BREVO_API_KEY`. 400 con *sender*: el correo de `SMTP_FROM` no está verificado como remitente en Brevo.
+Verificación: En el log de Render aparece «Correo enviado a … (Brevo)» y el código llega al buzón (revisar también Spam).
+:::
+
 ### 7.9 M8 Auditoría y reportes
 
 **Objetivo del módulo:** dejar constancia de quién hizo qué y cuándo (RNF-05), y ofrecer al propietario y al administrador reportes que se pueden descargar en Excel. **Archivos principales:** `service/AuditoriaService.java`, `service/ReporteService.java`, `controller/ReporteController.java`, `templates/reportes.html`, `templates/historial.html` y `templates/admin/auditoria.html`.
@@ -4202,7 +4238,7 @@ Evidencia:
 Resultado esperado: Las tablas de administrador (panel, usuarios, monitoreo, fallecimientos, objeciones, planes y pagos, documentos, reclamos y auditoría), propietario (activos, historial de montos, suscripción e historial) y validador se ven con el mismo orden, y ninguna se sale de su tarjeta a 1280 px de ancho.
 Error frecuente: El menú **Pruebas** se corta dentro de la tarjeta.
 Solución: La tarjeta tiene `overflow-x: auto` para las tablas anchas; en la tabla de usuarios se le agrega la clase `sin-recorte` (`overflow: visible`) porque cabe completa.
-Verificación: Recorrer las pantallas de cada rol en 1280 px, en 390 px (celular) y con el tema oscuro; ejecutar `.\mvnw.cmd test` (las 31 pruebas pasan, incluida la que abre todas las pantallas).
+Verificación: Recorrer las pantallas de cada rol en 1280 px, en 390 px (celular) y con el tema oscuro; ejecutar `.\mvnw.cmd test` (las 34 pruebas pasan, incluida la que abre todas las pantallas).
 :::
 
 ### 7.14 Accesibilidad y asistente virtual
@@ -4660,6 +4696,7 @@ Tabla: Variables del .env por integración
 | Niubiz (sandbox) | `NIUBIZ_MERCHANT_ID`, `NIUBIZ_USER`, `NIUBIZ_PASSWORD`, `NIUBIZ_ENV` | El pago se simula |
 | Comprobantes | `COMERCIO_RUC` | La boleta muestra «por definir» |
 | Correo SMTP | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | El correo queda en el log |
+| Correo por Brevo | `BREVO_API_KEY` (remitente: `SMTP_FROM`) | Se usa SMTP |
 | Notificaciones push | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Sin push; bandeja y correo siguen |
 | Enlace «sigo aquí» | `URL_BASE` | `http://localhost:8080` |
 | Cifrado y sesión | `ENCRYPTION_KEY`, `JWT_SECRET` | Ver sección de seguridad |
@@ -4778,7 +4815,7 @@ Evidencia:
 ![Prueba de notificación recibida en el escritorio](docs/capturas/8-push-escritorio.png)
 Resultado esperado: Los avisos llegan al correo real y **Enviar prueba** responde «Enviamos la prueba a 1 dispositivo.».
 Error frecuente: Hotmail u Outlook rechazan el inicio de sesión SMTP.
-Solución: Usar una cuenta de Gmail con verificación en dos pasos y una contraseña de aplicación.
+Solución: Usar una cuenta de Gmail con verificación en dos pasos y una contraseña de aplicación. En Render, además, completar `BREVO_API_KEY` (procedimiento 7.8.6), porque su plan gratuito bloquea SMTP.
 Verificación: En el log aparece «Correo enviado a ...» y no aparece «Notificaciones push desactivadas».
 :::
 
@@ -4906,7 +4943,7 @@ Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.166 s -- in co
 Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 32.99 s -- in com.legadoseguro.config.SeguridadTest
 Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.916 s -- in com.legadoseguro.service.UsuarioServiceTest
 ```
-Resultado esperado: 31 pruebas, sin fallos ni errores.
+Resultado esperado: 34 pruebas, sin fallos ni errores.
 Error frecuente: `/reportes/excel` responde 500 en la prueba.
 Solución: Revisar el `try-with-resources` de `excelPropietario` (procedimiento 7.9.3): el libro debe escribirse completo antes de devolver los bytes.
 Verificación: Descargar `LegadoSeguro_mi_legado.xlsx` desde **Reportes** con la cuenta de demostración y comparar sus cifras con las del dashboard.
@@ -4929,7 +4966,7 @@ Tabla: Resumen de las pruebas automáticas
 ### 10.1 Pruebas automáticas (JUnit 5, Mockito y MockMvc)
 
 :::paso 10.1.1 Ejecutar todas las pruebas con el Maven Wrapper
-Objetivo: Comprobar en un solo paso que las 31 pruebas del proyecto pasan.
+Objetivo: Comprobar en un solo paso que las 34 pruebas del proyecto pasan.
 Acción: Abrir PowerShell en la raíz del repositorio y ejecutar el Maven Wrapper con la fase `test`.
 Comando:
 ```powershell
@@ -4960,12 +4997,13 @@ resultado: Resultado real de las pruebas y del empaquetado
 resultado: Resultado real después de las observaciones de la revisión (11/12/2026)
 ```resultado
 > .\mvnw.cmd test
-Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 58.19 s -- in com.legadoseguro.FlujoCompletoTest
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 91.60 s -- in com.legadoseguro.FlujoCompletoTest
 Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.248 s -- in com.legadoseguro.LegadoSeguroApplicationTests
-Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 52.71 s -- in com.legadoseguro.config.SeguridadTest
+Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 71.96 s -- in com.legadoseguro.config.SeguridadTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.909 s -- in com.legadoseguro.service.CorreoServiceTest
 Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.254 s -- in com.legadoseguro.service.UsuarioServiceTest
 ```
-Resultado esperado: 31 pruebas ejecutadas (8 + 1 + 17 + 5), sin fallos, errores ni pruebas omitidas, y el mensaje `BUILD SUCCESS`. Las dos nuevas comprueban el aviso «Mejora tu plan» con el plan lleno y el rechazo de un DNI que ya tiene otra cuenta.
+Resultado esperado: 34 pruebas ejecutadas (8 + 1 + 17 + 3 + 5), sin fallos, errores ni pruebas omitidas, y el mensaje `BUILD SUCCESS`. Las dos nuevas comprueban el aviso «Mejora tu plan» con el plan lleno y el rechazo de un DNI que ya tiene otra cuenta.
 Error frecuente: `JAVA_HOME not found` o `'mvnw.cmd' no se reconoce`.
 Solución: Definir `JAVA_HOME` con la ruta del JDK 21 (por ejemplo `C:\Program Files\Java\jdk-21`) y ejecutar el comando desde la raíz del repositorio, anteponiendo `.\`.
 Verificación: Abrir `target/surefire-reports/` y comprobar que hay un archivo `.txt` por clase con `Failures: 0, Errors: 0`.
@@ -5386,6 +5424,7 @@ Tabla: Errores encontrados y cómo se solucionaron
 | 22 | Al cambiar el correo de un heredero no se avisaba que perdía la verificación (observación 2.8) | La regla existía solo en el servicio | Estado del correo y aviso «El nuevo correo debe verificarse nuevamente» al editar | El propietario sabe que el heredero vuelve a «Pendiente de validar» |
 | 23 | Las tablas se leían desordenadas (correo partido a media palabra, estados en texto plano, «IP —», botones de prueba apilados) | Cada pantalla tenía su propio estilo de tabla | Diseño común de `.tabla` en `app.css`: cabecera en banda, fecha y hora separadas, estados como etiqueta y menú **Pruebas** (paso 7.13.5) | Las 14 tablas de los cuatro roles se leen igual, también en el celular y en tema oscuro |
 | 24 | Al registrarse por segunda vez con el mismo correo o DNI (sin haber confirmado el código) salía «Whitelabel Error Page» 500 en Render | El registro pendiente se borraba, pero su fila de `codigo_verificacion` seguía apuntando a él (llave foránea) | `CodigoService.borrarDe(usuario)` borra primero los códigos del registro pendiente y luego la cuenta; prueba `registrarseOtraVezSinHaberConfirmadoElCodigoNoFalla` | El segundo intento reemplaza al primero y llega un código nuevo |
+| 25 | Con las variables `SMTP_*` correctas en Render, el código de registro no llegaba | El plan gratuito de Render bloquea la salida a los puertos SMTP 25, 465 y 587 | Envío por la API web de Brevo (HTTPS) con `BREVO_API_KEY` (paso 7.8.6); SMTP queda para la laptop | Los códigos y avisos llegan también desde Render |
 
 ### 11.1 Errores del backend
 
@@ -5621,7 +5660,7 @@ Comando:
 ```powershell
 .\mvnw.cmd clean package
 ```
-Explicación: `clean` borra la carpeta `target`, compila, ejecuta las 31 pruebas y, si todas pasan, genera `target\legadoseguro-0.0.1-SNAPSHOT.jar` con el plugin `spring-boot-maven-plugin` (incluye todas las dependencias y Tomcat).
+Explicación: `clean` borra la carpeta `target`, compila, ejecuta las 34 pruebas y, si todas pasan, genera `target\legadoseguro-0.0.1-SNAPSHOT.jar` con el plugin `spring-boot-maven-plugin` (incluye todas las dependencias y Tomcat).
 Evidencia:
 resultado: Versión de Maven y Java usadas
 ```resultado
@@ -6091,6 +6130,7 @@ Tabla: Variables del archivo .env
 | `ENCRYPTION_KEY` | Recomendada | Clave del cifrado AES-256-GCM; no cambiarla después de guardar datos |
 | `DNI_PROVIDER`, `DNI_API_TOKEN` | No | Consulta de DNI (RENIEC) y RUC (SUNAT) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | No | Correo SMTP (códigos y avisos) |
+| `BREVO_API_KEY` | Sí en Render | Correo por la API web de Brevo (Render gratuito bloquea SMTP) |
 | `NIUBIZ_MERCHANT_ID`, `NIUBIZ_USER`, `NIUBIZ_PASSWORD`, `NIUBIZ_ENV` | No | Pasarela Niubiz (`test` = sandbox); sin ellas el pago se simula |
 | `COMERCIO_RUC` | No | RUC de las boletas y facturas |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | No | Notificaciones push |
@@ -6124,7 +6164,7 @@ Verificación: `http://localhost:8080/actuator/health` responde `UP` y la cuenta
 
 ## 16. Cierre del proyecto
 
-**Resultados obtenidos.** LegadoSeguro quedó implementado como una aplicación web Spring Boot MVC (Thymeleaf, Spring Security con JWT sin sesiones, Spring Data JPA y PostgreSQL 17) con los diez módulos planificados y cuatro roles (propietario, heredero, validador externo y administrador). La base de datos tiene **39 tablas** creadas desde las entidades JPA; el código está organizado en los paquetes `config`, `controller`, `dao`, `dto`, `model`, `security`, `service`, `util` y `view`. Se aprobaron las **31 pruebas automáticas** y las pruebas funcionales por rol, y se documentaron la instalación (`docs/INSTALACION.md`), la colección de Postman y el plan de mantenimiento (`docs/PLAN_MANTENIMIENTO.md`).
+**Resultados obtenidos.** LegadoSeguro quedó implementado como una aplicación web Spring Boot MVC (Thymeleaf, Spring Security con JWT sin sesiones, Spring Data JPA y PostgreSQL 17) con los diez módulos planificados y cuatro roles (propietario, heredero, validador externo y administrador). La base de datos tiene **39 tablas** creadas desde las entidades JPA; el código está organizado en los paquetes `config`, `controller`, `dao`, `dto`, `model`, `security`, `service`, `util` y `view`. Se aprobaron las **34 pruebas automáticas** y las pruebas funcionales por rol, y se documentaron la instalación (`docs/INSTALACION.md`), la colección de Postman y el plan de mantenimiento (`docs/PLAN_MANTENIMIENTO.md`).
 
 Tabla: Entregables del proyecto
 | Entregable | Ubicación |
@@ -6301,7 +6341,7 @@ Tabla: Lista de verificación final
 |---|---|---|
 | [x] | El manual inicia en el análisis y llega hasta la puesta en marcha | Sí |
 | [x] | El sistema funciona fuera del IDE (`.jar` + PostgreSQL) | Sí (sección 12) |
-| [x] | Las 31 pruebas automáticas pasan | Sí (procedimiento 10.1.1) |
+| [x] | Las 34 pruebas automáticas pasan | Sí (procedimiento 10.1.1) |
 | [x] | La colección de Postman prueba login, token, 401 y 403 | Sí (sección 10.2) |
 | [x] | Las pruebas funcionales cubren los cuatro roles | Sí (sección 10.3) |
 | [x] | El modelo de datos coincide con la base (39 tablas) | Sí |

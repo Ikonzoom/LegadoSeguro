@@ -61,6 +61,7 @@ Está en `.gitignore`: **nunca se sube a GitHub**. También se pueden definir co
 | `ENCRYPTION_KEY` | Recomendada | Clave del cifrado AES-256-GCM. **No cambiarla** después de guardar datos |
 | `DNI_PROVIDER`, `DNI_API_TOKEN` | No | Consulta de DNI (RENIEC) y RUC (SUNAT) con apiperu.dev (`apiperu`) o apis.net.pe |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | **Sí, para registrar cuentas** | Correo SMTP (códigos de verificación y avisos) |
+| `BREVO_API_KEY` | **Sí en Render** | Envía el correo por la API web de Brevo (HTTPS). Si tiene valor, se usa en lugar de SMTP; el remitente sigue siendo `SMTP_FROM` |
 | `NIUBIZ_MERCHANT_ID`, `NIUBIZ_USER`, `NIUBIZ_PASSWORD`, `NIUBIZ_ENV` | No | Pasarela Niubiz (`test` = sandbox). Sin ellas, el pago se simula |
 | `COMERCIO_RUC` | No | RUC que aparece en las boletas y facturas |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | No | Notificaciones push |
@@ -70,6 +71,12 @@ Está en `.gitignore`: **nunca se sube a GitHub**. También se pueden definir co
 Los códigos de 6 dígitos llegan **solo por correo** (flujo real; nunca se muestran en pantalla). Por eso **SMTP es
 necesario** para confirmar cuentas nuevas, recuperar la contraseña y entrar al portal del heredero o del validador.
 Las cuentas de prueba `@legadoseguro.pe` no tienen buzón: para probar esos portales, poner un correo real.
+
+**En Render el correo va por Brevo, no por SMTP.** El plan gratuito de Render bloquea los puertos 25, 465 y 587,
+así que con solo `SMTP_*` el código nunca sale (en el log: «Couldn't connect to host … timeout»). Pasos:
+crear una cuenta gratuita en brevo.com (300 correos al día), verificar como remitente el correo de `SMTP_FROM`
+(*Senders, Domains & Dedicated IPs → Senders*), crear una clave en *SMTP & API → API keys* y ponerla en Render como
+`BREVO_API_KEY`. En la laptop puede quedar vacía: ahí SMTP funciona.
 
 ### Probar la API con Postman (JWT)
 
@@ -107,7 +114,7 @@ servicio con Docker. **No hace falta instalar Docker en la computadora**: el ser
    `legadoseguro-bd` y la aplicación, y conecta una con otra (`DB_HOST`, `DB_USER`, `DB_PASSWORD`… se llenan solas).
 3. Completar en el panel las variables marcadas para llenar a mano. Sin dejar vacías: `URL_BASE`
    (`https://legadoseguro.onrender.com`), `DNI_PROVIDER=apiperu`, `SMTP_PORT=587`, `NIUBIZ_ENV=test` y
-   `VAPID_SUBJECT=mailto:<correo>`. `SMTP_*` (necesario: los códigos llegan solo por correo). Opcionales: `DNI_API_TOKEN`, `NIUBIZ_*`, `VAPID_*`, `COMERCIO_RUC`.
+   `VAPID_SUBJECT=mailto:<correo>`. `BREVO_API_KEY` y `SMTP_FROM` (necesarios: los códigos llegan solo por correo y Render bloquea SMTP). Opcionales: `DNI_API_TOKEN`, `NIUBIZ_*`, `VAPID_*`, `COMERCIO_RUC`.
    `JWT_SECRET` y `ENCRYPTION_KEY` las genera Render.
 4. Agregar `LEGADOSEGURO_DEMO_PASSWORD` con una contraseña propia **antes del primer arranque**: la contraseña de
    `application.properties` es pública en GitHub. Las cuentas de demostración se crean una sola vez, con la base vacía.
@@ -124,7 +131,7 @@ El PostgreSQL de la laptop **no** sirve para Render: no está publicado en inter
 1. En Render: *New → Web Service* → conectar el repositorio de GitHub → *Runtime: Docker*.
 2. *Environment Variables*: `SPRING_PROFILES_ACTIVE=supabase`, `SUPABASE_DB_HOST`, `SUPABASE_DB_USER`,
    `SUPABASE_DB_PASSWORD`, `JWT_SECRET`, `ENCRYPTION_KEY`, `URL_BASE` (la dirección que da Render) y, si se usan,
-   `DNI_*`, `SMTP_*`, `NIUBIZ_*`, `VAPID_*`, `COMERCIO_RUC`. El `.env` nunca se sube.
+   `DNI_*`, `SMTP_*`, `BREVO_API_KEY`, `NIUBIZ_*`, `VAPID_*`, `COMERCIO_RUC`. El `.env` nunca se sube.
 3. *Health Check Path*: `/actuator/health`.
 4. Render asigna el puerto con la variable `PORT`; la aplicación ya la lee (`server.port=${PORT:8080}`).
 
@@ -136,7 +143,7 @@ clase es más seguro el `.jar` en la laptop.
 Abre la carpeta del proyecto en IntelliJ y ejecuta `LegadoSeguroApplication` con ▶ (o `.\mvnw.cmd spring-boot:run`
 en la consola). Usa la misma base PostgreSQL del `.env`, así que lo registrado se conserva al reiniciar.
 
-Las pruebas automáticas (`.\mvnw.cmd test`, 31 pruebas JUnit) usan su propia base H2 en memoria: no necesitan
+Las pruebas automáticas (`.\mvnw.cmd test`, 34 pruebas JUnit) usan su propia base H2 en memoria: no necesitan
 PostgreSQL ni tocan los datos reales.
 
 ## 8. Probar el flujo completo en la demostración

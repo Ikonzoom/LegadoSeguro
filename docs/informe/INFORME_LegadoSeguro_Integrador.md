@@ -77,7 +77,7 @@ Tabla: Costos referenciales de los servicios utilizados
 | Servidor de aplicación | Equipo propio (local) o Render | S/ 0 en el entorno local; Render ofrece un plan gratuito para pruebas y planes pagados según capacidad |
 | Base de datos | PostgreSQL 17 | S/ 0 (software libre); en la nube, según el plan del proveedor |
 | Dominio y SSL/TLS | Dominio web y certificado | Dominio con costo anual según el registrador; certificado S/ 0 con Let's Encrypt |
-| Correo | SMTP (cuenta de correo del proyecto) | S/ 0 dentro de los límites de envío de la cuenta |
+| Correo | SMTP en la laptop y API de Brevo en Render (plan gratuito: 300 correos al día) | S/ 0 dentro de los límites de envío |
 | Identidad (DNI y RUC) | apiperu.dev | Según el plan contratado y el número de consultas |
 | Pagos | Niubiz (botón de pago web) | Ambiente de pruebas sin costo; en producción, comisión por transacción según contrato |
 | Validación de rostro | MediaPipe (en el navegador) | S/ 0 (biblioteca de código abierto) |
@@ -193,7 +193,7 @@ Tabla: Integraciones implementadas
 |---|---|
 | apiperu.dev (DNI y RUC) | Completa los nombres del usuario a partir del DNI (RENIEC) y los datos de la empresa a partir del RUC (SUNAT) |
 | Niubiz (ambiente de pruebas) | Pago de la suscripción Premium con el botón de pago web; la tarjeta se ingresa en el formulario de Niubiz y no se almacena en la aplicación |
-| Correo SMTP | Códigos de verificación (solo llegan por correo), avisos del proceso y comprobantes |
+| Correo (SMTP o Brevo) | Códigos de verificación (solo llegan por correo), avisos del proceso y comprobantes. En Render se envía por la API web de Brevo porque su plan gratuito bloquea los puertos SMTP |
 | Notificaciones push (VAPID) y PWA | Avisos en el celular o la computadora, con una tarjeta para activarlos, enviar una prueba y desactivarlos, y aplicación instalable |
 | Mensajes póstumos en audio | El propietario graba un audio de hasta un minuto y medio en el navegador (MediaRecorder); se guarda cifrado con AES-256-GCM y el heredero lo escucha al liberarse el legado |
 | Detector de rostros (MediaPipe) | Verifica en el navegador que la selfie del heredero contenga un rostro antes de enviarla a revisión (Google, 2026) |
@@ -246,7 +246,7 @@ El código se mantiene en el repositorio de GitHub **Ikonzoom/LegadoSeguro**. El
 
 La calidad se controló con tres tipos de pruebas:
 
-- **Pruebas automatizadas:** 31 pruebas con JUnit 5, Mockito y MockMvc, que se ejecutan con `mvnw.cmd test` y pasan en su totalidad (Anexo G).
+- **Pruebas automatizadas:** 34 pruebas con JUnit 5, Mockito y MockMvc, que se ejecutan con `mvnw.cmd test` y pasan en su totalidad (Anexo G).
 - **Pruebas de la API:** colección de Postman con el inicio de sesión, el uso del token y los casos 401 y 403 (Anexo F).
 - **Pruebas funcionales:** recorrido completo de cada rol en el navegador sobre PostgreSQL, desde el registro hasta la entrega del legado (Anexo H).
 
@@ -304,7 +304,7 @@ El equipo está conformado por dos integrantes, que participaron en el análisis
 - Spring Boot, Spring Security, Thymeleaf y Bootstrap.
 - JUnit 5, Mockito y Postman.
 - Git y GitHub.
-- Servicios externos: apiperu.dev, Niubiz (pruebas), correo SMTP y Render (opcional).
+- Servicios externos: apiperu.dev, Niubiz (pruebas), correo SMTP o Brevo y Render (opcional).
 
 # CAPÍTULO VII. POSTVENTA
 
@@ -332,7 +332,7 @@ Tabla: Resumen del plan de mantenimiento
 | Monitoreo de negocio | Tarea programada interna, cada hora | Automático |
 | Actualizaciones | Revisión de dependencias con Maven y ejecución de las pruebas | Mensual; avisos de seguridad en 72 horas |
 
-**Actualizaciones.** Antes de actualizar Java, Spring Boot, PostgreSQL u otras dependencias se genera un respaldo, se cambia la versión en una rama, se ejecutan las 31 pruebas y se recorre la aplicación; solo entonces se integra a `main`.
+**Actualizaciones.** Antes de actualizar Java, Spring Boot, PostgreSQL u otras dependencias se genera un respaldo, se cambia la versión en una rama, se ejecutan las 34 pruebas y se recorre la aplicación; solo entonces se integra a `main`.
 
 **Claves.** La clave del JWT se rota cada seis meses o ante una filtración (los usuarios vuelven a iniciar sesión); la clave de cifrado no se cambia sin volver a cifrar los datos, porque los datos cifrados quedarían ilegibles.
 
@@ -651,7 +651,7 @@ Tabla: Peticiones de la colección de Postman
 
 ## Anexo G. Pruebas automatizadas
 
-Las pruebas se ejecutan con `mvnw.cmd test` sobre H2 en memoria. Las 31 pruebas pasan.
+Las pruebas se ejecutan con `mvnw.cmd test` sobre H2 en memoria. Las 34 pruebas pasan.
 
 Tabla: Pruebas automatizadas
 | Clase | Pruebas | Qué verifica |
