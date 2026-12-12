@@ -60,6 +60,51 @@ class FlujoCompletoTest {
     }
 
     @Test
+    void alConfirmarElCodigoLaCuentaSeActivaYEntraDirectoAlDashboard() throws Exception {
+        String codigo = usuarioService.registrarConCodigo(new com.legadoseguro.dto.RegistroRequest("Joel", "Ramos",
+                "70932347", "joel.nuevo@correo.com", "Clave2026!", "987654321"));
+        var r = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/registro/verificar")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .param("correo", "joel.nuevo@correo.com").param("codigo", codigo))
+                .andExpect(redirectedUrl("/dashboard"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie()
+                        .exists(com.legadoseguro.security.TokenCookie.NOMBRE))
+                .andReturn();
+        assertEquals("ACTIVO", usuarios.findByCorreoIgnoreCase("joel.nuevo@correo.com").orElseThrow().getEstado());
+        // con la cookie recibida ya está dentro: no se le piden el correo ni la contraseña otra vez
+        mvc.perform(get("/dashboard").cookie(r.getResponse().getCookies()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Tu cuenta quedó activa")));
+    }
+
+    @Test
+    @WithUserDetails(PROPIETARIO)
+    void elCodigoDelHerederoSeEnviaSinRecargarElFormulario() throws Exception {
+        var post = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/herederos/codigo")
+                .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                .header("X-Requested-With", "fetch");
+        // al editar un heredero propio (id 1) se envía aunque el plan esté lleno: no se agrega uno nuevo
+        mvc.perform(post.param("correo", "kiara@correo.com").param("id", "1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Enviamos el código a kiara@correo.com")));
+        // para un heredero nuevo, con el plan lleno (Básico, 1 heredero) responde el aviso del plan, sin recargar
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/herederos/codigo")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .header("X-Requested-With", "fetch").param("correo", "kiara@correo.com"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Tu plan permite")));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/herederos/codigo")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .header("X-Requested-With", "fetch").param("correo", "correo-sin-arroba").param("id", "1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Escribe un correo válido")));
+        // el formulario muestra la casilla y ya no tiene el segundo campo de correo
+        mvc.perform(get("/herederos/1/editar"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Avisar ahora al heredero y verificar su correo")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("correoCodigo"))));
+    }
+
+    @Test
     @WithUserDetails(PROPIETARIO)
     void todasLasPantallasDelPropietarioCargan() throws Exception {
         for (String url : List.of("/dashboard", "/activos", "/activos/nuevo", "/activos/1/editar", "/activos/3/historial",

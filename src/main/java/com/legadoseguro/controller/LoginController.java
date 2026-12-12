@@ -143,16 +143,22 @@ public class LoginController {
         return "registro-verificar";
     }
 
+    /** Con el código correcto la cuenta queda activa y la sesión se inicia sola (como en JS): no se piden los datos otra vez. */
     @PostMapping("/registro/verificar")
-    public String confirmar(@RequestParam String correo, @RequestParam String codigo, RedirectAttributes flash) {
+    public String confirmar(@RequestParam String correo, @RequestParam String codigo, RedirectAttributes flash,
+            HttpServletRequest request, HttpServletResponse response) {
+        String registrado;
         try {
-            usuarioService.verificarRegistro(correo, codigo);
+            registrado = usuarioService.verificarRegistro(correo, codigo);
         } catch (ReglaNegocioException ex) {
             flash.addFlashAttribute("error", ex.getMessage());
             flash.addAttribute("correo", correo);
             return "redirect:/registro/verificar";
         }
-        return "redirect:/login?registrado";
+        usuarioService.registrarIngreso(registrado);
+        sesion.iniciar(registrado, UsuarioService.ROL_POR_DEFECTO, JwtService.DURACION_CUENTA, request, response);
+        flash.addFlashAttribute("exito", "¡Bienvenido a LegadoSeguro! Tu cuenta quedó activa.");
+        return "redirect:/dashboard";
     }
 
     @PostMapping("/registro/reenviar")

@@ -207,9 +207,9 @@ Las claves de estos servicios se guardan en un archivo `.env` que no se sube al 
 Tabla: Funcionalidades implementadas por módulo
 | Módulo | Implementado |
 |---|---|
-| M1 | Registro con verificación por código (llega solo al correo, nunca se muestra en pantalla), DNI y celular de 9 dígitos obligatorios y un DNI por cuenta, validación de cada campo al instante, consulta de DNI, inicio y cierre de sesión con JWT, recuperación de contraseña, 4 roles e ingreso por código para herederos y validador |
+| M1 | Registro con verificación por código (llega solo al correo, nunca se muestra en pantalla; al confirmarlo la sesión se inicia sola, sin volver a escribir los datos), DNI y celular de 9 dígitos obligatorios y un DNI por cuenta, validación de cada campo al instante, consulta de DNI, inicio y cierre de sesión con JWT, recuperación de contraseña, 4 roles e ingreso por código para herederos y validador |
 | M2 | Registro, edición, historial y eliminación de activos digitales por tipo y sensibilidad, con datos de acceso cifrados y asociación a herederos |
-| M3 | Registro de herederos y del validador externo (sin DNI repetido; aviso si un correo verificado cambia), cupos del plan a la vista, requisitos documentales por tipo de activo y revisión de documentos |
+| M3 | Registro de herederos y del validador externo (sin DNI repetido; verificación opcional del correo con una casilla, como en JS, y código enviado sin recargar la página; aviso si un correo verificado cambia), cupos del plan a la vista, requisitos documentales por tipo de activo y revisión de documentos |
 | M4 | Regla de liberación (días de inactividad y espera), botón «Sigo aquí» y monitoreo automático cada hora |
 | M5 | Proceso con estados DETECTADO, EN_CONFIRMACION, EN_ESPERA, LIBERADO y CANCELADO; confirmación de herederos, validación de identidad con selfie y entrega de activos |
 | M6 | Paquete de orientación legal por activo financiero, con la entidad a la que debe acudir el heredero y los documentos requeridos |
@@ -246,7 +246,7 @@ El código se mantiene en el repositorio de GitHub **Ikonzoom/LegadoSeguro**. El
 
 La calidad se controló con tres tipos de pruebas:
 
-- **Pruebas automatizadas:** 34 pruebas con JUnit 5, Mockito y MockMvc, que se ejecutan con `mvnw.cmd test` y pasan en su totalidad (Anexo G).
+- **Pruebas automatizadas:** 36 pruebas con JUnit 5, Mockito y MockMvc, que se ejecutan con `mvnw.cmd test` y pasan en su totalidad (Anexo G).
 - **Pruebas de la API:** colección de Postman con el inicio de sesión, el uso del token y los casos 401 y 403 (Anexo F).
 - **Pruebas funcionales:** recorrido completo de cada rol en el navegador sobre PostgreSQL, desde el registro hasta la entrega del legado (Anexo H).
 
@@ -332,7 +332,7 @@ Tabla: Resumen del plan de mantenimiento
 | Monitoreo de negocio | Tarea programada interna, cada hora | Automático |
 | Actualizaciones | Revisión de dependencias con Maven y ejecución de las pruebas | Mensual; avisos de seguridad en 72 horas |
 
-**Actualizaciones.** Antes de actualizar Java, Spring Boot, PostgreSQL u otras dependencias se genera un respaldo, se cambia la versión en una rama, se ejecutan las 34 pruebas y se recorre la aplicación; solo entonces se integra a `main`.
+**Actualizaciones.** Antes de actualizar Java, Spring Boot, PostgreSQL u otras dependencias se genera un respaldo, se cambia la versión en una rama, se ejecutan las 36 pruebas y se recorre la aplicación; solo entonces se integra a `main`.
 
 **Claves.** La clave del JWT se rota cada seis meses o ante una filtración (los usuarios vuelven a iniciar sesión); la clave de cifrado no se cambia sin volver a cifrar los datos, porque los datos cifrados quedarían ilegibles.
 
@@ -651,7 +651,7 @@ Tabla: Peticiones de la colección de Postman
 
 ## Anexo G. Pruebas automatizadas
 
-Las pruebas se ejecutan con `mvnw.cmd test` sobre H2 en memoria. Las 34 pruebas pasan.
+Las pruebas se ejecutan con `mvnw.cmd test` sobre H2 en memoria. Las 36 pruebas pasan.
 
 Tabla: Pruebas automatizadas
 | Clase | Pruebas | Qué verifica |
